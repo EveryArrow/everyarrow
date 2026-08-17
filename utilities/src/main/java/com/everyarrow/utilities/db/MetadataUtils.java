@@ -194,7 +194,7 @@ public class MetadataUtils {
             }
         }
 
-        mergeInformationSchemaColumnDetails(conn, schema, tableName, columnsByName);
+        mergeInformationSchemaColumnDetails(conn, schema, tableName, columnsByName, columnTypes);
 
         List<String> primaryKeys = new ArrayList<>();
         try (ResultSet rs = meta.getPrimaryKeys(null, schema, tableName)) {
@@ -272,9 +272,10 @@ public class MetadataUtils {
     private static void mergeInformationSchemaColumnDetails(Connection conn,
                                                            String schema,
                                                            String tableName,
-                                                           Map<String, ColumnMetadata> columnsByName) {
+                                                           Map<String, ColumnMetadata> columnsByName,
+                                                           Map<String, String> columnTypes) {
         String sql = """
-                SELECT column_name, column_default, is_generated, is_identity
+                SELECT column_name, column_default, is_generated, is_identity, data_type, domain_name
                 FROM information_schema.columns
                 WHERE table_name = ?
                   AND (? IS NULL OR table_schema = ?)
@@ -295,16 +296,33 @@ public class MetadataUtils {
                     String defaultValue = rs.getString("column_default");
                     boolean generatedColumn = "ALWAYS".equalsIgnoreCase(rs.getString("is_generated"));
                     boolean identityColumn = "YES".equalsIgnoreCase(rs.getString("is_identity"));
+                    String typeName = resolveColumnType(
+                            existing.getTypeName(),
+                            rs.getString("data_type"),
+                            rs.getString("domain_name"));
                     columnsByName.put(columnName, new ColumnMetadata(
                             columnName,
-                            existing.getTypeName(),
+                            typeName,
                             defaultValue,
                             generatedColumn,
                             identityColumn));
+                    columnTypes.put(columnName, typeName);
                 }
             }
         } catch (SQLException ignored) {
             // JDBC metadata above remains the portable fallback.
         }
+    }
+
+    static String resolveColumnType(String jdbcTypeName,
+                                    String informationSchemaDataType,
+                                    String domainName) {
+        if (domainName != null
+                && !domainName.isBlank()
+                && informationSchemaDataType != null
+                && !informationSchemaDataType.isBlank()) {
+            return informationSchemaDataType;
+        }
+        return jdbcTypeName;
     }
 }

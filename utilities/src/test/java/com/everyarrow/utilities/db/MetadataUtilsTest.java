@@ -64,4 +64,16 @@ class MetadataUtilsTest {
                 metadata.getDatabaseOwnedInsertColumns());
         assertEquals(List.of("name", "created_at"), metadata.getInsertInputColumns());
     }
+
+    @Test
+    void resolvesPostgresDomainToItsBaseDataType() {
+        assertEquals("boolean", MetadataUtils.resolveColumnType("Flag", "boolean", "Flag"));
+    }
+
+    @Test
+    void preservesJdbcTypeForOrdinaryAndUserDefinedColumns() {
+        assertEquals("varchar", MetadataUtils.resolveColumnType("varchar", "character varying", null));
+        assertEquals("status_enum", MetadataUtils.resolveColumnType("status_enum", "USER-DEFINED", null));
+        assertEquals("Flag", MetadataUtils.resolveColumnType("Flag", null, "Flag"));
+    }
 }
