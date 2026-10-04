@@ -41,7 +41,41 @@ function Send-ReleaseCompletionTone {
     param([Parameter(Mandatory)][bool]$Succeeded)
     if ($NoCompletionTone -or $ListStages) { return }
     $frequency = if ($Succeeded) { 880 } else { 440 }
-    try { [Console]::Beep($frequency, 3000) } catch { }
+    # Use the Windows audio device; terminal/console beeps can be inaudible.
+    $stream = [IO.MemoryStream]::new()
+    $writer = [IO.BinaryWriter]::new($stream)
+    $player = $null
+    try {
+        $sampleRate = 22050
+        $sampleCount = $sampleRate * 3
+        $dataBytes = $sampleCount * 2
+        $writer.Write([Text.Encoding]::ASCII.GetBytes('RIFF'))
+        $writer.Write([int](36 + $dataBytes))
+        $writer.Write([Text.Encoding]::ASCII.GetBytes('WAVEfmt '))
+        $writer.Write([int]16)
+        $writer.Write([int16]1) # PCM
+        $writer.Write([int16]1) # mono
+        $writer.Write([int]$sampleRate)
+        $writer.Write([int]($sampleRate * 2))
+        $writer.Write([int16]2)
+        $writer.Write([int16]16)
+        $writer.Write([Text.Encoding]::ASCII.GetBytes('data'))
+        $writer.Write([int]$dataBytes)
+        for ($sample = 0; $sample -lt $sampleCount; $sample++) {
+            $writer.Write([int16](6000 * [Math]::Sin(2 * [Math]::PI * $frequency * $sample / $sampleRate)))
+        }
+        $writer.Flush()
+        $stream.Position = 0
+        $player = [System.Media.SoundPlayer]::new($stream)
+        $player.PlaySync()
+    } catch {
+        try { [Console]::Beep($frequency, 3000) }
+        catch { Write-Warning 'Completion audio unavailable; check the build result above.' }
+    } finally {
+        if ($null -ne $player) { $player.Dispose() }
+        $writer.Dispose()
+        $stream.Dispose()
+    }
 }
 
 if ($Phase -ne "All") { throw "The legacy -Phase Pre/Post split has been replaced by resumable named stages. Use -ListStages and -RebuildStage." }
@@ -93,10 +127,10 @@ foreach ($switchArgument in @(
     if ($switchArgument.enabled) { $stagedReleaseArguments[$switchArgument.name] = $true }
 }
 
+$succeeded = $false
 try {
     & $stagedReleasePath @stagedReleaseArguments
-    Send-ReleaseCompletionTone -Succeeded $true
-} catch {
-    Send-ReleaseCompletionTone -Succeeded $false
-    throw
+    $succeeded = $true
+} finally {
+    Send-ReleaseCompletionTone -Succeeded $succeeded
 }

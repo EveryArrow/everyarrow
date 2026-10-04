@@ -1,6 +1,6 @@
 package com.everyarrow.dittoe.pipelines.integration;
 
-import com.everyarrow.dittoe.pipelines.execution.Driver;
+import com.everyarrow.dittoe.pipelines.execution.PipelineTestSupport;
 import com.everyarrow.dittoe.utility.Config;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -123,7 +123,7 @@ public class LocalFilePipelinesIntegrationTest {
         }
 
         // Act
-        Driver.driver(args);
+        PipelineTestSupport.run(args);
 
         // Assert
         // Check that target file was created
@@ -216,7 +216,7 @@ public class LocalFilePipelinesIntegrationTest {
 
         // Act & Assert
         Exception exception = assertThrows(Exception.class, () -> {
-            Driver.driver(args);
+            PipelineTestSupport.run(args);
         });
 
         assertTrue(exception.getMessage().contains("Failed to read schema file") || 
@@ -231,7 +231,7 @@ public class LocalFilePipelinesIntegrationTest {
 
         // Act & Assert
         Exception exception = assertThrows(Exception.class, () -> {
-            Driver.driver(args);
+            PipelineTestSupport.run(args);
         });
 
         assertTrue(exception.getMessage().contains("Pipeline name is required"),

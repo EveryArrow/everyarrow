@@ -1,6 +1,6 @@
 package com.everyarrow.dittoe.pipelines.integration;
 
-import com.everyarrow.dittoe.pipelines.execution.Driver;
+import com.everyarrow.dittoe.pipelines.execution.PipelineTestSupport;
 import com.everyarrow.dittoe.utility.Config;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -247,7 +247,7 @@ public class SqlitePipelinesIntegrationTest {
             "Source file should have at least 1 data row");
 
         // Act - Execute pipeline
-        Driver.driver(args);
+        PipelineTestSupport.run(args);
 
         // Assert - Verify results
         
