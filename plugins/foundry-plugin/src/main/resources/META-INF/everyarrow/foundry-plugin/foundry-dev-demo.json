@@ -1,0 +1,22 @@
+{
+  "registry": {
+    "pluginId": "foundry-plugin",
+    "database": "EveryArrow",
+    "schema": "demo",
+    "servicePrefix": "event_manager.demo",
+    "routeStyle": "kebab",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexColumns": false
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "demo"
+  },
+  "services": []
+}

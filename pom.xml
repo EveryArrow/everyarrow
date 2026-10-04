@@ -22,6 +22,7 @@
     </licenses>
 
     <modules>
+        <module>installation-authorization</module>
         <module>utilities</module>
         <module>dittoe-schema</module>
         <module>dittoe-engine</module>

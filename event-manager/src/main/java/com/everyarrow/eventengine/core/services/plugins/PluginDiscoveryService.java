@@ -119,7 +119,7 @@ public class PluginDiscoveryService {
                 loadPluginFromRegistryDocument(pluginDir, loadedPlugin, classLoader, documentOpt.get());
             }
 
-            if (!jarFiles.isEmpty()) {
+            if (!jarFiles.isEmpty() && isClassScanningEnabled(documentOpt)) {
                 loadPluginFromClassScan(pluginDir, loadedPlugin, jarFiles, classLoader);
             }
 
@@ -131,6 +131,13 @@ public class PluginDiscoveryService {
             }
             throw e;
         }
+    }
+
+    private boolean isClassScanningEnabled(Optional<PluginRegistryDocument> documentOpt) {
+        return documentOpt
+                .map(PluginRegistryDocument::getPlugin)
+                .map(PluginMetadata::isClassScanningEnabled)
+                .orElse(true);
     }
 
     private List<PluginServiceRegistrySource> discoverServiceRegistrySources(

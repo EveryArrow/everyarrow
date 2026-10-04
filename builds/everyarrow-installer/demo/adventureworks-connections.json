@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "connections": [
+    {
+      "name": "AdventureWorks PostgreSQL Source",
+      "serverType": "PostgreSQL",
+      "connectionDetails": {}
+    },
+    {
+      "name": "AdventureWorks S3 Stage",
+      "serverType": "S3",
+      "connectionDetails": {
+        "s3AccessKey": { "$env": "EA_CONNECTION_AWS_ACCESS_KEY_ID" },
+        "s3SecretKey": { "$env": "EA_CONNECTION_AWS_SECRET_ACCESS_KEY" },
+        "s3SessionToken": { "$env": "EA_CONNECTION_AWS_SESSION_TOKEN" },
+        "s3Region": { "$env": "EA_CONNECTION_AWS_REGION" },
+        "bucket": { "$env": "EA_CONNECTION_DEMO_S3_BUCKET" },
+        "s3Prefix": { "$env": "EA_CONNECTION_DEMO_S3_PREFIX" }
+      }
+    },
+    {
+      "name": "AdventureWorks BigQuery Target",
+      "serverType": "BigQuery",
+      "connectionDetails": {
+        "key": { "$env": "EA_CONNECTION_BIGQUERY_SERVICE_ACCOUNT_KEY" },
+        "project": { "$env": "EA_CONNECTION_BIGQUERY_PROJECT" }
+      }
+    }
+  ]
+}

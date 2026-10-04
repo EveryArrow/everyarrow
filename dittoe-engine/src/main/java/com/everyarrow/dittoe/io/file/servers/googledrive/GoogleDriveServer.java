@@ -86,12 +86,6 @@ public class GoogleDriveServer extends FileServer {
         }
         // Perform parent initialization and initialize reader and writer.
         super.init();
-        if (this.getReader() != null) {
-            this.getReader().init();
-        }
-        if (this.getWriter() != null) {
-            this.getWriter().init();
-        }
     }
 
     @Override

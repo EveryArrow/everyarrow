@@ -20,7 +20,7 @@ import java.util.Objects;
 public final class SecurityProviderRegistry implements
         SecurityBearerTokenVerifier,
         SecurityPrincipalResolver,
-        SecurityAuthorizationResolver {
+        SecurityAuthorizationResolver, SecurityImpersonationProvider {
 
     private volatile Provider provider = Provider.failClosed();
 
@@ -34,7 +34,39 @@ public final class SecurityProviderRegistry implements
                 true);
     }
 
+    private volatile SecurityImpersonationProvider impersonation;
+
+    public boolean hasImpersonationProvider() { return impersonation != null; }
+
+    @Override
+    public boolean supportsPreparedHandler(com.everyarrow.eventengine.core.services.runtime.ServiceCall call) {
+        return impersonation != null && impersonation.supportsPreparedHandler(call);
+    }
+
+    public void installImpersonation(SecurityImpersonationProvider provider) {
+        this.impersonation = Objects.requireNonNull(provider);
+    }
+
+    @Override
+    public boolean before(com.everyarrow.eventengine.core.services.runtime.ServiceCall call,
+            VerifiedBearerToken actor, String binding, AuthorizationRequest target) {
+        if (impersonation != null) return impersonation.before(call, actor, binding, target);
+        if (call.getMetadata().containsKey("http.impersonation-session")
+                || (call.getType() != null && call.getType().startsWith("security.impersonation."))) {
+            throw new SecurityAccessDeniedException("Impersonation is unavailable");
+        }
+        return false;
+    }
+
+    @Override
+    public void complete(com.everyarrow.eventengine.core.services.runtime.ServiceCall call, boolean succeeded) {
+        if (impersonation != null) impersonation.complete(call, succeeded);
+        else if (call != null && call.getSecurityContext() != null
+                && call.getSecurityContext().getImpersonationAuditId() != null) throw new SecurityAuditException();
+    }
+
     public void clear() {
+        impersonation = null;
         provider = Provider.failClosed();
     }
 

@@ -1,0 +1,21 @@
+{
+  "name": "create-everyarrow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Docker installer for the canonical EveryArrow product, plugins and Console assets.",
+  "type": "module",
+  "bin": {
+    "create-everyarrow": "./bin/create-everyarrow.mjs",
+    "everyarrow": "./bin/create-everyarrow.mjs"
+  },
+  "scripts": {
+    "test": "node --test ./test/*.test.mjs",
+    "test:database": "node --test ./test/security-runtime-boundary.integration.mjs",
+    "smoke": "node ./bin/create-everyarrow.mjs init /tmp/everyarrow-installer-smoke --yes --force --dry-run",
+    "doctor:help": "node ./bin/create-everyarrow.mjs doctor --help"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

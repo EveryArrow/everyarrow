@@ -95,6 +95,10 @@ class ConnectorImplementationChecklistAuditTest {
                     connectorClass.getSimpleName() + " source instance must expose resource presentation metadata");
             assertTrue(targetServer.supportsResourcePresentation(),
                     connectorClass.getSimpleName() + " target instance must expose resource presentation metadata");
+            assertTrue(sourceServer.supportsResourceIdentity(),
+                    connectorClass.getSimpleName() + " source instance must expose qualified resource identity");
+            assertTrue(targetServer.supportsResourceIdentity(),
+                    connectorClass.getSimpleName() + " target instance must expose qualified resource identity");
             assertTrue(sourceServer.supportsWizardDiscovery(),
                     connectorClass.getSimpleName() + " source instance must satisfy wizard discovery");
             assertTrue(targetServer.supportsWizardDiscovery(),
@@ -242,6 +246,8 @@ class ConnectorImplementationChecklistAuditTest {
                 && targetServer.getWriterOption().isPresent()
                 && sourceServer.supportsResourcePresentation()
                 && targetServer.supportsResourcePresentation()
+                && sourceServer.supportsResourceIdentity()
+                && targetServer.supportsResourceIdentity()
                 && sourceServer.supportsWizardDiscovery()
                 && targetServer.supportsWizardDiscovery()
                 && sourceServer.supportsOrchestrationMetadata()

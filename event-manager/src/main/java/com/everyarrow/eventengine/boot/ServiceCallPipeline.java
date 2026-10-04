@@ -8,13 +8,17 @@ import com.everyarrow.eventengine.core.services.plugins.PluginManager;
 import com.everyarrow.eventengine.core.services.registry.ServiceRegistry;
 import com.everyarrow.eventengine.core.services.runtime.GenericProcessHandler;
 import com.everyarrow.eventengine.core.services.runtime.ServiceCall;
+import com.everyarrow.eventengine.spi.handler.PluginExecutionException;
 import com.everyarrow.eventengine.spi.handler.ServiceCallHandler;
+import com.everyarrow.eventengine.spi.model.ServiceCallFailure;
 import com.everyarrow.eventengine.spi.model.ServiceCallResponse;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.logging.Logger;
 
 final class ServiceCallPipeline {
@@ -26,16 +30,26 @@ final class ServiceCallPipeline {
     private final HookManager hookManager;
     private final PluginManager pluginManager;
     private final HandlerMethodInvoker handlerInvoker;
+    private final Function<String, ServiceCallHandler> handlerResolver;
 
     ServiceCallPipeline(Engine engine,
                         ServiceRegistry registry,
                         HookManager hookManager,
                         PluginManager pluginManager) {
+        this(engine, registry, hookManager, pluginManager, null);
+    }
+
+    ServiceCallPipeline(Engine engine,
+                        ServiceRegistry registry,
+                        HookManager hookManager,
+                        PluginManager pluginManager,
+                        Function<String, ServiceCallHandler> handlerResolver) {
         this.engine = engine;
         this.registry = registry;
         this.hookManager = hookManager;
         this.pluginManager = pluginManager;
         this.handlerInvoker = new HandlerMethodInvoker(registry);
+        this.handlerResolver = handlerResolver == null ? this::handlerFor : handlerResolver;
     }
 
     ServiceCallResponse execute(ServiceCall call) throws Exception {
@@ -44,30 +58,41 @@ final class ServiceCallPipeline {
 
         long startedAt = System.currentTimeMillis();
         String serviceType = serviceType(call);
-        ServiceCallHandler handler = handlerFor(serviceType);
-
-        if (handler == null) {
-            return notFound(serviceType, startedAt);
-        }
-
-        call.setHandler(handler);
-        return executeWithHooks(call, serviceType, handler, startedAt);
-    }
-
-    private ServiceCallResponse executeWithHooks(ServiceCall call,
-                                                 String serviceType,
-                                                 ServiceCallHandler handler,
-                                                 long startedAt) throws Exception {
         try {
+            hookManager.beforeHandlerResolution(call);
+
+            ServiceCallHandler handler = handlerResolver.apply(serviceType);
+            if (handler == null) {
+                throw new ServiceNotFoundException(serviceType);
+            }
+            call.setHandler(handler);
+            var definition = registry.getDefinition(serviceType);
+            var purpose = definition == null || definition.getAnnotations() == null
+                    || definition.getAnnotations().call == null
+                    ? com.everyarrow.eventengine.spi.model.UsagePurpose.OPERATION
+                    : definition.getAnnotations().call.usagePurpose;
+            call.getExecutionContext().bindUsagePurpose(purpose);
             hookManager.before(call);
+
             JsonElement resultBody = handlerInvoker.invoke(handler, serviceType, call);
+            call.getExecutionContext().throwIfFailureRecorded();
+            throwIfFailureResult(resultBody);
             hookManager.after(call, resultBody);
-            return ServiceCallResponse.ok(serviceType, resultBody, durationSince(startedAt))
+            long durationMs = durationSince(startedAt);
+            call.putMetadata("execution.status", "SUCCEEDED");
+            call.putMetadata("execution.duration_ms", durationMs);
+            return ServiceCallResponse.success(serviceType, resultBody, durationMs)
                     .withHttpStatus(resultHttpStatus(resultBody));
         } catch (Exception ex) {
+            ServiceCallFailure failure = failureFrom(call, ex);
+            recordFailureMetadata(call, failure);
             hookManager.error(call, ex);
-            return ServiceCallResponse.ok(serviceType, sanitizedErrorBody(ex), durationSince(startedAt))
-                    .withHttpStatus(resolveHttpStatus(ex));
+            return ServiceCallResponse.failure(
+                    serviceType,
+                    failureResponseBody(ex, failure.getCorrelationId()),
+                    durationSince(startedAt),
+                    resolveHttpStatus(ex),
+                    failure);
         }
     }
 
@@ -86,6 +111,23 @@ final class ServiceCallPipeline {
             return 500;
         }
         return 200;
+    }
+
+    private void throwIfFailureResult(JsonElement resultBody) {
+        if (resultHttpStatus(resultBody) >= 400) {
+            throw new HandlerResultFailureException(resultBody);
+        }
+    }
+
+    private JsonElement failureResponseBody(Exception ex, String correlationId) {
+        if (ex instanceof HandlerResultFailureException resultFailure) {
+            JsonElement resultBody = resultFailure.resultBody.deepCopy();
+            if (resultBody.isJsonObject()) {
+                resultBody.getAsJsonObject().addProperty("correlationId", correlationId);
+            }
+            return resultBody;
+        }
+        return sanitizedErrorBody(ex, correlationId);
     }
 
     private ServiceCallHandler handlerFor(String serviceType) {
@@ -133,8 +175,9 @@ final class ServiceCallPipeline {
             ServiceCallHandler handler = instantiateHandler(handlerClass.asSubclass(ServiceCallHandler.class));
             registry.register(serviceType, handler, definition.get());
         } catch (Throwable ex) {
-            logger.warning(() -> "Failed to lazily register handler for " + serviceType
-                    + ": " + safeMessage(ex));
+            String summary = safeMessage(ex);
+            logger.warning(() -> "Failed to lazily register handler for " + serviceType + ": " + summary);
+            throw new LazyHandlerRegistrationException(serviceType, rootCause(ex));
         }
     }
 
@@ -164,14 +207,7 @@ final class ServiceCallPipeline {
         return noArg.newInstance();
     }
 
-    private ServiceCallResponse notFound(String serviceType, long startedAt) {
-        JsonObject body = new JsonObject();
-        body.addProperty("error", "Service not found");
-        return ServiceCallResponse.ok(serviceType, body, durationSince(startedAt)).withHttpStatus(404);
-    }
-
-    private JsonObject sanitizedErrorBody(Exception ex) {
-        String correlationId = UUID.randomUUID().toString();
+    private JsonObject sanitizedErrorBody(Exception ex, String correlationId) {
         logger.warning(() -> "ServiceCall failed correlationId=" + correlationId
                 + " type=" + (ex == null ? "unknown" : ex.getClass().getSimpleName())
                 + " message=" + redact(ex == null ? null : ex.getMessage()));
@@ -187,6 +223,69 @@ final class ServiceCallPipeline {
         return body;
     }
 
+    private ServiceCallFailure failureFrom(ServiceCall call, Exception ex) {
+        String correlationId = UUID.randomUUID().toString();
+        JsonObject evidence = call.getExecutionContext().evidenceSnapshot();
+
+        if (ex instanceof PluginExecutionException pluginFailure) {
+            pluginFailure.getEvidence().entrySet().forEach(entry ->
+                    evidence.add(entry.getKey(), entry.getValue().deepCopy()));
+        }
+
+        return new ServiceCallFailure(
+                failureCode(ex),
+                safeFailureMessage(ex),
+                ex == null ? "unknown" : ex.getClass().getName(),
+                isRetryable(ex),
+                correlationId,
+                evidence,
+                ex);
+    }
+
+    private String failureCode(Exception ex) {
+        if (ex instanceof PluginExecutionException pluginFailure) {
+            return pluginFailure.getFailureCode();
+        }
+        if (ex instanceof SecurityAuthenticationException) {
+            return "security.authentication_failed";
+        }
+        if (ex instanceof SecurityAccessDeniedException) {
+            return "security.access_denied";
+        }
+        if (ex instanceof ExecutionCreditDeniedException) {
+            return "credits.execution_denied";
+        }
+        if (ex instanceof ServiceNotFoundException) {
+            return "service.not_found";
+        }
+        if (ex instanceof HandlerResultFailureException) {
+            return "service.returned_failure";
+        }
+        if (isInvalidDatabaseParameter(ex)) return "request.invalid_parameter";
+        return "service.unhandled_failure";
+    }
+
+    private boolean isRetryable(Exception ex) {
+        if (ex instanceof PluginExecutionException pluginFailure) {
+            return pluginFailure.isRetryable();
+        }
+        return !(ex instanceof SecurityAuthenticationException
+                || ex instanceof SecurityAccessDeniedException
+                || ex instanceof ExecutionCreditDeniedException
+                || ex instanceof ServiceNotFoundException
+                || ex instanceof HandlerResultFailureException
+                || ex instanceof IllegalArgumentException
+                || isInvalidDatabaseParameter(ex));
+    }
+
+    private void recordFailureMetadata(ServiceCall call, ServiceCallFailure failure) {
+        call.putMetadata("execution.status", "FAILED");
+        call.putMetadata("execution.correlation_id", failure.getCorrelationId());
+        call.putMetadata("execution.failure_code", failure.getCode());
+        call.putMetadata("execution.retryable", failure.isRetryable());
+        call.putMetadata("execution.failure_evidence", failure.getEvidence());
+    }
+
     private String clientErrorMessage(Exception ex) {
         if (ex instanceof SecurityAuthenticationException) {
             return "Authentication failed";
@@ -197,6 +296,10 @@ final class ServiceCallPipeline {
         if (ex instanceof ExecutionCreditDeniedException) {
             return "Execution credit denied";
         }
+        if (ex instanceof ServiceNotFoundException) {
+            return "Service not found";
+        }
+        if (isInvalidDatabaseParameter(ex)) return "Invalid request parameters";
         return "Internal server error";
     }
 
@@ -210,10 +313,19 @@ final class ServiceCallPipeline {
         if (ex instanceof ExecutionCreditDeniedException) {
             return 402;
         }
+        if (ex instanceof ServiceNotFoundException) {
+            return 404;
+        }
+        if (isInvalidDatabaseParameter(ex)) return 400;
         return 500;
     }
 
-    private String redact(String message) {
+    private boolean isInvalidDatabaseParameter(Exception ex) {
+        return rootCause(ex) instanceof java.sql.SQLException sql
+                && "22023".equals(sql.getSQLState());
+    }
+
+    private static String redact(String message) {
         if (message == null || message.isBlank()) {
             return "";
         }
@@ -222,8 +334,30 @@ final class ServiceCallPipeline {
                 .replaceAll("(?i)(Bearer|ApiKey|Api-Key)\\s+\\S+", "$1 [REDACTED]");
     }
 
-    private String safeMessage(Throwable ex) {
-        return redact(ex == null ? null : ex.getMessage());
+    static String safeMessage(Throwable ex) {
+        Throwable root = rootCause(ex);
+        if (root == null) {
+            return "Unknown handler registration failure";
+        }
+        String message = redact(root.getMessage());
+        return root.getClass().getSimpleName() + (message.isBlank() ? "" : ": " + message);
+    }
+
+    private static String safeFailureMessage(Throwable ex) {
+        Throwable root = rootCause(ex);
+        return root == null ? "" : redact(root.getMessage());
+    }
+
+    private static Throwable rootCause(Throwable ex) {
+        Throwable current = ex;
+        while (current != null && current.getCause() != null && current.getCause() != current) {
+            if (current instanceof InvocationTargetException || current.getMessage() == null || current.getMessage().isBlank()) {
+                current = current.getCause();
+                continue;
+            }
+            current = current.getCause();
+        }
+        return current;
     }
 
     private long durationSince(long startedAt) {
@@ -241,6 +375,40 @@ final class ServiceCallPipeline {
     private void requireServiceCall(ServiceCall call) {
         if (call == null) {
             throw new IllegalArgumentException("ServiceCall must not be null");
+        }
+    }
+
+    private static final class LazyHandlerRegistrationException extends RuntimeException {
+        private LazyHandlerRegistrationException(String serviceType, Throwable cause) {
+            super("Failed to initialize handler for " + serviceType + ": " + safeMessage(cause), cause);
+        }
+    }
+
+    private static final class ServiceNotFoundException extends RuntimeException {
+        private ServiceNotFoundException(String serviceType) {
+            super("Service not found: " + serviceType);
+        }
+    }
+
+    private static final class HandlerResultFailureException extends RuntimeException {
+        private final JsonElement resultBody;
+
+        private HandlerResultFailureException(JsonElement resultBody) {
+            super(failureResultMessage(resultBody));
+            this.resultBody = resultBody.deepCopy();
+        }
+
+        private static String failureResultMessage(JsonElement resultBody) {
+            if (resultBody != null && resultBody.isJsonObject()) {
+                JsonObject body = resultBody.getAsJsonObject();
+                if (body.has("message") && body.get("message").isJsonPrimitive()) {
+                    return body.get("message").getAsString();
+                }
+                if (body.has("error") && body.get("error").isJsonPrimitive()) {
+                    return body.get("error").getAsString();
+                }
+            }
+            return "Handler returned a failure result";
         }
     }
 }

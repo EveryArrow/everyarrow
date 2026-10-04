@@ -19,9 +19,29 @@ public interface ServerConnector extends AutoCloseable {
 
     Map<String, String> getConnectionDetails();
 
+    /** Initialize the connection only; pipeline execution owns reader/writer initialization. */
     void init() throws ExecutionException;
 
+    /** Read-only connectivity probe. Throw on failure or unsupported testing; never report false success. */
     void testConnection();
+
+    /**
+     * Check connector-specific prerequisites for an existing pipeline resource, without writes.
+     * Called after initialization and connection testing, before execution. The default declares
+     * no additional resource prerequisites; it does not replace the mandatory connection probe.
+     */
+    default void validateResourcePrerequisites(Resource resource) {
+    }
+
+    /** Role-aware read-only validation. Source validation must never permit creating prerequisites. */
+    default void validateResourcePrerequisites(Resource resource, boolean source) {
+        validateResourcePrerequisites(resource);
+    }
+
+    /** Prepare explicitly opted-in target prerequisites after every connection passes validation. */
+    default void prepareTargetResource(Resource resource) {
+        // Connectors without prerequisite creation have no preparation work.
+    }
 
     default Optional<Reader> getReaderOption() {
         return Optional.empty();

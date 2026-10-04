@@ -18,6 +18,10 @@ public final class CallableAnnotationMetadata {
             return;
         }
 
+        if (annotation instanceof com.everyarrow.eventengine.spi.annotations.ServiceCallName callable) {
+            ensureCall(def).usagePurpose = callable.usagePurpose();
+        }
+
         String applicationKey = stringAttribute(annotation, "applicationKey");
         boolean open = booleanAttribute(annotation, "open");
         if (!isBlank(applicationKey) || open) {

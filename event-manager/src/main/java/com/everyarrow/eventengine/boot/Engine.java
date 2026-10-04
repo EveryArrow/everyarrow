@@ -79,15 +79,25 @@ public class Engine {
     }
 
     public Engine(File pluginRoot, ExecutionCreditGate executionCreditGate) {
+        this(pluginRoot, executionCreditGate,
+                scope -> com.everyarrow.installation.InstallationAuthorization.fromEnvironment(key -> com.everyarrow.utilities.environment.Environment.getInstance().get(key, null)).require(scope),
+                () -> com.everyarrow.installation.InstallationAuthorization.fromEnvironment(key -> com.everyarrow.utilities.environment.Environment.getInstance().get(key, null)).installationId());
+    }
+
+    /** Explicit dependency seam for embedded hosts/tests; production constructors always enforce authorization. */
+    public Engine(File pluginRoot, ExecutionCreditGate executionCreditGate,
+                  java.util.function.Consumer<String> installationAdmission,
+                  java.util.function.Supplier<String> installationIdentity) {
         this.pluginRoot = Objects.requireNonNull(pluginRoot, "pluginRoot is required");
         this.registry = new ServiceRegistry();
         this.hookManager = new HookManager(this);
         this.securityDecisionCache = SecurityDecisionCache.fromEnvironment();
         this.securityProviderRegistry = new SecurityProviderRegistry();
         this.hookManager.register(new SecurityHook(this, securityProviderRegistry));
+        this.hookManager.register(new com.everyarrow.eventengine.core.hooks.InstallationAuthorizationHook(installationAdmission));
         this.hookManager.register(new ExecutionCreditHook(Objects.requireNonNull(
                 executionCreditGate,
-                "executionCreditGate is required")));
+                "executionCreditGate is required"), com.everyarrow.utilities.environment.Environment.getInstance(), installationIdentity));
         this.pluginManager = new PluginManager(this.registry, this.pluginRoot);
         this.pluginManager.setEngine(this);
         this.serviceCallPipeline = new ServiceCallPipeline(this, registry, hookManager, pluginManager);
@@ -441,7 +451,9 @@ public class Engine {
     // ---------------------------------------------------------------------
 
     public ServiceCallResponse execute(ServiceCall call) throws Exception {
-        return serviceCallPipeline.execute(call);
+        try (var scope = com.everyarrow.eventengine.core.services.runtime.ImpersonationCallScope.enter(call)) {
+            return serviceCallPipeline.execute(call);
+        }
     }
 
     // ---------------------------------------------------------------------

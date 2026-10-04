@@ -97,6 +97,13 @@ final class DbFunctionExecutor {
                                                          String function,
                                                          String castType,
                                                          JsonObject params) {
+        return processBoundDbFunction(dbName, schema, function, castType, params, null, null);
+    }
+
+    JsonElement processBoundDbFunction(String dbName, String schema, String function, String jsonType,
+            JsonObject params, String reference,
+            com.everyarrow.eventengine.spi.services.DatabaseConnectionResolver resolver) {
+        String castType = "jsonb".equalsIgnoreCase(jsonType) ? "jsonb" : "json";
         if (schema == null || schema.isBlank()) {
             throw new ServiceCallHandlerException("schema is required");
         }
@@ -106,7 +113,8 @@ final class DbFunctionExecutor {
 
         String input = toDatabaseJson(params);
 
-        try (Connection connection = connectionProvider.getConnection(dbName)) {
+        try (Connection connection = resolver == null ? connectionProvider.getConnection(dbName)
+                : resolver.open(reference, dbName)) {
             try (var searchPath = connection.createStatement()) {
                 searchPath.execute("SET search_path = " + quoteIdent(schema) + ", public");
             }

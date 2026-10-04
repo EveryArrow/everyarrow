@@ -28,6 +28,14 @@ public class PluginMetadata {
     private String backgroundClass;
 
     /**
+     * Whether Event Manager should discover additional handlers by loading every
+     * class in the plugin JARs. Defaults to {@code true} for legacy plugins.
+     * Registry- and background-owned plugins should disable this expensive
+     * fallback once their executable surface is fully declared.
+     */
+    private Boolean classScanningEnabled;
+
+    /**
      * Ordered list of plugin IDs that must be started before this plugin.
      * The engine performs a topological sort on this graph before calling onStart.
      */
@@ -67,6 +75,14 @@ public class PluginMetadata {
 
     public void setBackgroundClass(String backgroundClass) {
         this.backgroundClass = backgroundClass;
+    }
+
+    public boolean isClassScanningEnabled() {
+        return classScanningEnabled == null || classScanningEnabled;
+    }
+
+    public void setClassScanningEnabled(Boolean classScanningEnabled) {
+        this.classScanningEnabled = classScanningEnabled;
     }
 
     public List<String> getRequires() {

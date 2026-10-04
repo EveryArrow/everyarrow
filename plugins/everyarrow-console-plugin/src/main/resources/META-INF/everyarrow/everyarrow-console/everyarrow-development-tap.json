@@ -1,0 +1,327 @@
+{
+  "registry": {
+    "pluginId": "everyarrow-console",
+    "database": "EveryArrow",
+    "schema": "pipeline",
+    "servicePrefix": "dittoe_swarm.pipeline",
+    "routeStyle": "kebab",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexedColumns": false
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "pipeline"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_orchestrations_metrics",
+      "serviceType": "dittoe_swarm.pipeline.get_orchestrations_metrics",
+      "httpMethod": "GET",
+      "routePath": "/orchestrations-metrics",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_groups",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_groups",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-groups",
+      "description": "allow 'no', 'names_only', or 'full'; default to 'no'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_group_dag",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_group_dag",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-group-dag",
+      "description": "1. Pick latest non-deleted mapping per (group_id, id)",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "create_pipeline_metadata",
+      "serviceType": "dittoe_swarm.pipeline.create_pipeline_metadata",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_names",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_names",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-names",
+      "description": "1) Only the most\u00c3\u00a2\u00e2\u201a\u00ac\u00c2\u0090recent, non\u00c3\u00a2\u00e2\u201a\u00ac\u00e2\u20ac\u02dcdeleted mapping per (group_id, pipeline)",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "create_orchestration",
+      "serviceType": "dittoe_swarm.pipeline.create_orchestration",
+      "httpMethod": "POST",
+      "routePath": "/orchestration",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "delete_orchestration",
+      "serviceType": "dittoe_swarm.pipeline.delete_orchestration",
+      "httpMethod": "DELETE",
+      "routePath": "/orchestration/{id}",
+      "description": "Guard clause: NULL / malformed ID",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "add_pipeline_metadata_mapping",
+      "serviceType": "dittoe_swarm.pipeline.add_pipeline_metadata_mapping",
+      "httpMethod": "POST",
+      "routePath": "/add-pipeline-metadata-mapping",
+      "description": "cast once for convenience",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "delete_pipeline_metadata_mapping",
+      "serviceType": "dittoe_swarm.pipeline.delete_pipeline_metadata_mapping",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-mapping/{id}",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "update_pipeline_metadata_dependencies",
+      "serviceType": "dittoe_swarm.pipeline.update_pipeline_metadata_dependencies",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-dependencies",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_templates",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_templates",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-templates",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_group_schedule",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_group_schedule",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-group-schedule",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_group_schedules",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_group_schedules",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-group-schedules",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "delete_pipeline_metadata",
+      "serviceType": "dittoe_swarm.pipeline.delete_pipeline_metadata",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata/{id}",
+      "description": "checking if operation was successful or not",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadatas",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadatas",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadatas",
+      "description": "1) guard: no customer \u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122 empty array",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "update_pipeline_metadata",
+      "serviceType": "dittoe_swarm.pipeline.update_pipeline_metadata",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_group_using_instrument_unit_id",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_group_using_instrument_unit_id",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-group-using-instrument-unit-id",
+      "description": "Extract instrument_unit_id from params",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "create_pipeline_metadata_group",
+      "serviceType": "dittoe_swarm.pipeline.create_pipeline_metadata_group",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group",
+      "description": "Temporary map to store pipeline name \u00c3\u00a2\u00e2\u20ac\u00a0\u00e2\u20ac\u2122 id",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "build_pipeline_group_execution_dag",
+      "serviceType": "dittoe_swarm.pipeline.build_pipeline_group_execution_dag",
+      "httpMethod": "POST",
+      "routePath": "/build-pipeline-group-execution-dag",
+      "description": "sanity checks",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        }
+      }
+    }
+  ]
+}

@@ -8,6 +8,15 @@ A lightweight Java runtime that lets you expose the **same service
 logic** through multiple trigger types --- without rewriting business
 code for each protocol.
 
+Managed installation settings are optional. Set `EA_MANAGED_CONFIGURATION_ENABLED=true`
+only after installing the platform configuration migration. Startup then loads a
+committed database snapshot before adapters and plugins start, overriding matching
+environment-cache and JVM-property values. Bootstrap database credentials remain
+external. A database failure aborts managed startup; the default `false` keeps the
+ordinary local boot path free of this database dependency. Saved changes require a
+process restart. See ea-internals issue #128 and its platform configuration flow
+documentation for migration, authorization, activation and rollback procedures.
+
 ## License
 
 EveryArrow Event Engine is source-available under the Business Source License
@@ -71,7 +80,7 @@ and diagnostics.
 
 Set `EA_EVENT_MANAGER_MODE` to choose the registry/runtime boundary:
 
-- `auto` uses the server registry when MetaDB is configured and otherwise uses the local JSON snapshot.
+- `auto` uses the server registry when the canonical `DB_*` connection is configured and otherwise uses the local JSON snapshot.
 - `database` reconciles the current server surface on restart, soft-deactivates missing entries through the database refresh contract, loads active entries alongside locally discovered candidates, and saves a local snapshot. If the database is unavailable, startup falls back locally but readiness remains down until database reconciliation succeeds.
 - `local` never opens a database connection. It loads the snapshot when present, otherwise it keeps definitions discovered from annotations and plugin JSON.
 
@@ -81,12 +90,9 @@ the same policy. Database-backed service calls are unavailable in local mode,
 but Event Manager core, Java handlers, routes, queues, schedules, and
 non-database adapters continue to operate.
 
-Database-backed handlers accept either unprefixed `DB_*` values or arbitrary
-named profiles such as `ANALYTICS.DB_HOST` / `ANALYTICS_DB_HOST`. Profiles are
-discovered from configured key names; `DB_DEFAULT_PROFILE` selects one
-explicitly, and `EA_DB_PROFILES` may declare a preferred comma-separated order.
-Aliases use `<PROFILE>.DB_PROFILE=<PHYSICAL_PROFILE>`. Event Manager does not
-contain a built-in list of EveryArrow product databases.
+The registry and every database-backed handler use one canonical `DB_*`
+connection and PostgreSQL identity. `DB_NAME` identifies the single EveryArrow
+database; a service call that requests a different database fails clearly.
 
 Database mode requires the idempotent PostgreSQL contract in `src/main/resources/database/event_manager_registry.sql`. It creates the registry table plus the load/refresh functions used for bidirectional restart reconciliation.
 
@@ -237,6 +243,21 @@ one.
 root is `logs`. Containers may mount the shared root to any filesystem chosen
 by the operator; neither runtime requires AWS or EFS.
 
+Event Manager and its plugins default to `INFO`; `WARN` and `ERROR` remain
+enabled. Enable `DEBUG` only for targeted troubleshooting through an operator
+Log4j configuration, then restore `INFO`. The application still writes to both
+its console and its separate rolling file under `<root>/event-manager/`.
+
+Customer Docker packaging bounds the Event Manager console log to five files
+of up to 4 GiB each (`json-file`, `max-size: "4g"`, `max-file: "5"`), including
+the current file: approximately 20 GiB retained. Both the base installation and
+staged release overlay carry these limits, in every deployment mode. This is
+the Docker console-log budget, not a quota on application log files, database
+volumes, or Docker's virtual disk. Docker rotates at record boundaries, so the
+size is approximate. Existing containers require recreation to adopt the Docker
+limits; the new application default requires a rebuilt image. Neither change
+clears an existing oversized log or reclaims Windows disk space by itself.
+
 Before any public release, rotate credentials that ever appeared in tracked
 runtime config and complete a historical secret scan.
 
@@ -244,7 +265,7 @@ Release-sensitive defaults:
 
 -   `/ready` is the only public readiness route and returns minimal state only\
 -   detailed readiness is exposed at `/core/ready` and must pass normal security checks\
--   non-loopback DB hosts must explicitly set `<PROFILE>.DB_SSL=true` unless plaintext is deliberately enabled with `EA_ALLOW_PLAINTEXT_DB=true`\
+-   non-loopback DB hosts must explicitly set `DB_SSL=true` unless plaintext is deliberately enabled with `EA_ALLOW_PLAINTEXT_DB=true`\
 -   wildcard CORS is ignored unless `EA_ALLOW_ANY_CORS_ORIGIN=true`; prefer explicit origins for browser-facing deployments\
 -   HTTP/Socket.IO binds to `127.0.0.1` by default; set `EVENT_ENGINE_HTTP_HOST` deliberately for non-local exposure\
 -   HTTP request bodies are limited to 2 MiB by default; set `EA_HTTP_MAX_REQUEST_BODY_BYTES` to a positive byte count when a route requires a different ceiling\
@@ -287,7 +308,10 @@ higher-assurance control for third-party distribution.
 
 Each plugin directory may contain:
 
--   Nested JARs anywhere under the directory for handler class scanning\
+-   Nested JARs anywhere under the directory for handler class scanning. Set
+    `plugin.classScanningEnabled` to `false` when `plugin.json`, declared
+    registry resources, and/or the background plugin fully own the executable
+    surface; legacy plugins default to scanning.\
 -   A plugin manifest at `plugin.json` or the legacy `META-INF/everyarrow/plugin.json`\
 -   Zero or more JSON DB registries named `service_registry*.json`
 
@@ -391,3 +415,19 @@ zero Critical or High findings before advancing a public release gate.
 EveryArrow Event Manager turns REST calls, webhooks, WebSockets,
 queues, and schedulers into a single reusable execution model --- so
 services are defined once and invoked everywhere.
+
+Generated registry requestSchema objects are normalized into ServiceCallDefinition annotations during JSON loading and retained by the existing registry projection/loading path. Conflicting top-level and annotated schemas fail loading. No database column or alternate registry is introduced. This metadata retention alone does not enable schema-aware query conversion or validate request bodies.
+
+The routed REST adapter passes this trusted schema into query conversion. Declared arrays retain array identity for a single occurrence; object items use strict JSON decoding. Undeclared scalar values remain strings. Invalid structured JSON returns HTTP 400. This conversion is not full JSON Schema validation; key completeness, types and size-limit integration remain acceptance work under #41.
+
+Declared array query parameters also accept a single URL-encoded JSON array value, allowing an explicit empty list (ids=%5B%5D). Repeated values remain supported; an absent parameter remains absent. A single array value beginning with [ is treated as JSON array syntax; represent a literal string beginning with [ inside a JSON string array. Parsing remains opt-in through trusted schema metadata, and is not complete JSON Schema validation.
+
+Targeted JSON registry reload requires a readable, valid replacement file before removing the existing managed services. A missing or malformed file raises an error and preserves the current routes and managed-file tracking. Supply a valid empty array to remove the managed entries explicitly. The complete replacement is validated with the existing registration policies before active candidates and indexes change. Registration conflicts preserve the prior state. Sync reloads are serialized; concurrent readers are not promised a single atomic snapshot across separate indexes.
+
+Required registry files must contain an array of service objects or an object with a services array. Null/scalar documents, objects without a services array, and non-object service entries are rejected; [] and a services array with no entries remain valid explicit empty registries.
+
+### Registry-bound database connections
+
+A trusted service definition can set `annotations.databaseConnection` to an opaque connection reference. The existing `GenericProcessHandler` resolves it through the `DatabaseConnectionResolver` service installed in the plugin context and uses the same prepared database-function executor. The resolver receives the expected database name; the caller closes the returned connection. A missing resolver or failed resolution fails the call rather than falling back to the process database. Definitions without a binding retain the existing process connection behavior. Credentials belong in the resolver's protected configuration, not in registry JSON or request parameters.
+
+Generated Foundry services retain business parameters unchanged after authentication. Identity remains in `SecurityContext`; trusted `SecuredMeta.customerId` and `projectId` establish authorization scope independently of similarly named business fields. These definitions still pass through the normal security hooks and registry execution path.

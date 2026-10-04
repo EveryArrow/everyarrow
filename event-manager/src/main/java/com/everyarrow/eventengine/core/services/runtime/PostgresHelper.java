@@ -76,6 +76,18 @@ public class PostgresHelper {
         return dbFunctionExecutor.processDbFunction(dbName, schema, function, jsonType, params);
     }
 
+    public JsonObject processBoundDbFunction(String reference, String dbName, String schema,
+            String function, String jsonType, JsonObject params,
+            com.everyarrow.eventengine.spi.services.DatabaseConnectionResolver resolver) {
+        java.util.Objects.requireNonNull(resolver, "Database connection resolver is required");
+        JsonElement result = dbFunctionExecutor.processBoundDbFunction(
+                dbName, schema, function, jsonType, params, reference, resolver);
+        if (result.isJsonObject()) return result.getAsJsonObject();
+        JsonObject wrapped = new JsonObject();
+        wrapped.add("data", result);
+        return wrapped;
+    }
+
     public JsonObject processDbFunction(String dbName,
                                         String schema,
                                         String function,

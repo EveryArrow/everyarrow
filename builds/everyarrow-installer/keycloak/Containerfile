@@ -1,0 +1,20 @@
+ARG KEYCLOAK_BASE_IMAGE
+FROM ${KEYCLOAK_BASE_IMAGE} AS builder
+
+ENV KC_DB=postgres
+ENV KC_HEALTH_ENABLED=true
+ENV KC_METRICS_ENABLED=true
+
+WORKDIR /opt/keycloak
+
+COPY --chown=keycloak:keycloak themes/everyarrow /opt/keycloak/themes/everyarrow
+
+RUN /opt/keycloak/bin/kc.sh build
+
+FROM ${KEYCLOAK_BASE_IMAGE}
+
+COPY --from=builder --chown=keycloak:keycloak /opt/keycloak/ /opt/keycloak/
+
+USER 1000
+
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

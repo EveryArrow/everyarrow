@@ -27,7 +27,7 @@ class ExecutionCreditStatusServiceTest {
         ExecutionCreditStatusService service = new ExecutionCreditStatusService(
                 Environment.getInstance(),
                 failingGateway(calls),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
 
         JsonObject status = service.status(serviceCall());
 
@@ -58,7 +58,7 @@ class ExecutionCreditStatusServiceTest {
                     status.add("upgrade", upgrade);
                     return status;
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
 
         JsonObject status = service.status(serviceCall());
 
@@ -77,7 +77,7 @@ class ExecutionCreditStatusServiceTest {
                 new ExecutionCreditDbGateway((database, schema, function, jsonType, params) -> {
                     throw new IllegalStateException("database down");
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
 
         JsonObject status = service.status(serviceCall());
 
@@ -90,6 +90,7 @@ class ExecutionCreditStatusServiceTest {
     @Test
     void usageSummaryMapsTotalsGroupedUsageAndContextParams() {
         Environment.put(ExecutionCreditGateFactory.MODE_CONFIG, ExecutionCreditGateFactory.MODE_LOCAL);
+        Environment.put(ExecutionCreditHook.LICENSE_ID_CONFIG, "00000000-0000-0000-0000-000000000601");
         AtomicReference<JsonObject> capturedParams = new AtomicReference<>();
         ExecutionCreditStatusService service = new ExecutionCreditStatusService(
                 Environment.getInstance(),
@@ -109,11 +110,11 @@ class ExecutionCreditStatusServiceTest {
                     usage.add("byServiceType", group(null, "demo.execute"));
                     return usage;
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
         ServiceCall call = serviceCall();
         call.getParams().addProperty("from", "2026-06-01T00:00:00Z");
         call.getParams().addProperty("to", "2026-06-15T00:00:00Z");
-        call.getParams().addProperty("license_id", "00000000-0000-0000-0000-000000000601");
+        call.getParams().addProperty("license_id", "00000000-0000-0000-0000-000000000999");
 
         JsonObject usage = service.usageSummary(call);
 
@@ -135,7 +136,7 @@ class ExecutionCreditStatusServiceTest {
                 new ExecutionCreditDbGateway((database, schema, function, jsonType, params) -> {
                     throw new IllegalStateException("database down");
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
 
         JsonObject usage = service.usageSummary(serviceCall());
 

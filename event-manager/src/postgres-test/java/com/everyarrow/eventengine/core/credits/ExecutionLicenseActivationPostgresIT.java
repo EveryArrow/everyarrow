@@ -53,7 +53,7 @@ class ExecutionLicenseActivationPostgresIT {
         configureLicenseEnvironment(installationId, licenseId);
 
         try {
-            Engine engine = new Engine(pluginRoot.toFile());
+            Engine engine = TestCreditSupport.engine(pluginRoot.toFile());
             registerCreditHandler(engine);
             registerOpenRestHandler(engine, "smoke.rest.execute");
 
@@ -157,7 +157,12 @@ class ExecutionLicenseActivationPostgresIT {
     }
 
     private void registerCreditHandler(Engine engine) {
-        ExecutionCreditStatusHandler handler = new ExecutionCreditStatusHandler();
+        Environment environment = Environment.getInstance();
+        ExecutionCreditDbGateway gateway = new ExecutionCreditDbGateway();
+        ExecutionCreditContextResolver resolver = TestCreditSupport.resolver(environment);
+        ExecutionCreditStatusHandler handler = new ExecutionCreditStatusHandler(
+                new ExecutionCreditStatusService(environment, gateway, resolver),
+                new ExecutionLicenseImportService(TestCreditSupport.verifier(environment), gateway, resolver));
         for (ServiceCallDefinition definition : AnnotationDefinitionBuilder.buildDefinitions(ExecutionCreditStatusHandler.class)) {
             engine.getRegistry().register(definition.getServiceType(), handler, definition);
         }

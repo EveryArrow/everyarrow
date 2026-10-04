@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import com.everyarrow.dittoe.io.ResourcePresentation;
 import com.everyarrow.dittoe.io.ResourcePresentationProvider;
 import com.everyarrow.dittoe.io.ResourcePropertyDescriptor;
+import com.everyarrow.dittoe.io.ResourceIdentityProvider;
 import com.everyarrow.dittoe.io.data.DataStoreInterface;
 import com.everyarrow.dittoe.io.database.DatabaseServer;
 import com.everyarrow.dittoe.io.ResourceCatalog;
@@ -33,7 +34,7 @@ import java.util.stream.Collectors;
  * It provides functionality to test the connection and retrieve resources (tables and columns).
  */
 public abstract class JDBCServer extends DatabaseServer implements JDBCServerConnector, ResourceCatalog,
-        ResourceDependencyProvider, ResourcePresentationProvider {
+        ResourceDependencyProvider, ResourcePresentationProvider, ResourceIdentityProvider {
     private static final ResourcePresentation RESOURCE_PRESENTATION = new ResourcePresentation(
             "Table",
             List.of(new ResourcePropertyDescriptor("schema", "Schema", true))
@@ -236,6 +237,11 @@ public abstract class JDBCServer extends DatabaseServer implements JDBCServerCon
     @Override
     public ResourcePresentation getResourcePresentation() {
         return RESOURCE_PRESENTATION;
+    }
+
+    @Override
+    public List<String> resourceIdentityPropertyKeys() {
+        return List.of("schema");
     }
 
     /**

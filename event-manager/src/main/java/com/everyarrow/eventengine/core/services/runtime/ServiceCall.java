@@ -1,6 +1,7 @@
 package com.everyarrow.eventengine.core.services.runtime;
 
 import com.everyarrow.eventengine.boot.Engine;
+import com.everyarrow.eventengine.spi.handler.ServiceCallExecutionException;
 import com.everyarrow.eventengine.spi.handler.ServiceCallHandler;
 import com.everyarrow.eventengine.spi.model.ServiceCallDefinition;
 import com.everyarrow.eventengine.spi.model.ServiceCallResponse;
@@ -27,6 +28,7 @@ public class ServiceCall {
     private String type;
     private JsonObject params = new JsonObject();
     private final Map<String, Object> metadata = new HashMap<>();
+    private final ServiceCallExecutionContext executionContext = new ServiceCallExecutionContext();
     private ServiceCallSource source = ServiceCallSource.INTERNAL;
     private ServiceCallHandler handler;
     private SecurityContext securityContext;
@@ -99,6 +101,10 @@ public class ServiceCall {
         return metadata.get(key);
     }
 
+    public ServiceCallExecutionContext getExecutionContext() {
+        return executionContext;
+    }
+
     public SecurityContext getSecurityContext() {
         return securityContext;
     }
@@ -144,10 +150,16 @@ public class ServiceCall {
         child.setParams(params);
         child.setSource(source == null ? ServiceCallSource.INTERNAL : source);
         child.setSecurityContext(SecurityContext.copyOf(securityContext));
-        child.getMetadata().putAll(metadata);
+        // Reservations and settlement evidence belong to one execution, not its nested calls.
+        metadata.forEach((key, value) -> {
+            if (!key.startsWith("credit.")) child.putMetadata(key, value);
+        });
         child.putMetadata("parent.serviceCallId", id.toString());
 
         ServiceCallResponse response = engine.execute(child);
+        if (!response.isSuccessful()) {
+            throw new ServiceCallExecutionException(response.getFailure());
+        }
         return response.getBody();
     }
 

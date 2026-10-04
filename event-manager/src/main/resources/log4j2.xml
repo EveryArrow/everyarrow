@@ -23,7 +23,7 @@
   </Appenders>
 
   <Loggers>
-    <Logger name="com.everyarrow.eventengine" level="debug"/>
+    <Logger name="com.everyarrow.eventengine" level="info"/>
     <Logger name="org.eclipse.jetty" level="info"/>
     <Logger name="org.apache.activemq" level="warn"/>
     <Logger name="org.postgresql" level="info"/>

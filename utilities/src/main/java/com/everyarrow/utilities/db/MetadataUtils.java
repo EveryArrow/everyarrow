@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 public class MetadataUtils {
 
@@ -27,17 +28,28 @@ public class MetadataUtils {
         private final String defaultValue;
         private final boolean generatedColumn;
         private final boolean identityColumn;
+        private final Boolean nullable;
 
         public ColumnMetadata(String name,
                               String typeName,
                               String defaultValue,
                               boolean generatedColumn,
                               boolean identityColumn) {
+            this(name, typeName, defaultValue, generatedColumn, identityColumn, null);
+        }
+
+        public ColumnMetadata(String name,
+                              String typeName,
+                              String defaultValue,
+                              boolean generatedColumn,
+                              boolean identityColumn,
+                              Boolean nullable) {
             this.name = name;
             this.typeName = typeName;
             this.defaultValue = defaultValue;
             this.generatedColumn = generatedColumn;
             this.identityColumn = identityColumn;
+            this.nullable = nullable;
         }
 
         public String getName() {
@@ -58,6 +70,15 @@ public class MetadataUtils {
 
         public boolean isIdentityColumn() {
             return identityColumn;
+        }
+
+        /** Null means the metadata provider did not establish nullability. */
+        public Boolean getNullable() {
+            return nullable;
+        }
+
+        public boolean isRequiredOnInsert() {
+            return Boolean.FALSE.equals(nullable) && !hasDefaultValue() && !isDatabaseOwnedOnInsert();
         }
 
         public boolean hasDefaultValue() {
@@ -159,6 +180,13 @@ public class MetadataUtils {
             }
             return insertColumns;
         }
+
+        public List<String> getRequiredInsertColumns() {
+            return allColumns.stream()
+                    .filter(column -> columnsByName.containsKey(column)
+                            && columnsByName.get(column).isRequiredOnInsert())
+                    .toList();
+        }
     }
 
     /**
@@ -190,20 +218,38 @@ public class MetadataUtils {
                         typeName,
                         defaultValue,
                         generatedColumn,
-                        identityColumn));
+                        identityColumn,
+                        parseNullable(readOptionalString(rs, "IS_NULLABLE"))));
             }
         }
 
         mergeInformationSchemaColumnDetails(conn, schema, tableName, columnsByName, columnTypes);
 
-        List<String> primaryKeys = new ArrayList<>();
+        List<String> primaryKeys;
         try (ResultSet rs = meta.getPrimaryKeys(null, schema, tableName)) {
-            while (rs.next()) {
-                primaryKeys.add(rs.getString("COLUMN_NAME"));
-            }
+            primaryKeys = readPrimaryKeys(rs);
         }
 
         return new TableMetadata(allColumns, primaryKeys, columnTypes, columnsByName);
+    }
+
+    static List<String> readPrimaryKeys(ResultSet rows) throws SQLException {
+        Map<Integer, String> ordered = new TreeMap<>();
+        Set<String> names = new HashSet<>();
+        while (rows.next()) {
+            int sequence = rows.getShort("KEY_SEQ");
+            String column = rows.getString("COLUMN_NAME");
+            if (sequence < 1 || column == null || column.isBlank()
+                    || ordered.containsKey(sequence) || !names.add(column)) {
+                throw new SQLException("Invalid primary-key column ordering in JDBC metadata");
+            }
+            ordered.put(sequence, column);
+        }
+        int expected = 1;
+        for (int sequence : ordered.keySet()) {
+            if (sequence != expected++) throw new SQLException("Incomplete primary-key column ordering in JDBC metadata");
+        }
+        return new ArrayList<>(ordered.values());
     }
 
     /**
@@ -248,6 +294,69 @@ public class MetadataUtils {
         return fks;
     }
 
+    public record ForeignKeyColumn(String parentColumn, String childColumn) { }
+
+    public record ForeignKeyReference(String name, String parentCatalog, String parentSchema, String parentTable,
+                                      String childCatalog, String childSchema, String childTable,
+                                      List<ForeignKeyColumn> columns) {
+        public ForeignKeyReference { columns = List.copyOf(columns); }
+    }
+
+    private record ForeignKeyIdentity(String name, String parentCatalog, String parentSchema, String parentTable,
+                                      String childCatalog, String childSchema, String childTable) { }
+
+    /** Child references grouped by constraint, retaining JDBC KEY_SEQ column pairing. */
+    public static List<ForeignKeyReference> getChildReferences(Connection connection, String schema, String tableName)
+            throws SQLException {
+        try (ResultSet rows = connection.getMetaData().getExportedKeys(connection.getCatalog(), schema, tableName)) {
+            return readForeignKeyReferences(rows);
+        }
+    }
+
+    /** Referenced parents, preserving complete composite keys and unique-key targets. */
+    public static List<ForeignKeyReference> getParentReferences(Connection connection, String schema, String tableName)
+            throws SQLException {
+        try (ResultSet rows = connection.getMetaData().getImportedKeys(connection.getCatalog(), schema, tableName)) {
+            return readForeignKeyReferences(rows);
+        }
+    }
+
+    private static List<ForeignKeyReference> readForeignKeyReferences(ResultSet rows) throws SQLException {
+        Map<ForeignKeyIdentity, TreeMap<Integer, ForeignKeyColumn>> grouped = new HashMap<>();
+            while (rows.next()) {
+                String name = rows.getString("FK_NAME");
+                String parentColumn = rows.getString("PKCOLUMN_NAME");
+                String childColumn = rows.getString("FKCOLUMN_NAME");
+                int sequence = rows.getInt("KEY_SEQ");
+                if (name == null || parentColumn == null || childColumn == null || sequence < 1) {
+                    throw new SQLException("Incomplete foreign-key metadata; cannot safely construct a child-reference predicate.");
+                }
+                var identity = new ForeignKeyIdentity(name, rows.getString("PKTABLE_CAT"), rows.getString("PKTABLE_SCHEM"),
+                        rows.getString("PKTABLE_NAME"), rows.getString("FKTABLE_CAT"), rows.getString("FKTABLE_SCHEM"),
+                        rows.getString("FKTABLE_NAME"));
+                var columns = grouped.computeIfAbsent(identity, ignored -> new TreeMap<>());
+                if (columns.putIfAbsent(sequence, new ForeignKeyColumn(parentColumn, childColumn)) != null) {
+                    throw new SQLException("Duplicate foreign-key column sequence for constraint " + name);
+                }
+            }
+        List<ForeignKeyReference> references = new ArrayList<>();
+        for (var entry : grouped.entrySet()) {
+            var identity = entry.getKey();
+            var columns = entry.getValue();
+            if (columns.firstKey() != 1 || columns.lastKey() != columns.size()) {
+                throw new SQLException("Incomplete foreign-key column sequence for constraint " + identity.name());
+            }
+            references.add(new ForeignKeyReference(identity.name(), identity.parentCatalog(), identity.parentSchema(),
+                    identity.parentTable(), identity.childCatalog(), identity.childSchema(), identity.childTable(),
+                    new ArrayList<>(columns.values())));
+        }
+        var names = java.util.Comparator.nullsFirst(java.util.Comparator.<String>naturalOrder());
+        references.sort(java.util.Comparator.comparing(ForeignKeyReference::childCatalog, names)
+                .thenComparing(ForeignKeyReference::childSchema, names).thenComparing(ForeignKeyReference::childTable, names)
+                .thenComparing(ForeignKeyReference::name));
+        return List.copyOf(references);
+    }
+
     private static Map<String, ColumnMetadata> defaultColumnMetadata(List<String> columns, Map<String, String> columnTypes) {
         Map<String, ColumnMetadata> metadata = new HashMap<>();
         for (String column : columns) {
@@ -269,13 +378,23 @@ public class MetadataUtils {
                 && defaultValue.toLowerCase(Locale.ROOT).contains("nextval(");
     }
 
+    static Boolean parseNullable(String value) {
+        if ("YES".equalsIgnoreCase(value)) {
+            return true;
+        }
+        if ("NO".equalsIgnoreCase(value)) {
+            return false;
+        }
+        return null;
+    }
+
     private static void mergeInformationSchemaColumnDetails(Connection conn,
                                                            String schema,
                                                            String tableName,
                                                            Map<String, ColumnMetadata> columnsByName,
                                                            Map<String, String> columnTypes) {
         String sql = """
-                SELECT column_name, column_default, is_generated, is_identity, data_type, domain_name
+                SELECT column_name, column_default, is_generated, is_identity, data_type, domain_name, is_nullable
                 FROM information_schema.columns
                 WHERE table_name = ?
                   AND (? IS NULL OR table_schema = ?)
@@ -300,12 +419,14 @@ public class MetadataUtils {
                             existing.getTypeName(),
                             rs.getString("data_type"),
                             rs.getString("domain_name"));
+                    Boolean nullable = parseNullable(readOptionalString(rs, "is_nullable"));
                     columnsByName.put(columnName, new ColumnMetadata(
                             columnName,
                             typeName,
                             defaultValue,
                             generatedColumn,
-                            identityColumn));
+                            identityColumn,
+                            nullable == null ? existing.getNullable() : nullable));
                     columnTypes.put(columnName, typeName);
                 }
             }

@@ -14,6 +14,11 @@ final class SensitiveJsonRedactor {
     private static final int MAX_DEPTH = 64;
     private static final Set<String> SENSITIVE_KEYS = Set.of(
             "accountnumber",
+            "accountproof",
+            "activationkey",
+            "verificationcode",
+            "recoverycode",
+            "otp",
             "accesstoken",
             "authorization",
             "bankaccount",
@@ -35,6 +40,7 @@ final class SensitiveJsonRedactor {
             "password",
             "pin",
             "privatekey",
+            "proof",
             "proxyauthorization",
             "refreshtoken",
             "routingnumber",

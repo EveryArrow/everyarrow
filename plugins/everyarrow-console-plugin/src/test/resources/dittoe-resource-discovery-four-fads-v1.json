@@ -1,0 +1,47 @@
+{
+  "contract_version": 1,
+  "evidence": "transport_shape_only",
+  "note": "Redacted response shapes only. This fixture does not claim live connector support.",
+  "fads_families": [
+    {
+      "contract_version": 1,
+      "connection": {"customer_server_id": 910001, "supported_server_id": 101, "name": "Redacted File", "fads_type": "File"},
+      "role": "SOURCE",
+      "capabilities": {"resource_catalog": false, "resource_fields": false, "resource_presentation": false, "orchestration_metadata": false, "resource_dependencies": false, "merge_properties": false, "new_target_definition": false},
+      "presentation": {"resource_name_label": "Resource", "resource_properties": [], "identity_property_keys": []},
+      "strategy": {"default_id": 1001, "options": [{"id": 1001, "name": "Redacted File Read"}]},
+      "target_definition": null,
+      "resources": []
+    },
+    {
+      "contract_version": 1,
+      "connection": {"customer_server_id": 910002, "supported_server_id": 102, "name": "Redacted API", "fads_type": "API"},
+      "role": "SOURCE",
+      "capabilities": {"resource_catalog": false, "resource_fields": false, "resource_presentation": false, "orchestration_metadata": false, "resource_dependencies": false, "merge_properties": false, "new_target_definition": false},
+      "presentation": {"resource_name_label": "Resource", "resource_properties": [], "identity_property_keys": []},
+      "strategy": {"default_id": 1002, "options": [{"id": 1002, "name": "Redacted API Read"}]},
+      "target_definition": null,
+      "resources": []
+    },
+    {
+      "contract_version": 1,
+      "connection": {"customer_server_id": 910003, "supported_server_id": 103, "name": "Redacted Database", "fads_type": "Database"},
+      "role": "SOURCE",
+      "capabilities": {"resource_catalog": false, "resource_fields": false, "resource_presentation": false, "orchestration_metadata": false, "resource_dependencies": false, "merge_properties": false, "new_target_definition": false},
+      "presentation": {"resource_name_label": "Resource", "resource_properties": [], "identity_property_keys": []},
+      "strategy": {"default_id": 1003, "options": [{"id": 1003, "name": "Redacted Database Read"}]},
+      "target_definition": null,
+      "resources": []
+    },
+    {
+      "contract_version": 1,
+      "connection": {"customer_server_id": 910004, "supported_server_id": 104, "name": "Redacted Stream", "fads_type": "Stream"},
+      "role": "SOURCE",
+      "capabilities": {"resource_catalog": false, "resource_fields": false, "resource_presentation": false, "orchestration_metadata": false, "resource_dependencies": false, "merge_properties": false, "new_target_definition": false},
+      "presentation": {"resource_name_label": "Resource", "resource_properties": [], "identity_property_keys": []},
+      "strategy": {"default_id": 1004, "options": [{"id": 1004, "name": "Redacted Stream Read"}]},
+      "target_definition": null,
+      "resources": []
+    }
+  ]
+}

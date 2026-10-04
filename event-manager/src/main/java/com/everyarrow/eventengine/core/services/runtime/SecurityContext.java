@@ -18,6 +18,29 @@ public class SecurityContext {
         API_KEY
     }
 
+    private boolean impersonationInspected;
+    private boolean impersonationPrepared;
+    public boolean isImpersonationInspected() { return impersonationInspected; }
+    public void setImpersonationInspected(boolean value) { impersonationInspected = value; }
+    public boolean isImpersonationPrepared() { return impersonationPrepared; }
+    public void setImpersonationPrepared(boolean value) { impersonationPrepared = value; }
+    private String impersonationParentCallId;
+    public String getImpersonationParentCallId() { return impersonationParentCallId; }
+    public void setImpersonationParentCallId(String value) { impersonationParentCallId = value; }
+    private String administratorPrincipalId;
+    private String impersonationSessionId;
+    private String impersonationAuditId;
+    private com.google.gson.JsonObject impersonationControlResult;
+
+    public String getAdministratorPrincipalId() { return administratorPrincipalId; }
+    public void setAdministratorPrincipalId(String value) { administratorPrincipalId = value; }
+    public String getImpersonationSessionId() { return impersonationSessionId; }
+    public void setImpersonationSessionId(String value) { impersonationSessionId = value; }
+    public String getImpersonationAuditId() { return impersonationAuditId; }
+    public void setImpersonationAuditId(String value) { impersonationAuditId = value; }
+    public com.google.gson.JsonObject getImpersonationControlResult() { return impersonationControlResult; }
+    public void setImpersonationControlResult(com.google.gson.JsonObject value) { impersonationControlResult = value; }
+
     private CredentialType credentialType = CredentialType.NONE;
     private String serviceType;
     private String definitionSource;
@@ -196,6 +219,9 @@ public class SecurityContext {
 
     public SecurityContext copy() {
         SecurityContext copy = new SecurityContext();
+        copy.setAdministratorPrincipalId(administratorPrincipalId);
+        copy.setImpersonationSessionId(impersonationSessionId);
+        // An audit row and control response belong to one call, not its children.
         copy.setCredentialType(credentialType);
         copy.setServiceType(serviceType);
         copy.setDefinitionSource(definitionSource);

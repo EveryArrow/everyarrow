@@ -19,6 +19,23 @@ import java.util.List;
 import java.util.Map;
 
 public class UpdateProvider extends TemplateProvider {
+    public static String generatePatchWithParents(MetadataUtils.TableMetadata metadata, String tableName,
+            com.everyarrow.utilities.templates.providers.postgres.procedures.SoftDeletePolicy policy,
+            List<com.everyarrow.utilities.templates.providers.postgres.procedures.ParentReferencePolicy> parents) {
+        return PatchUpdateTemplateGenerator.generate(metadata, tableName,
+                policy == null ? null : policy.deletedColumn(), policy == null ? null : policy.deletedAtColumn(), parents);
+    }
+
+    /** Generates bounded PATCH updates using every primary-key column and field presence. */
+    public static String generatePatch(MetadataUtils.TableMetadata metadata, String tableName) {
+        return generatePatch(metadata, tableName, null, null);
+    }
+
+    /** Applies an explicit deletion policy; lifecycle columns cannot be patched. */
+    public static String generatePatch(MetadataUtils.TableMetadata metadata, String tableName,
+                                       String deletedColumn, String deletedAtColumn) {
+        return PatchUpdateTemplateGenerator.generate(metadata, tableName, deletedColumn, deletedAtColumn);
+    }
 
     public UpdateProvider(String templateText, PromptProvider promptProvider,
                           Connection conn, String schema, String tableName) throws TemplateProcessingException {

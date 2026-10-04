@@ -7,7 +7,9 @@ import com.everyarrow.eventengine.core.services.runtime.ServiceCall;
 import com.everyarrow.eventengine.core.services.runtime.ServiceCallSource;
 import com.everyarrow.eventengine.core.services.runtime.PerchRuntimeMetadata;
 import com.everyarrow.eventengine.core.services.runtime.EventManagerServiceIdentity;
+import com.everyarrow.eventengine.spi.handler.ServiceCallExecutionException;
 import com.everyarrow.eventengine.spi.model.ServiceCallDefinition;
+import com.everyarrow.eventengine.spi.model.ServiceCallResponse;
 import com.everyarrow.utilities.environment.Environment;
 import com.everyarrow.utilities.queues.DeadLetterDirective;
 import com.everyarrow.utilities.queues.QueueAck;
@@ -59,7 +61,10 @@ public class ArtemisQueueAdapter implements ProtocolAdapter {
             if (!def.hasQueueSubscriptions()) continue;
 
             for (ServiceCallDefinition.QueueSubscriptionMeta sub : def.getAnnotations().queueSubscriptions) {
-                startConsumer(def.getServiceType(), sub.destination, sub.maxRetries, sub.selector);
+                int concurrency = Math.max(1, sub.concurrency);
+                for (int worker = 0; worker < concurrency; worker++) {
+                    startConsumer(def.getServiceType(), sub.destination, sub.maxRetries, sub.selector);
+                }
             }
         }
 
@@ -117,7 +122,8 @@ public class ArtemisQueueAdapter implements ProtocolAdapter {
             new EventManagerServiceIdentity().applyCredential(call);
             PerchRuntimeMetadata.normalizeFromQueueAttributes(call, msg.attributes());
 
-            engine.execute(call);
+            ServiceCallResponse response = engine.execute(call);
+            requireSuccessfulExecution(response);
 
             ack.ack();
 
@@ -127,12 +133,27 @@ public class ArtemisQueueAdapter implements ProtocolAdapter {
             int attempt = readAttempt(msg.attributes());
             long delayMs = Long.parseLong(env.get("EA_QUEUE_RETRY_DELAY_MS", "1000"));
 
-            if (attempt < Math.max(0, maxRetries)) {
+            if (isRetryable(ex) && attempt < Math.max(0, maxRetries)) {
                 ack.retry(new RetryDirective(attempt + 1, Duration.ofMillis(delayMs), safe(ex.getMessage())));
             } else {
-                ack.deadLetter(new DeadLetterDirective("max retries exceeded", ex.getClass().getName(), safe(ex.getMessage())));
+                String reason = isRetryable(ex) ? "max retries exceeded" : "non-retryable service failure";
+                ack.deadLetter(new DeadLetterDirective(reason, ex.getClass().getName(), safe(ex.getMessage())));
             }
         }
+    }
+
+    static void requireSuccessfulExecution(ServiceCallResponse response) {
+        if (response == null) {
+            throw new IllegalStateException("Event Manager returned no ServiceCall response");
+        }
+        if (!response.isSuccessful()) {
+            throw new ServiceCallExecutionException(response.getFailure());
+        }
+    }
+
+    private static boolean isRetryable(Exception failure) {
+        return !(failure instanceof ServiceCallExecutionException executionFailure)
+                || executionFailure.isRetryable();
     }
 
     private static int readAttempt(Map<String, String> attrs) {

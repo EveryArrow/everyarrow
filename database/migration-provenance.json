@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 1,
+  "origin": "Customer upgrade inputs retained during EveryArrow/everyarrow#31 consolidation on 2026-10-03. This is immutable provenance, not a runtime migration catalog.",
+  "retained": [
+    {
+      "id": "20260803_billing_manager_signup_issue_36",
+      "source": "scripts/manual/20260803_billing_manager_signup_issue_36.sql",
+      "transactionMode": "script",
+      "sha256": "1b89c9a18e4c540599ca5673fa8041edbd79f1c0b4f941b061e4076d6b69e7f1"
+    },
+    {
+      "id": "20260803_perch_traffic_classification_issue_37",
+      "source": "scripts/manual/20260803_perch_traffic_classification_issue_37.sql",
+      "transactionMode": "script",
+      "sha256": "671bddc6500160936cfde7129c1465e9c4088770492048d7d96fdaa25d051dfe"
+    },
+    {
+      "id": "20260803_protect_bootstrap_principals_issue_38",
+      "source": "scripts/manual/20260803_protect_bootstrap_principals_issue_38.sql",
+      "transactionMode": "script",
+      "sha256": "72abb2d7836b742ce3d8efdea4be9a26b9b1f693c357965efd614a74759437f6"
+    },
+    {
+      "id": "20260804_platform_project_root_issue_40",
+      "source": "scripts/manual/20260804_platform_project_root_issue_40.sql",
+      "transactionMode": "script",
+      "sha256": "6d7fc95aa6ccc4bb9214551907f554250f84d2fc87f36785609b9142aa62e8d8"
+    },
+    {
+      "id": "20260804_project_connections_issue_41",
+      "source": "scripts/manual/20260804_project_connections_issue_41.sql",
+      "transactionMode": "script",
+      "sha256": "4ce14f717fcaa18f3aab701232b523d6df857654b5b4b38a95ea15aa2ff9886d"
+    },
+    {
+      "id": "20260804_dittoe_project_ownership_issue_42",
+      "source": "scripts/manual/20260804_dittoe_project_ownership_issue_42.sql",
+      "transactionMode": "script",
+      "sha256": "5c566dac422f243da9aea2c7762bde5dd0382ced23b8c8e73c7311fd1853807e"
+    },
+    {
+      "id": "20260804_dittoe_project_ownership_issue_42_functions",
+      "source": "scripts/manual/20260804_dittoe_project_ownership_issue_42_functions.sql",
+      "transactionMode": "psql",
+      "sha256": "725ee6d0815666394ac4a3154cca3b24ca52f181bae397fff1ae564a5cf2094e"
+    },
+    {
+      "id": "20260804_foundry_immutable_artifacts_issue_43",
+      "source": "scripts/manual/20260804_foundry_immutable_artifacts_issue_43.sql",
+      "transactionMode": "script",
+      "sha256": "6dbcd81ff31a1c41103b402c37ba9200d3e6947b68bdfb02c6ddbc38b70cd29c"
+    },
+    {
+      "id": "20260804_foundry_immutable_artifacts_issue_43_functions",
+      "source": "scripts/manual/20260804_foundry_immutable_artifacts_issue_43_functions.sql",
+      "transactionMode": "psql",
+      "sha256": "952c7cf418d27c49f664d0d1a0ce402159561b244e0127e3618fd0f7c7252418"
+    },
+    {
+      "id": "20260804_perch_project_correlation_issue_44",
+      "source": "scripts/manual/20260804_perch_project_correlation_issue_44.sql",
+      "transactionMode": "script",
+      "sha256": "074ce27f8f08c2362d0898b0d10d9e22050d7e02e0dbab587e7b969a5112113f"
+    },
+    {
+      "id": "20260804_perch_project_correlation_issue_44_functions",
+      "source": "scripts/manual/20260804_perch_project_correlation_issue_44_functions.sql",
+      "transactionMode": "psql",
+      "sha256": "a03d15d1c7ab768353eda3d4621eb65cdfdee24cdee46b45a0349bfc7bee4a48"
+    },
+    {
+      "id": "20260804_project_security_assignments_issue_45",
+      "source": "scripts/manual/20260804_project_security_assignments_issue_45.sql",
+      "transactionMode": "script",
+      "sha256": "95f25a9b753f43d6c3b470879361f8181c6b3aedeb87d6b2efe39f3b01981321"
+    },
+    {
+      "id": "20260804_project_security_assignments_issue_45_functions",
+      "source": "scripts/manual/20260804_project_security_assignments_issue_45_functions.sql",
+      "transactionMode": "psql",
+      "sha256": "691ec88c82f73492c2a69abd081c0f2b296ef8c08729b9acedaf61e107657fa4"
+    },
+    {
+      "id": "20260807_console_navigation_authority_issue_133",
+      "source": "scripts/manual/20260807_console_navigation_authority_issue_133.sql",
+      "transactionMode": "script",
+      "sha256": "ba0ff84b3719460e0fae959f9362c1e617f9d2c6de285f2d5a41feffe278537c"
+    },
+    {
+      "id": "20260808_console_authorization_issue_133",
+      "source": "scripts/manual/20260808_console_authorization_issue_133.sql",
+      "transactionMode": "script",
+      "sha256": "4b1b0041919ad618d47183c3354e3b3fb0f0915390df08424daf19a53fc171c6"
+    },
+    {
+      "id": "20260808_perch_project_observability_issue_44_functions",
+      "source": "scripts/manual/20260808_perch_project_observability_issue_44_functions.sql",
+      "transactionMode": "psql",
+      "sha256": "faaef90acfe825334e37d3aa8184c28ac97dad0319bf15996f7fff8227bd8407"
+    },
+    {
+      "id": "20260811_default_project_issue_59",
+      "source": "scripts/manual/20260811_default_project_issue_59.sql",
+      "transactionMode": "script",
+      "sha256": "47567a9b3afefa832bc4a50d2f16a511e08254ffd3c5446a7c7c3e17811a58a2"
+    },
+    {
+      "id": "20260812_snowflake_password_protection_issue_158",
+      "source": "scripts/manual/20260812_snowflake_password_protection_issue_158.sql",
+      "transactionMode": "script",
+      "sha256": "9043d083b6c471dafe60f7a529e1b961ab47d01e93cebacfa15fde44f068b7b9"
+    },
+    {
+      "id": "20260815_adventureworks_demo_connections_issue_69",
+      "source": "scripts/manual/20260815_adventureworks_demo_connections_issue_69.sql",
+      "transactionMode": "script",
+      "sha256": "4bf0363a2b4aa217ed8b8e55f3a2c437ee2e005ec0f4529eb2db3fe700185a1e"
+    },
+    {
+      "id": "20260818_operations_workload_taxonomy_issue_73",
+      "source": "builds/everyarrow-installer/seed-sql/40_everyarrow_observability.sql",
+      "transactionMode": "psql",
+      "sha256": "7258507e5d0f28b7fd022166459d266558123a61dc9472c45f3f291435fe918d"
+    },
+    {
+      "id": "20260818_project_toolbar_issue_137",
+      "source": "scripts/database-upgrades/everyarrow-project-toolbar.sql",
+      "transactionMode": "script",
+      "sha256": "785fff055946d2c893a372a030100c1184d9acde629400c7e1339f54d65f39fb"
+    },
+    {
+      "id": "20260818_perch_operations_diagnostics_issue_74",
+      "source": "builds/everyarrow-installer/seed-sql/50_perch_operations_diagnostics.sql",
+      "transactionMode": "psql",
+      "sha256": "6422ed8989ef1544b929ba6862d5f982eabdb7c0477736325874dc11b577f314"
+    },
+    {
+      "id": "20260820_perch_toolbar_issue_133",
+      "source": "builds/everyarrow-installer/seed-sql/60_perch_toolbar.sql",
+      "transactionMode": "script",
+      "sha256": "55a7a10137c39c9cc5271c3ae7aebf968261af06c1aa770701fca0ba56a5367a"
+    },
+    {
+      "id": "20260821_perch_failures_toolbar_issue_75",
+      "source": "builds/everyarrow-installer/seed-sql/61_perch_failures_toolbar.sql",
+      "transactionMode": "script",
+      "sha256": "328d13339849607bb01362332e207e2ec0e29fd8ac4a5dd43018c5b81a072356"
+    },
+    {
+      "id": "20260822_perch_operations_hierarchy_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/70_perch_operations_hierarchy.sql",
+      "transactionMode": "psql",
+      "sha256": "1e119fe1f6e8fad574b22a7f7b3aacab182b147889c21f5b659ec78ae9b48a34"
+    },
+    {
+      "id": "20260822_perch_operations_latest_run_order_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/71_perch_operations_latest_run_order.sql",
+      "transactionMode": "psql",
+      "sha256": "af8aaad96a984029456e8330f8366b3cb78aa930568ebdad9251075679dc52e3"
+    },
+    {
+      "id": "20260822_perch_operations_server_query_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/72_perch_operations_server_query.sql",
+      "transactionMode": "psql",
+      "sha256": "af9a9911979151edf5a0755eb7c58ca9a80081aa7a9bf8cb3140e3b862a08c2d"
+    },
+    {
+      "id": "20260822_perch_operations_search_messages_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/73_perch_operations_search_and_messages.sql",
+      "transactionMode": "psql",
+      "sha256": "375b6b40e4706ff8062e6a06d06a70abd4ccac4aca25a4c7bf8712e3aafaa48c"
+    },
+    {
+      "id": "20260823_perch_operations_active_execution_paths_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/74_perch_operations_active_execution_paths.sql",
+      "transactionMode": "psql",
+      "sha256": "bd9a224684d34d2421679433671416c9b0aca052c091807792734e0c6336135b"
+    },
+    {
+      "id": "20260827_perch_console_internal_traffic_issue_37",
+      "source": "scripts/database-upgrades/20260827_perch_console_internal_traffic_issue_37.sql",
+      "transactionMode": "script",
+      "sha256": "09fb8d6d958ee8ccced5f978547683e8c6e255d4898bffe5bf190edd4e61c782"
+    },
+    {
+      "id": "20260828_localfile_console_visibility_issue_182",
+      "source": "scripts/database-upgrades/20260828_localfile_console_visibility_issue_182.sql",
+      "transactionMode": "script",
+      "sha256": "9f1823d13fae2ac83215ac78c8c518864ced1aab5327796fa249323659a398a5"
+    },
+    {
+      "id": "20260828_dittoe_runner_provider_issue_85",
+      "source": "scripts/database-upgrades/20260828_dittoe_runner_provider_issue_85.sql",
+      "transactionMode": "script",
+      "sha256": "ec5fcd4cf25efdf855a9bd76bb6dcd52cc42b73d23ff6ed4edb3fa5cb8e1ee1a"
+    },
+    {
+      "id": "20260831_restore_canonical_perch_functions_issue_72",
+      "source": "scripts/database-upgrades/20260831_restore_canonical_perch_functions_issue_72.sql",
+      "transactionMode": "psql",
+      "sha256": "ffcffa4cbc81da7768399827f71689ddadb9f445fea0d3a513f508ba1f2115e7"
+    },
+    {
+      "id": "20260903_dittoe_execution_context_issue_93",
+      "source": "scripts/database-upgrades/20260903_dittoe_execution_context_issue_93.sql",
+      "transactionMode": "psql",
+      "sha256": "faa1d28fc692f1873a95acf955184ac7a56b9fe4139d8cc3332762ca868bfc02"
+    },
+    {
+      "id": "20260906_console_operations_retirement_issue_98",
+      "source": "builds/everyarrow-installer/seed-sql/76_console_operations_retirement.sql",
+      "transactionMode": "psql",
+      "sha256": "da2d0a8a43d77b75e6bdde1003da257a6d8339e0d0cf3b73576fc6cf9022e7bc"
+    },
+    {
+      "id": "20260906_dittoe_swarm_attempt_fencing_issue_99",
+      "source": "scripts/database-upgrades/20260906_dittoe_swarm_attempt_fencing_issue_99.sql",
+      "transactionMode": "psql",
+      "sha256": "946776201bb7379020a98d14efa9cf441ee169d9436b51845b48878b7aa4bedb"
+    },
+    {
+      "id": "20260906_dittoe_swarm_claim_issue_99",
+      "source": "builds/everyarrow-installer/seed-sql/77_dittoe_swarm_claim.sql",
+      "transactionMode": "psql",
+      "sha256": "6b476d9d3c8706634d8b253259b77a2be1ebc5fd2b9b5f9dab1b5639d30098cb"
+    },
+    {
+      "id": "20260906_dittoe_swarm_claim_access_issue_99",
+      "source": "builds/everyarrow-installer/seed-sql/78_dittoe_swarm_claim_access.sql",
+      "transactionMode": "psql",
+      "sha256": "de7cd449c7009508a9152f92ea2a2e91aa047118ca23ed72163c5d05ded76236"
+    },
+    {
+      "id": "20260907_dittoe_swarm_reservation_transition_issue_99",
+      "source": "builds/everyarrow-installer/seed-sql/79_dittoe_swarm_reservation_transition.sql",
+      "transactionMode": "psql",
+      "sha256": "526ae6ab97f834cffa2f8b40e91dabb066c216db1987e9555707b6cd6ffffa0f"
+    },
+    {
+      "id": "20260907_dittoe_wizard_operations_issue_97",
+      "source": "builds/everyarrow-installer/seed-sql/80_dittoe_wizard_operations.sql",
+      "transactionMode": "psql",
+      "sha256": "9843f2397b6a5d9a4cd4aa56451f3e9a64f131c0716643168958b59459b87634"
+    },
+    {
+      "id": "20260912_foundry_surface_identity_issue_112",
+      "source": "scripts/manual/20260912_foundry_surface_identity_issue_112.sql",
+      "transactionMode": "psql",
+      "sha256": "aa03ec8d71854b0deae25ac115990756a43e54efe99241792679f930d4308577"
+    },
+    {
+      "id": "20260912_foundry_surface_artifact_ownership_issue_112",
+      "source": "scripts/manual/20260912_foundry_surface_artifact_ownership_issue_112.sql",
+      "transactionMode": "psql",
+      "sha256": "71ec6a0968dec159608c331d41694016387c9006aa0f7c09fe678e2a2b4f7cbc"
+    },
+    {
+      "id": "20260912_foundry_surface_artifact_store_issue_112",
+      "source": "scripts/manual/20260912_foundry_surface_artifact_store_issue_112.sql",
+      "transactionMode": "psql",
+      "sha256": "acce4cad69640afbcb0e1a4bc9ce5004ef2cf6282fe4852c80d97f0edfc89b08"
+    },
+    {
+      "id": "20260912_foundry_published_artifacts_issue_112",
+      "source": "scripts/manual/20260912_foundry_published_artifacts_issue_112.sql",
+      "transactionMode": "psql",
+      "sha256": "4d902367cae477d8fc935343741a7abc8e4880543f6f536bd6204e13bb578cfc"
+    },
+    {
+      "id": "20260913_foundry_rename_confirmation_issue_112",
+      "source": "scripts/manual/20260913_foundry_rename_confirmation_issue_112.sql",
+      "transactionMode": "psql",
+      "sha256": "5621a80b99af3a557bb6ed2b53402fed9391ade1abd4550c2214e3a88dbeac36"
+    },
+    {
+      "id": "20260913_project_connection_lifecycle_issue_112",
+      "source": "scripts/manual/20260913_project_connection_lifecycle_issue_112.sql",
+      "transactionMode": "psql",
+      "sha256": "e2d38651da5ed4b909f520d162fd029e05ffe4016a7924bf6ca474f1d62f5a49"
+    },
+    {
+      "id": "20260913_shared_connections_issue_115",
+      "source": "scripts/manual/20260913_shared_connections_issue_115.sql",
+      "transactionMode": "psql",
+      "sha256": "1e6549dbb90cb499ca2df9611e0e7138aed47c4edcff6370db46983203132850"
+    },
+    {
+      "id": "20260914_foundry_surface_description_issue_117",
+      "source": "scripts/manual/20260914_foundry_surface_description_issue_117.sql",
+      "transactionMode": "psql",
+      "sha256": "8162cbe3185666d7e4a92fcadc2bc139b95bd71f9cd18d510a09323383258df4"
+    },
+    {
+      "id": "20260914_foundry_toolbar_issue_118",
+      "source": "scripts/database-upgrades/everyarrow-foundry-toolbar.sql",
+      "transactionMode": "script",
+      "sha256": "314c6aec565bbbe16f57a968099fb7b4ac398849c5a4f92c795fd8b0c939d7e3"
+    },
+    {
+      "id": "20260914_security_navigation_issue_119",
+      "source": "scripts/database-upgrades/everyarrow-security-navigation.sql",
+      "transactionMode": "script",
+      "sha256": "0a13fd325fd09fec6358fa81292653ef00b5f8618f6891876405a8216abfcbac"
+    },
+    {
+      "id": "20260914_security_toolbar_issue_120",
+      "source": "scripts/database-upgrades/everyarrow-security-toolbar.sql",
+      "transactionMode": "script",
+      "sha256": "1b37c872e95c71156c03fb33742ced8af63f18853b31a32b695c06ac98697cd6"
+    },
+    {
+      "id": "20260914_perch_operations_navigation_issue_121",
+      "source": "scripts/database-upgrades/everyarrow-perch-operations-navigation.sql",
+      "transactionMode": "script",
+      "sha256": "805680788b790f0c3028bc00f175c2297300272a9eccfa9ed53f0cd18500e6ef"
+    },
+    {
+      "id": "20260914_foundry_surface_rename_service_issue_122",
+      "source": "scripts/database-upgrades/everyarrow-foundry-surface-rename-service.sql",
+      "transactionMode": "script",
+      "sha256": "8b5460ab1c88dd931cffed561298ae8e96cbb7f9ef24181a77a5e9db200f1297"
+    },
+    {
+      "id": "20260916_platform_navigation_issue_123",
+      "source": "scripts/database-upgrades/everyarrow-platform-navigation.sql",
+      "transactionMode": "script",
+      "sha256": "fb824b028cf9815af2a26f0378e862d5f111627c3f804fea41a70cfd3649eaff"
+    },
+    {
+      "id": "20260918_admin_navigation_issue_125",
+      "source": "scripts/database-upgrades/everyarrow-admin-navigation.sql",
+      "transactionMode": "script",
+      "sha256": "3b5131d4dd6db69e17826b442704890e3b9d68e26b0d33748aaa18c6951bfef9"
+    },
+    {
+      "id": "20260918_event_management_label_issue_125",
+      "source": "scripts/database-upgrades/everyarrow-event-management-label.sql",
+      "transactionMode": "script",
+      "sha256": "54c35d9c2392c5c6419df8acfbc9cd9ec153341ac14b8dfca37326df22afd9da"
+    },
+    {
+      "id": "20260918_platform_configuration_issue_128",
+      "source": "builds/everyarrow-installer/seed-sql/81_platform_configuration.sql",
+      "transactionMode": "script",
+      "sha256": "37f1b805e56e99c5f14c2d86af03a5239fe002474bc926964a1052cc1395461a"
+    },
+    {
+      "id": "20260920_dittoe_discovery_progress_issue_130",
+      "source": "builds/everyarrow-installer/seed-sql/82_dittoe_discovery_progress.sql",
+      "transactionMode": "script",
+      "sha256": "d8f5bca5694b7bf28134ca980bd4c0676e37f45dccc6b9c5a4183772018faedf"
+    },
+    {
+      "id": "20260920_project_context_toolbar_issue_132",
+      "source": "builds/everyarrow-installer/seed-sql/83_project_context_toolbar.sql",
+      "transactionMode": "script",
+      "sha256": "ad8daff8c1954520fe238eede26b4b47ecd517f3b010441812788a1a77570508"
+    },
+    {
+      "id": "20260920_platform_configuration_access_issue_131",
+      "source": "builds/everyarrow-installer/seed-sql/84_platform_configuration_access.sql",
+      "transactionMode": "script",
+      "sha256": "f4ba25f661f30e2d287a2c0f7863dd608c58cdbb9586c6697079eec4e32e9dbe"
+    },
+    {
+      "id": "20260920_secured_objects_navigation_issue_134",
+      "source": "builds/everyarrow-installer/seed-sql/85_secured_objects_navigation.sql",
+      "transactionMode": "script",
+      "sha256": "127c2579bad86414c13038ae1a0fbee676d91f6b8f05f532fedac5a720997963"
+    },
+    {
+      "id": "20260920_impersonation_sessions_issue_137",
+      "source": "builds/everyarrow-installer/seed-sql/86_impersonation_sessions.sql",
+      "transactionMode": "script",
+      "sha256": "bb1ebaf1c3d3634ffd3d85c9d2562d68a9791c5be421760b69698c8fa2b65f4a"
+    },
+    {
+      "id": "20260920_security_runtime_boundary_issue_137",
+      "source": "builds/everyarrow-installer/seed-sql/87_security_runtime_boundary.sql",
+      "transactionMode": "script",
+      "sha256": "c3f4197af30657af6a9ef98954c9ab33e713d8db0b8f767a451d124fc0d0ae8d"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "20260816_seed_adventureworks_cloud_connections_issue_69",
+      "source": "scripts/manual/20260816_seed_adventureworks_cloud_connections_issue_69.sql",
+      "transactionMode": "script",
+      "sha256": "f115a8f2886dd00736bdf5400db0869012fd3cac91a6bba97a1c241fbae48776",
+      "reason": "EA cloud demo account bindings are outside the customer product."
+    },
+    {
+      "id": "20260825_job_application_worker_security_issue_64",
+      "source": "scripts/database-upgrades/20260825_job_application_worker_security_issue_64.sql",
+      "transactionMode": "script",
+      "sha256": "0060004a31ab813a573e3a70686c9c26eb8abe9ad6f6ca94c6446045c310ff28",
+      "reason": "Private job-application worker and marketing permissions are outside the customer product."
+    }
+  ]
+}

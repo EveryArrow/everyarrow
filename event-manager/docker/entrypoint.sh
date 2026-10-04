@@ -120,9 +120,11 @@ stage_plugin_jar() {
     local plugin_id
     plugin_id=$(plugin_id_from_path "$jar")
     local target_dir="$EA_PLUGIN_ROOT/$plugin_id"
+    local target_jar="$target_dir/$(basename "$jar")"
     mkdir -p "$target_dir"
-    cp "$jar" "$target_dir/"
-    echo "[event-manager] staged plugin jar: $jar -> $target_dir"
+    find "$target_dir" -maxdepth 1 \( -type f -o -type l \) -name "*.jar" -delete
+    ln -s "$jar" "$target_jar"
+    echo "[event-manager] linked plugin jar: $jar -> $target_jar"
 }
 
 stage_plugin_directory() {
@@ -200,7 +202,7 @@ echo "[event-manager] EA_PLUGIN_ROOT=$EA_PLUGIN_ROOT"
 echo "[event-manager] EA_LOG_ROOT=$EA_LOG_ROOT (component: $EA_LOG_ROOT/event-manager)"
 echo "[event-manager] EA_ENV_RESOURCE=${EA_ENV_RESOURCE:-<process environment only>}"
 if [[ "$DRY_RUN" -eq 1 ]]; then
-    find "$EA_PLUGIN_ROOT" -maxdepth 2 -type f -name "*.jar" -printf "[event-manager] plugin: %P\n" | sort
+    find "$EA_PLUGIN_ROOT" -maxdepth 2 \( -type f -o -type l \) -name "*.jar" -printf "[event-manager] plugin: %P\n" | sort
     exit 0
 fi
 

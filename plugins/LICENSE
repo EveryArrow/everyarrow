@@ -1,0 +1,15 @@
+Imported source rights checkpoint
+
+This source was relocated locally under EveryArrow/everyarrow#31. Relocation
+makes no additional license grant. Existing explicit first-party grants and
+third-party rights remain effective. Permission to redistribute first-party
+material without an established grant has not yet been verified.
+
+Public/customer distribution of this directory is blocked pending the ownership,
+contribution and dependency review tracked by EveryArrow/everyarrow#1.
+Do not infer that the repository-root or scripts-parent license relicenses this
+imported material. The intended eligible first-party transition is unmodified
+Elastic License 2.0, after rights eligibility is established.
+
+See docs/licensing-review.md at the product repository root. Explicit terms
+carried by individual files and upstream packages remain unchanged.

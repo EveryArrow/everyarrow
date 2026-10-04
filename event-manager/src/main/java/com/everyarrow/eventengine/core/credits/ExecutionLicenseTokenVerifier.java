@@ -3,15 +3,8 @@ package com.everyarrow.eventengine.core.credits;
 import com.everyarrow.utilities.environment.Environment;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
-import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.Signature;
-import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Set;
 import java.util.UUID;
 
@@ -22,17 +15,17 @@ public class ExecutionLicenseTokenVerifier {
     public static final String PUBLIC_KEY_CONFIG = "EA_EXECUTION_LICENSE_PUBLIC_KEY";
     public static final String KEY_ID_CONFIG = "EA_EXECUTION_LICENSE_KEY_ID";
 
-    private static final String ALGORITHM = "Ed25519";
     private static final Set<String> LOCAL_LICENSE_TYPES = Set.of("local_trial", "local_production");
 
-    private final Environment environment;
+
+    private final java.util.function.Function<String, java.security.PublicKey> keyResolver;
 
     public ExecutionLicenseTokenVerifier() {
-        this(Environment.getInstance());
+        this(kid -> com.everyarrow.installation.AuthorityTrust.bundled().key(kid, Instant.now()));
     }
 
-    ExecutionLicenseTokenVerifier(Environment environment) {
-        this.environment = environment == null ? Environment.getInstance() : environment;
+    ExecutionLicenseTokenVerifier(java.util.function.Function<String, java.security.PublicKey> keyResolver) {
+        this.keyResolver = java.util.Objects.requireNonNull(keyResolver);
     }
 
     public VerifiedExecutionLicense verify(String token) {
@@ -41,62 +34,17 @@ public class ExecutionLicenseTokenVerifier {
             throw failure(ExecutionLicenseImportFailureReason.TOKEN_REQUIRED, "License token is required");
         }
 
-        String[] segments = trimmedToken.split("\\.", -1);
-        if (segments.length != 3 || isBlank(segments[0]) || isBlank(segments[1]) || isBlank(segments[2])) {
-            throw failure(ExecutionLicenseImportFailureReason.INVALID_TOKEN,
-                    "License token must have header, payload, and signature segments");
-        }
-
-        JsonObject header = parseJsonSegment(segments[0], "header");
-        JsonObject payload = parseJsonSegment(segments[1], "payload");
-        validateHeader(header);
-        verifySignature(segments[0] + "." + segments[1], segments[2]);
-        return verifiedPayload(payload, stringValue(header, "kid"));
-    }
-
-    private void validateHeader(JsonObject header) {
-        String alg = stringValue(header, "alg");
-        if (!ALGORITHM.equals(alg)) {
-            throw failure(ExecutionLicenseImportFailureReason.UNSUPPORTED_ALGORITHM,
-                    "Unsupported license token algorithm");
-        }
-
-        String configuredKeyId = trimToNull(environment.get(KEY_ID_CONFIG, ""));
-        String tokenKeyId = stringValue(header, "kid");
-        if (tokenKeyId == null) {
-            throw failure(ExecutionLicenseImportFailureReason.INVALID_TOKEN,
-                    "License token key id is required");
-        }
-        if (configuredKeyId != null && !configuredKeyId.equals(tokenKeyId)) {
-            throw failure(ExecutionLicenseImportFailureReason.KEY_ID_MISMATCH,
-                    "License token key id does not match the configured verifier");
-        }
-    }
-
-    private void verifySignature(String signingInput, String signatureSegment) {
         try {
-            String publicKeyValue = trimToNull(environment.get(PUBLIC_KEY_CONFIG, ""));
-            if (publicKeyValue == null) {
-                throw failure(ExecutionLicenseImportFailureReason.VERIFIER_UNAVAILABLE,
-                        PUBLIC_KEY_CONFIG + " is required");
-            }
-
-            byte[] publicKeyBytes = Base64.getDecoder().decode(publicKeyValue);
-            PublicKey publicKey = KeyFactory.getInstance(ALGORITHM)
-                    .generatePublic(new X509EncodedKeySpec(publicKeyBytes));
-            Signature verifier = Signature.getInstance(ALGORITHM);
-            verifier.initVerify(publicKey);
-            verifier.update(signingInput.getBytes(StandardCharsets.US_ASCII));
-
-            if (!verifier.verify(base64UrlDecode(signatureSegment))) {
-                throw failure(ExecutionLicenseImportFailureReason.INVALID_TOKEN,
-                        "License token signature is invalid");
-            }
-        } catch (ExecutionLicenseImportException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw failure(ExecutionLicenseImportFailureReason.VERIFIER_UNAVAILABLE,
-                    "License verifier could not validate the token");
+            var verified = com.everyarrow.installation.SignedTokenVerifier.verify(trimmedToken, keyResolver);
+            return verifiedPayload(verified.payload(), verified.keyId());
+        } catch (com.everyarrow.installation.AuthorizationException ex) {
+            ExecutionLicenseImportFailureReason reason = switch (ex.reason()) {
+                case "UNSUPPORTED_TOKEN_HEADER" -> ExecutionLicenseImportFailureReason.UNSUPPORTED_ALGORITHM;
+                case "VERIFIER_UNAVAILABLE" -> ExecutionLicenseImportFailureReason.VERIFIER_UNAVAILABLE;
+                case "KEY_ID_MISMATCH" -> ExecutionLicenseImportFailureReason.KEY_ID_MISMATCH;
+                default -> ExecutionLicenseImportFailureReason.INVALID_TOKEN;
+            };
+            throw failure(reason, ex.reason());
         }
     }
 
@@ -132,39 +80,6 @@ public class ExecutionLicenseTokenVerifier {
                 issuedAt,
                 keyId,
                 metadata);
-    }
-
-    private JsonObject parseJsonSegment(String segment, String label) {
-        try {
-            JsonElement parsed = JsonParser.parseString(new String(base64UrlDecode(segment), StandardCharsets.UTF_8));
-            if (parsed == null || !parsed.isJsonObject()) {
-                throw failure(ExecutionLicenseImportFailureReason.INVALID_TOKEN,
-                        "License token " + label + " must be a JSON object");
-            }
-            return parsed.getAsJsonObject();
-        } catch (ExecutionLicenseImportException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw failure(ExecutionLicenseImportFailureReason.INVALID_TOKEN,
-                    "License token " + label + " is not valid JSON");
-        }
-    }
-
-    private byte[] base64UrlDecode(String value) {
-        try {
-            return Base64.getUrlDecoder().decode(paddedBase64Url(value));
-        } catch (Exception ex) {
-            throw failure(ExecutionLicenseImportFailureReason.INVALID_TOKEN,
-                    "License token contains invalid base64url data");
-        }
-    }
-
-    private String paddedBase64Url(String value) {
-        int remainder = value.length() % 4;
-        if (remainder == 0) {
-            return value;
-        }
-        return value + "=".repeat(4 - remainder);
     }
 
     private String requiredString(JsonObject object, String key) {

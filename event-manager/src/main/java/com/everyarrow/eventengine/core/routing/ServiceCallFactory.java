@@ -4,6 +4,7 @@ import com.everyarrow.eventengine.core.adapters.external.http.HttpRequestBodyRea
 import com.everyarrow.eventengine.core.services.runtime.ServiceCall;
 import com.everyarrow.eventengine.core.services.runtime.ServiceCallSource;
 import com.everyarrow.eventengine.core.services.runtime.PerchRuntimeMetadata;
+import com.google.gson.JsonArray;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -36,6 +37,10 @@ public final class ServiceCallFactory {
     private ServiceCallFactory() {
     }
 
+    public static final class InvalidQueryParameterException extends IOException {
+        public InvalidQueryParameterException() { super("Invalid query parameter"); }
+    }
+
     public static class InvalidJsonBodyException extends IOException {
         public InvalidJsonBodyException(String message, Throwable cause) {
             super(message, cause);
@@ -55,8 +60,13 @@ public final class ServiceCallFactory {
                                        String serviceType,
                                        Map<String, String> pathParams) throws IOException {
 
+        return fromRest(req, serviceType, pathParams, null);
+    }
+
+    public static ServiceCall fromRest(HttpServletRequest req, String serviceType,
+            Map<String, String> pathParams, JsonObject requestSchema) throws IOException {
         JsonObject body = readJsonBody(req);
-        JsonObject merged = mergeParams(body, req.getQueryString(), pathParams);
+        JsonObject merged = mergeParams(body, req.getQueryString(), pathParams, requestSchema);
 
         ServiceCall call = new ServiceCall();
         call.setType(serviceType);
@@ -69,6 +79,8 @@ public final class ServiceCallFactory {
         putIfPresent(call, "http.x-api-key",
             firstNonBlank(req.getHeader("x-api-key"), req.getHeader(CUSTOM_API_KEY_HEADER)));
         putIfPresent(call, "http.customer-id", req.getHeader(CUSTOM_CUSTOMER_ID_HEADER));
+        putIfPresent(call, "http.impersonation-session", req.getHeader("X-EveryArrow-Impersonation"));
+        putIfPresent(call, "http.impersonation-request", req.getHeader("X-EveryArrow-Impersonation-Request"));
         PerchRuntimeMetadata.normalizeFromParams(call);
         PerchRuntimeMetadata.normalizeFromHttpHeaders(call, req::getHeader);
 
@@ -96,6 +108,8 @@ public final class ServiceCallFactory {
         putIfPresent(call, "http.x-api-key",
             firstNonBlank(req.getHeader("x-api-key"), req.getHeader(CUSTOM_API_KEY_HEADER)));
         putIfPresent(call, "http.customer-id", req.getHeader(CUSTOM_CUSTOMER_ID_HEADER));
+        putIfPresent(call, "http.impersonation-session", req.getHeader("X-EveryArrow-Impersonation"));
+        putIfPresent(call, "http.impersonation-request", req.getHeader("X-EveryArrow-Impersonation-Request"));
         PerchRuntimeMetadata.normalizeFromParams(call);
         PerchRuntimeMetadata.normalizeFromHttpHeaders(call, req::getHeader);
 
@@ -151,17 +165,22 @@ public final class ServiceCallFactory {
 
     private static JsonObject mergeParams(JsonObject body,
                                           String queryString,
-                                          Map<String, String> pathParams) {
+                                          Map<String, String> pathParams, JsonObject requestSchema) throws IOException {
         JsonObject out = (body == null) ? new JsonObject() : body.deepCopy();
 
         // query params
         Map<String, List<String>> query = parseQuery(queryString);
+        JsonObject properties = requestSchema != null && requestSchema.has("properties")
+                && requestSchema.get("properties").isJsonObject()
+                ? requestSchema.getAsJsonObject("properties") : null;
         for (var e : query.entrySet()) {
             String key = e.getKey();
+            if (pathParams != null && pathParams.containsKey(key)) continue;
             List<String> vals = e.getValue();
             if (vals == null || vals.isEmpty()) continue;
-            // simple rule: first value wins
-            out.addProperty(key, vals.get(0));
+            JsonObject property = properties != null && properties.has(key)
+                    && properties.get(key).isJsonObject() ? properties.getAsJsonObject(key) : null;
+            out.add(key, ContractQueryValue.decode(vals, property));
         }
 
         // path params override everything
@@ -191,7 +210,7 @@ public final class ServiceCallFactory {
         return null;
     }
 
-    private static Map<String, List<String>> parseQuery(String queryString) {
+    private static Map<String, List<String>> parseQuery(String queryString) throws InvalidQueryParameterException {
         Map<String, List<String>> out = new LinkedHashMap<>();
         if (queryString == null || queryString.isBlank()) return out;
 
@@ -222,11 +241,11 @@ public final class ServiceCallFactory {
         return payload.deepCopy();
     }
 
-    private static String urlDecode(String s) {
+    private static String urlDecode(String s) throws InvalidQueryParameterException {
         try {
             return URLDecoder.decode(s, StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return s;
+        } catch (IllegalArgumentException e) {
+            throw new InvalidQueryParameterException();
         }
     }
 

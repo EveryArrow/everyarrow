@@ -1,0 +1,25 @@
+.header-panel {
+  display: flex;
+  align-items: center;
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 16px;
+  color: #333;
+}
+
+.header-panel-cell {
+  margin-right: 64px;
+  display: flex;
+  flex-direction: column;
+}
+
+.header-panel-label {
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.header-panel-value {
+  white-space: nowrap;
+}

@@ -13,8 +13,28 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MetadataUtilsTest {
+
+    @Test
+    void retainsUnknownNullabilityAndDerivesOnlyKnownRequiredInputs() {
+        assertEquals(Boolean.TRUE, MetadataUtils.parseNullable("YES"));
+        assertEquals(Boolean.FALSE, MetadataUtils.parseNullable("NO"));
+        assertNull(MetadataUtils.parseNullable(""));
+        assertNull(MetadataUtils.parseNullable(null));
+        assertNull(new MetadataUtils.ColumnMetadata("legacy", "text", null, false, false).getNullable());
+
+        MetadataUtils.ColumnMetadata required = new MetadataUtils.ColumnMetadata("name", "text", null, false, false, false);
+        assertTrue(required.isRequiredOnInsert());
+        assertFalse(new MetadataUtils.ColumnMetadata("optional", "text", null, false, false, true).isRequiredOnInsert());
+        assertFalse(new MetadataUtils.ColumnMetadata("defaulted", "text", "'value'", false, false, false).isRequiredOnInsert());
+        assertFalse(new MetadataUtils.ColumnMetadata("generated", "text", null, true, false, false).isRequiredOnInsert());
+        assertFalse(new MetadataUtils.ColumnMetadata("identity", "integer", null, false, true, false).isRequiredOnInsert());
+        assertFalse(new MetadataUtils.ColumnMetadata("sequence", "integer", "nextval('ids')", false, false, false).isRequiredOnInsert());
+    }
 
     @Test
     void identifiesDatabaseOwnedInsertColumns() {

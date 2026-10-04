@@ -43,7 +43,7 @@ class PluginManifestGenericFunctionRegistrationTest {
                 SOURCE
         );
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -90,7 +90,7 @@ class PluginManifestGenericFunctionRegistrationTest {
     @Test
     void genericFunctionShouldPreferRegistryDatabaseSourceForNamespacedServiceType() throws Exception {
         String serviceType = "security.access_control.health_check";
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.getRegistry().deregisterServiceType(serviceType);
 
         ServiceCallDefinition def = ServiceCallDefinition.fromDb(
@@ -126,7 +126,7 @@ class PluginManifestGenericFunctionRegistrationTest {
         Files.copy(sampleJar, nestedLibDir.resolve(sampleJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         writePluginManifest(pluginDir, "mixed-plugin", SERVICE_TYPE, SOURCE);
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -159,7 +159,7 @@ class PluginManifestGenericFunctionRegistrationTest {
         Files.copy(sampleJar, nestedLibDir.resolve(sampleJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         writePluginManifest(pluginDir, "recursive-plugin", SERVICE_TYPE, SOURCE);
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -171,9 +171,33 @@ class PluginManifestGenericFunctionRegistrationTest {
     }
 
     @Test
+    void registryOwnedPluginCanDisableLegacyClassScanning() throws Exception {
+        Path sampleJar = SamplePluginJarFixture.build();
+
+        Path pluginsRoot = Files.createTempDirectory("ea-plugin-no-class-scan");
+        Path pluginDir = pluginsRoot.resolve("registry-owned");
+        Path nestedLibDir = pluginDir.resolve("lib");
+        Files.createDirectories(nestedLibDir);
+        Files.copy(sampleJar, nestedLibDir.resolve(sampleJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+        writePluginManifest(pluginDir, "registry-owned", SERVICE_TYPE, SOURCE, false);
+
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
+        PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
+        pluginManager.setEngine(engine);
+        pluginManager.loadPlugins();
+
+        assertNotNull(engine.getRegistry().getDefinition(SERVICE_TYPE),
+                "Expected the manifest service to remain registered");
+        assertTrue(pluginManager.findClass(SAMPLE_REST_HANDLER).isEmpty(),
+                "Expected manifest opt-out to skip legacy annotation scanning");
+        assertNull(engine.getRegistry().getDefinition("testRest"),
+                "Expected annotation-only services to remain undiscovered when scanning is disabled");
+    }
+
+    @Test
     void namespacedServiceTypeShouldPreferRegistryDatabaseSource() throws Exception {
         String namespacedServiceType = "perch_dev.perch.get_group_by_name";
-        Engine engine = new Engine(Files.createTempDirectory("ea-empty-plugin-root").toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(Files.createTempDirectory("ea-empty-plugin-root").toFile());
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType(namespacedServiceType);
         def.setSource("db:EveryArrow");
@@ -224,7 +248,7 @@ class PluginManifestGenericFunctionRegistrationTest {
                     overrideLib.resolve(sampleJar.getFileName()),
                     StandardCopyOption.REPLACE_EXISTING);
 
-            Engine engine = new Engine();
+            Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
             PluginManager pluginManager = new PluginManager(
                     engine.getRegistry(),
                     pluginsRoot.toFile());
@@ -263,13 +287,25 @@ class PluginManifestGenericFunctionRegistrationTest {
     }
 
     private void writePluginManifest(Path pluginDir, String pluginId, String serviceType, String source) throws Exception {
+        writePluginManifest(pluginDir, pluginId, serviceType, source, null);
+    }
+
+    private void writePluginManifest(
+            Path pluginDir,
+            String pluginId,
+            String serviceType,
+            String source,
+            Boolean classScanningEnabled) throws Exception {
         Path manifestPath = pluginDir.resolve("META-INF").resolve("everyarrow").resolve("plugin.json");
         Files.createDirectories(manifestPath.getParent());
+        String classScanningProperty = classScanningEnabled == null
+                ? ""
+                : ",\n                    \"classScanningEnabled\": " + classScanningEnabled;
         Files.writeString(manifestPath, """
                 {
                   "plugin": {
                     "id": "%s",
-                    "version": "1.0.0"
+                    "version": "1.0.0"%s
                   },
                   "services": [
                     {
@@ -289,7 +325,7 @@ class PluginManifestGenericFunctionRegistrationTest {
                     }
                   ]
                 }
-                """.formatted(pluginId, serviceType, source, JSON_TYPE), StandardCharsets.UTF_8);
+                """.formatted(pluginId, classScanningProperty, serviceType, source, JSON_TYPE), StandardCharsets.UTF_8);
     }
 
     private void writeOverrideManifest(

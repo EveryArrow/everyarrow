@@ -95,13 +95,7 @@ public class AzureServer extends FileServer {
         }
         // Perform parent initialization.
         super.init();
-        // Initialize reader and writer so that their strategies may use the connection.
-        if (this.getReader() != null) {
-            this.getReader().init();
-        }
-        if (this.getWriter() != null) {
-            this.getWriter().init();
-        }
+        // PipelineMetadataUtils initializes execution components after the connection.
     }
 
     @Override

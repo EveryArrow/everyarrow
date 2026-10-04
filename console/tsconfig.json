@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", // Keep ES2020 for compatibility with modern JavaScript
+    "useDefineForClassFields": true, // Keep as is for correct handling of class fields
+    "lib": ["ES2020", "DOM", "DOM.Iterable"], // Keep libraries as is
+    "module": "ESNext", // Keep ESNext for tree-shaking and module bundlers
+    "skipLibCheck": true, // Skip type checks for declaration files for faster builds
+
+    /* Bundler mode */
+    "moduleResolution": "bundler", // Keep bundler mode for tools like Vite/Webpack
+    "allowImportingTsExtensions": true, // Allow TypeScript extensions in imports
+    "resolveJsonModule": true, // Keep for JSON imports
+    "isolatedModules": true, // Ensure isolated modules for better bundler compatibility
+    "noEmit": true, // Prevent emitting files, suitable for purely type-checked projects
+    "jsx": "react-jsx", // Keep React JSX runtime enabled
+
+    /* Linting */
+    "strict": true, // Keep strict mode for best practices
+    "noUnusedLocals": true, // Keep as is to warn about unused variables
+    "noUnusedParameters": true, // Keep as is to warn about unused function parameters
+    "noFallthroughCasesInSwitch": true, // Keep as is to prevent unexpected switch fallthroughs
+
+    /* Additional Linting/Compatibility */
+    "allowSyntheticDefaultImports": true, // Enable for compatibility with ES modules
+    "forceConsistentCasingInFileNames": true, // Enforce consistent casing for imports
+    "types": ["vite/client", "node"], // Avoid requiring every transitive @types package as an ambient global
+    "noImplicitReturns": true, // Add to warn about missing return statements in functions
+    "noImplicitOverride": true, // Add to enforce `override` for overridden class members
+    "exactOptionalPropertyTypes": true, // Add to improve type safety for optional properties
+    "declaration": true, // Generate declaration files
+    "declarationMap": true, // Generate declaration maps
+    "outDir": "./dist/types", // Output directory for generated declaration files
+    "emitDeclarationOnly": true
+  },
+  "include": ["src"], // Keep the included directory as is
+  "references": [{ "path": "./tsconfig.node.json" }] // Keep reference to Node-specific config
+}

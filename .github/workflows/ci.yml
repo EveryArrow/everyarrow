@@ -29,5 +29,13 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Check source license metadata and negative packaging cases
+        run: |
+          python3 scripts/check_licenses.py
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
       - name: Build and run every test
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+      - name: Check licenses, inventories and driver obligations in built core artifacts
+        run: python3 scripts/check_licenses.py --artifacts

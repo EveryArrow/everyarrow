@@ -535,6 +535,37 @@ public class ServiceRegistry {
         rebuildProtocolIndexes();
     }
 
+    /** Validates a complete source replacement before changing active registrations. */
+    public synchronized void replaceSource(String source, ServiceCallHandler handler,
+            List<ServiceCallDefinition> definitions) {
+        if (source == null || source.isBlank()) throw new IllegalArgumentException("source is required");
+        Objects.requireNonNull(handler, "handler is required");
+        Objects.requireNonNull(definitions, "definitions are required");
+        ServiceRegistry prepared = new ServiceRegistry();
+        registrations.forEach((key, values) ->
+                prepared.registrations.put(key, new CopyOnWriteArrayList<>(values)));
+        prepared.deregisterSource(source);
+        Set<String> serviceTypes = new HashSet<>();
+        for (ServiceCallDefinition definition : definitions) {
+            Objects.requireNonNull(definition, "definition is required");
+            if (!source.equals(definition.getSource())) throw new IllegalArgumentException("Replacement source mismatch");
+            if (!serviceTypes.add(definition.getServiceType())) {
+                throw new IllegalArgumentException("Duplicate replacement service: " + definition.getServiceType());
+            }
+            prepared.register(definition.getServiceType(), handler, definition);
+        }
+        registrations.clear();
+        registrations.putAll(prepared.registrations);
+        restIndex.clear();
+        restIndex.putAll(prepared.restIndex);
+        webhookIndex.clear();
+        webhookIndex.putAll(prepared.webhookIndex);
+        websocketIndex.clear();
+        websocketIndex.putAll(prepared.websocketIndex);
+        restTemplatesByMethod.clear();
+        restTemplatesByMethod.putAll(prepared.restTemplatesByMethod);
+    }
+
     public synchronized void deregisterSource(String source) {
         if (source == null || source.isBlank()) {
             return;

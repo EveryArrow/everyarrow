@@ -90,13 +90,7 @@ public class SFTPServer extends FileServer {
             throw new ExecutionException("Failed to create SFTP connection", e);
         }
 
-        // Initialize reader and writer so that their strategies can use the SFTP channel.
-        if (this.getReader() != null) {
-            this.getReader().init();
-        }
-        if (this.getWriter() != null) {
-            this.getWriter().init();
-        }
+        // PipelineMetadataUtils initializes execution components after the connection.
 
         // Perform parent initialization.
         super.init();

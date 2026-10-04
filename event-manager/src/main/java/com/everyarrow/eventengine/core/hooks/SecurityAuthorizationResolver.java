@@ -22,7 +22,29 @@ public interface SecurityAuthorizationResolver {
             String authProviderId,
             String email,
             String apiKey,
-            String customerIdHint) {
+            String customerIdHint,
+            String targetProjectId) {
+
+        public AuthorizationRequest(String serviceType,
+                                    String securedItem,
+                                    String securedObjectTypeName,
+                                    String targetConsoleId,
+                                    SecurityContext.CredentialType credentialType,
+                                    String authProviderId,
+                                    String email,
+                                    String apiKey,
+                                    String customerIdHint) {
+            this(serviceType,
+                    securedItem,
+                    securedObjectTypeName,
+                    targetConsoleId,
+                    credentialType,
+                    authProviderId,
+                    email,
+                    apiKey,
+                    customerIdHint,
+                    null);
+        }
 
         public AuthorizationRequest(String serviceType,
                                     String securedItem,
@@ -40,6 +62,7 @@ public interface SecurityAuthorizationResolver {
                     authProviderId,
                     email,
                     apiKey,
+                    null,
                     null);
         }
     }

@@ -66,7 +66,7 @@ class GenericProcessHandlerPerchCorrelationTest {
 
     @Test
     void functionWithoutCapabilityRetainsItsOriginalParams() throws Exception {
-        Engine engine = new Engine(tempDir.resolve("plain").toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(tempDir.resolve("plain").toFile());
         ServiceCallDefinition definition = ServiceCallDefinition.fromDb(
                 SERVICE_TYPE, "orders", "public", "order_insert",
                 "POST", "/orders", "Insert order", "json");
@@ -88,7 +88,7 @@ class GenericProcessHandlerPerchCorrelationTest {
     }
 
     private Engine engineWithCorrelationService() {
-        Engine engine = new Engine(tempDir.resolve(UUID.randomUUID().toString()).toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(tempDir.resolve(UUID.randomUUID().toString()).toFile());
         ServiceCallDefinition.Annotations annotations = new ServiceCallDefinition.Annotations();
         annotations.databaseCorrelation = new ServiceCallDefinition.DatabaseCorrelationMeta();
         annotations.databaseCorrelation.column = PerchRuntimeMetadata.DATABASE_CORRELATION_COLUMN;

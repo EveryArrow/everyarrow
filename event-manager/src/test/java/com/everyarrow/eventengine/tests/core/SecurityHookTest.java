@@ -33,6 +33,103 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SecurityHookTest {
 
+    @Test
+    void declaredEventScopeAndDenialAreTransportIndependent() {
+        for (ServiceCallSource source : java.util.List.of(ServiceCallSource.REST, ServiceCallSource.WEBHOOK,
+                ServiceCallSource.WEBSOCKET)) {
+            Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
+            ServiceCallDefinition definition = new ServiceCallDefinition();
+            definition.setServiceType("foundry.fixture.public.inspect");
+            definition.getAnnotations().secured = new ServiceCallDefinition.SecuredMeta();
+            definition.getAnnotations().secured.customerId = "registry-customer";
+            definition.getAnnotations().secured.projectId = "registry-project";
+            engine.getRegistry().registerDefinition(definition);
+            var checks = new java.util.concurrent.atomic.AtomicInteger();
+            SecurityHook hook = new SecurityHook(engine, new FixedBearerTokenVerifier("verified-identity"), new FakeResolver(
+                    new SecurityPrincipalResolver.ResolvedPrincipal("actual-principal", "actual-customer"),
+                    new SecurityPrincipalResolver.ResolvedPrincipal(null, null)), new SecurityAuthorizationResolver() {
+                    @Override
+                    public boolean isAuthorized(AuthorizationRequest request) {
+                        return authorize(request).authorized();
+                    }
+
+                    @Override
+                    public AuthorizationResult authorize(AuthorizationRequest request) {
+                        checks.incrementAndGet();
+                        assertEquals("registry-customer", request.customerIdHint());
+                        assertEquals("registry-project", request.targetProjectId());
+                        assertEquals("verified-identity", request.authProviderId());
+                        return new AuthorizationResult(false, true, "actual-principal", "actual-customer", null);
+                    }
+                    });
+            ServiceCall missing = new ServiceCall(); missing.setType(definition.getServiceType());
+            missing.setSource(source); missing.setParams(new JsonObject());
+            assertThrows(SecurityAuthenticationException.class, () -> hook.before(missing));
+            ServiceCall denied = new ServiceCall(); denied.setType(definition.getServiceType()); denied.setSource(source);
+            JsonObject spoofed = new JsonObject(); spoofed.addProperty("principal_id", "spoofed-principal");
+            spoofed.addProperty("customer_id", "spoofed-customer"); spoofed.addProperty("project_id", "spoofed-project");
+            denied.setParams(spoofed); denied.putMetadata("http.authorization", "Bearer fixture-token");
+            denied.putMetadata("http.project-id", "spoofed-project"); denied.putMetadata("http.customer-id", "spoofed-customer");
+            assertThrows(SecurityAccessDeniedException.class, () -> hook.before(denied));
+            assertEquals(1, checks.get());
+            definition.getAnnotations().secured.isPublic = true;
+            ServiceCall publicCall = new ServiceCall(); publicCall.setType(definition.getServiceType());
+            publicCall.setSource(source); publicCall.setParams(new JsonObject());
+            hook.before(publicCall);
+            assertTrue(publicCall.getSecurityContext().isPublicRoute());
+            assertEquals(1, checks.get());
+        }
+    }
+
+    @Test
+    void generatedBearerRequestKeepsBusinessIdentityFieldsUnchanged() {
+        SecurityHook hook = new SecurityHook(null, new FixedBearerTokenVerifier("oidc|principal-123"), new FakeResolver(
+                new SecurityPrincipalResolver.ResolvedPrincipal("principal-1", "customer-1"),
+                new SecurityPrincipalResolver.ResolvedPrincipal(null, null)), new PrincipalAuthorizationResolver(
+                        new SecurityAuthorizationResolver.AuthorizationResult(true, true, "principal-1", "customer-1", null, false)));
+        ServiceCall call = new ServiceCall();
+        call.setType("foundry.project.database.public.customer_update");
+        call.setSource(ServiceCallSource.REST);
+        JsonObject business = new JsonObject();
+        business.addProperty("customer_id", "business-customer");
+        business.addProperty("principal_id", "business-principal");
+        call.setParams(business.deepCopy());
+        call.putMetadata("http.authorization", "Bearer signed-token");
+
+        hook.before(call);
+
+        assertEquals(business, call.getParams());
+        assertTrue(call.getSecurityContext().isAuthenticated());
+        assertEquals("principal-1", call.getSecurityContext().getPrincipalId());
+        assertEquals("customer-1", call.getSecurityContext().getCustomerId());
+    }
+
+    @Test
+    void generatedApiKeyRequestPreservesArrayAndStillAuthorizes() {
+        var resolver = new FakeResolver(new SecurityPrincipalResolver.ResolvedPrincipal(null, null),
+                new SecurityPrincipalResolver.ResolvedPrincipal("principal-2", "customer-2"));
+        var payload = new JsonObject();
+        payload.add(com.everyarrow.eventengine.core.routing.ServiceCallFactory.RAW_ARRAY_BODY_KEY,
+                com.google.gson.JsonParser.parseString("[{\"id\":1},{\"id\":2}]"));
+        ServiceCall call = new ServiceCall();
+        call.setType("foundry.project.database.public.customer_insert");
+        call.setSource(ServiceCallSource.REST);
+        call.setParams(payload.deepCopy());
+        call.putMetadata("http.x-api-key", "test-generated-key");
+        SecurityHook hook = new SecurityHook(null, new FixedBearerTokenVerifier("unused"), resolver,
+                new PrincipalAuthorizationResolver(new SecurityAuthorizationResolver.AuthorizationResult(
+                        true, true, "principal-2", "customer-2", null, false)));
+
+        hook.before(call);
+
+        assertEquals(payload, call.getParams());
+        assertEquals("principal-2", call.getSecurityContext().getPrincipalId());
+        var denied = new SecurityHook(null, new FixedBearerTokenVerifier("unused"), resolver,
+                new PrincipalAuthorizationResolver(new SecurityAuthorizationResolver.AuthorizationResult(
+                        false, true, "principal-2", "customer-2", null, false)));
+        assertThrows(SecurityAccessDeniedException.class, () -> denied.before(call));
+    }
+
     @AfterEach
     void resetEnvironment() {
         Environment.reset();
@@ -186,6 +283,41 @@ class SecurityHookTest {
         assertNotNull(authorizationResolver.lastRequest);
         assertEquals("browbot-app-123", authorizationResolver.lastRequest.targetConsoleId());
         assertEquals("customer-1", authorizationResolver.lastRequest.customerIdHint());
+    }
+
+    @Test
+    void aggregateDispatchCarriesNestedProjectScopeIntoAuthorization() {
+        PrincipalAuthorizationResolver authorizationResolver = new PrincipalAuthorizationResolver(
+                new SecurityAuthorizationResolver.AuthorizationResult(
+                        true,
+                        true,
+                        "principal-1",
+                        "customer-1",
+                        "console-1"));
+        SecurityHook hook = new SecurityHook(
+                null,
+                new FixedBearerTokenVerifier("oidc|principal-1"),
+                new FakeResolver(
+                        new SecurityPrincipalResolver.ResolvedPrincipal("principal-1", "customer-1"),
+                        new SecurityPrincipalResolver.ResolvedPrincipal(null, null)),
+                authorizationResolver);
+
+        JsonObject innerParams = new JsonObject();
+        innerParams.addProperty("project_id", "project-123");
+        JsonObject params = new JsonObject();
+        params.addProperty("type", "get_console");
+        params.add("params", innerParams);
+
+        ServiceCall call = new ServiceCall();
+        call.setType("console.query_dispatch");
+        call.setSource(ServiceCallSource.REST);
+        call.setParams(params);
+        call.putMetadata("http.authorization", "Bearer signed-token");
+
+        hook.before(call);
+
+        assertNotNull(authorizationResolver.lastRequest);
+        assertEquals("project-123", authorizationResolver.lastRequest.targetProjectId());
     }
 
     @Test
@@ -455,7 +587,7 @@ class SecurityHookTest {
     void consoleDispatchAuthorizesCanonicalInnerServiceType() {
         Environment.put("CONSOLE_ID", "console-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition consoleDispatch = new ServiceCallDefinition();
         consoleDispatch.setServiceType("console_query_dispatch");
         ServiceCallDefinition.MonitoredMeta monitored = new ServiceCallDefinition.MonitoredMeta();
@@ -493,7 +625,7 @@ class SecurityHookTest {
     void consoleDispatchPrefersEveryArrowConsoleNamespace() {
         Environment.put("CONSOLE_ID", "console-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition consoleDispatch = new ServiceCallDefinition();
         consoleDispatch.setServiceType("console_query_dispatch");
         ServiceCallDefinition.MonitoredMeta monitored = new ServiceCallDefinition.MonitoredMeta();
@@ -644,7 +776,7 @@ class SecurityHookTest {
 
     @Test
     void aggregateDispatchRouteWithoutCredentialsFailsClosed() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         registerProtectedAggregateDispatch(engine, "console_query_dispatch");
         registerProtectedAggregateDispatch(engine, "foundry_query_dispatch");
 
@@ -709,7 +841,7 @@ class SecurityHookTest {
 
     @Test
     void publicRegistryMetadataPermitsUnauthenticatedExternalCall() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
 
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("marketing.demo.book_demo");
@@ -739,7 +871,7 @@ class SecurityHookTest {
 
     @Test
     void publicCallMetadataPermitsUnauthenticatedExternalCall() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
 
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("marketing.demo.book_demo");
@@ -769,7 +901,7 @@ class SecurityHookTest {
 
     @Test
     void publicCallMetadataResolvesScheduledServiceApiKeyWithoutAuthorization() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
 
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("marketing_boot.superflow.schedule.everyarrow_smoke");
@@ -809,7 +941,7 @@ class SecurityHookTest {
         Environment.put("EA_EVENT_MANAGER_SERVICE_API_KEY", "configured-service-key");
         Environment.put("EA_EVENT_MANAGER_SERVICE_PRINCIPAL_ID", "25515994-e3f3-440a-ae42-dcf67e76d7eb");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("marketing_boot.superflow.schedule.everyarrow_smoke");
         ServiceCallDefinition.Annotations annotations = new ServiceCallDefinition.Annotations();
@@ -847,7 +979,7 @@ class SecurityHookTest {
     void callMetadataApplicationKeySelectsAuthorizationTarget() {
         Environment.put("PLUGIN_APP_CONSOLE_ID", "plugin-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("custom.namespace.run");
         ServiceCallDefinition.Annotations annotations = new ServiceCallDefinition.Annotations();

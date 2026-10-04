@@ -8,9 +8,9 @@ import java.util.UUID;
 
 /**
  * Database boundary for finance.execution_credit_* functions.
+ * An unspecified database name uses PostgresHelper's configured DB_NAME connection.
  */
 public class ExecutionCreditDbGateway {
-    private static final String DATABASE = ExecutionCreditDataModel.DATABASE_NAME;
     private static final String SCHEMA = ExecutionCreditDataModel.SCHEMA_NAME;
     private static final String RESERVE_FUNCTION = "execution_credit_reserve";
     private static final String FINALIZE_FUNCTION = "execution_credit_finalize";
@@ -41,7 +41,7 @@ public class ExecutionCreditDbGateway {
 
     public CreditDecision reserve(ExecutionCreditRequest request, long creditsRequired) {
         JsonObject result = dbFunctionCaller.process(
-                DATABASE,
+                null,
                 SCHEMA,
                 RESERVE_FUNCTION,
                 JSON_TYPE,
@@ -66,7 +66,7 @@ public class ExecutionCreditDbGateway {
     public ExecutionUsageEvent finalizeUsage(CreditReservation reservation,
                                              ExecutionUsageFinalization finalization) {
         JsonObject result = dbFunctionCaller.process(
-                DATABASE,
+                null,
                 SCHEMA,
                 FINALIZE_FUNCTION,
                 JSON_TYPE,
@@ -81,7 +81,7 @@ public class ExecutionCreditDbGateway {
 
     public JsonObject status(JsonObject params) {
         return dbFunctionCaller.process(
-                DATABASE,
+                null,
                 SCHEMA,
                 STATUS_FUNCTION,
                 JSON_TYPE,
@@ -90,7 +90,7 @@ public class ExecutionCreditDbGateway {
 
     public JsonObject usageSummary(JsonObject params) {
         return dbFunctionCaller.process(
-                DATABASE,
+                null,
                 SCHEMA,
                 USAGE_SUMMARY_FUNCTION,
                 JSON_TYPE,
@@ -99,7 +99,7 @@ public class ExecutionCreditDbGateway {
 
     public JsonObject importLicense(JsonObject params) {
         return dbFunctionCaller.process(
-                DATABASE,
+                null,
                 SCHEMA,
                 LICENSE_IMPORT_FUNCTION,
                 JSON_TYPE,
@@ -121,6 +121,8 @@ public class ExecutionCreditDbGateway {
                                       ExecutionUsageFinalization finalization) {
         JsonObject params = new JsonObject();
         params.addProperty("reservationId", reservation.reservationId().toString());
+        addIfNotBlank(params, "customerId", reservation.request().customerId());
+        addIfNotBlank(params, "installationId", reservation.request().installationId());
         params.addProperty("outcome", finalization.outcome().name());
         params.addProperty("creditsCharged", finalization.creditsCharged());
         params.addProperty("rowsRead", finalization.rowsRead());

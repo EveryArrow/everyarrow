@@ -35,10 +35,20 @@ public class ExecutionLicenseImportService {
 
     public JsonObject importLicense(ServiceCall call) {
         try {
+            if (call != null && call.getParams() != null && call.getParams().has("authorizationToken")) {
+                return com.everyarrow.installation.InstallationAuthorization.fromEnvironment(key -> com.everyarrow.utilities.environment.Environment.getInstance().get(key, null))
+                        .importToken(paramString(call, "authorizationToken"));
+            }
             VerifiedExecutionLicense license = tokenVerifier.verify(licenseToken(call));
             requireInstallationMatch(call, license);
             JsonObject result = dbGateway.importLicense(ledgerParams(license, call));
             return withImportDefaults(result, license);
+        } catch (com.everyarrow.installation.AuthorizationException ex) {
+            JsonObject response = new JsonObject();
+            response.addProperty("imported", false);
+            response.addProperty("reason", ex.reason());
+            response.addProperty("message", "Installation authorization import failed");
+            return response;
         } catch (ExecutionLicenseImportException ex) {
             return failure(ex.reason(), ex.getMessage());
         } catch (Exception ex) {
@@ -58,8 +68,8 @@ public class ExecutionLicenseImportService {
     }
 
     private void requireInstallationMatch(ServiceCall call, VerifiedExecutionLicense license) {
-        String expectedInstallationId = contextResolver.contextFor(call).installationId();
-        if (expectedInstallationId == null || expectedInstallationId.equals(license.installationId())) {
+        String expectedInstallationId = contextResolver.runtimeInstallationId();
+        if (expectedInstallationId != null && expectedInstallationId.equals(license.installationId())) {
             return;
         }
         throw new ExecutionLicenseImportException(

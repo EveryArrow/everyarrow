@@ -91,6 +91,22 @@ class DbExecutionCreditGateTest {
         assertEquals(0, calls.get());
     }
 
+    @Test
+    void finalizationCarriesReservationIdentityToLedger() {
+        CreditReservation reservation = CreditReservation.create(billableRequest(), 1);
+        ExecutionCreditDbGateway gateway = new ExecutionCreditDbGateway((database, schema, function, jsonType, params) -> {
+            assertEquals("execution_credit_finalize", function);
+            assertEquals("customer-1", params.get("customerId").getAsString());
+            assertEquals("installation-1", params.get("installationId").getAsString());
+            assertEquals(reservation.reservationId().toString(), params.get("reservationId").getAsString());
+            JsonObject result = new JsonObject();
+            result.addProperty("usageEventId", "00000000-0000-0000-0000-000000000102");
+            return result;
+        });
+        gateway.finalizeUsage(reservation,
+                new ExecutionUsageFinalization(ExecutionOutcome.SUCCEEDED, 1, 0, 0, null));
+    }
+
     private ExecutionCreditRequest billableRequest() {
         return ExecutionCreditRequest.billable(
                 ExecutionType.REST_SERVICE_CALL,

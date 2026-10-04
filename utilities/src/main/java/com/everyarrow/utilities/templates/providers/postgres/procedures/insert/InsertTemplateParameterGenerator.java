@@ -26,9 +26,18 @@ public class InsertTemplateParameterGenerator {
                                                             Map<String, String> columnDefaults,
                                                             Set<String> generatedColumns,
                                                             Set<String> identityColumns) {
+        return generateSubstitutions(tableName, allColumns, columnTypes, columnDefaults, generatedColumns,
+                identityColumns, null, null);
+    }
+
+    static Map<String, String> generateSubstitutions(String tableName, List<String> allColumns,
+                                                    Map<String, String> columnTypes, Map<String, String> columnDefaults,
+                                                    Set<String> generatedColumns, Set<String> identityColumns,
+                                                    String deletedColumn, String deletedAtColumn) {
         Map<String, String> subs = new HashMap<>();
         subs.put("TABLE_NAME", tableName);
         subs.put("TABLE_IDENTIFIER", quoteIdentifier(tableName));
+        subs.put("PARENT_VALIDATION", "");
         Set<String> databaseOwnedColumns = databaseOwnedInsertColumns(
                 columnDefaults,
                 generatedColumns,
@@ -50,7 +59,9 @@ public class InsertTemplateParameterGenerator {
             if (isDatabaseOwnedColumn(col, databaseOwnedColumns)) {
                 continue;
             }
-            selectJoiner.add(selectExpression(col, columnTypes.get(col), columnDefaults));
+            selectJoiner.add(col.equals(deletedColumn) ? "false"
+                    : col.equals(deletedAtColumn) ? "NULL::" + columnTypes.get(col)
+                    : selectExpression(col, columnTypes.get(col), columnDefaults));
         }
         subs.put("COLUMN_SELECT_VALUES", selectJoiner.toString());
 
@@ -66,6 +77,18 @@ public class InsertTemplateParameterGenerator {
             }
         }
         subs.put("COLUMN_TYPES", typeJoiner.toString());
+        subs.put("INSERT_COLUMN_LIST", namesJoiner.length() == 0 ? "" : "(" + namesJoiner + ")");
+        subs.put("RECORD_CONVERSION", typeJoiner.length() == 0 ? ""
+                : "CROSS JOIN LATERAL json_to_record(supplied.value) AS x(" + typeJoiner + ")");
+        String inputColumns = allColumns.stream()
+                .filter(column -> !isDatabaseOwnedColumn(column, databaseOwnedColumns))
+                .filter(column -> !column.equals(deletedColumn) && !column.equals(deletedAtColumn))
+                .map(column -> "'" + column.replace("'", "''") + "'")
+                .collect(java.util.stream.Collectors.joining(", "));
+        subs.put("INPUT_COLUMNS", "ARRAY[" + inputColumns + "]::text[]");
+        subs.put("LIFECYCLE_VALIDATION", deletedColumn == null ? "" : Template.LIFECYCLE_VALIDATION.formatted(
+                "'" + deletedColumn.replace("'", "''") + "'",
+                "'" + deletedAtColumn.replace("'", "''") + "'"));
 
         return subs;
     }
@@ -104,7 +127,10 @@ public class InsertTemplateParameterGenerator {
                 || columnType.isBlank()) {
             return "x." + quoteIdentifier(column);
         }
-        return "COALESCE(x." + quoteIdentifier(column) + ", (" + defaultExpression + ")::" + columnType + ")";
+        String keyLiteral = "'" + column.replace("'", "''") + "'";
+        return "CASE WHEN supplied.value::jsonb ? " + keyLiteral
+                + " THEN x." + quoteIdentifier(column)
+                + " ELSE (" + defaultExpression + ")::" + columnType + " END";
     }
 
     private static boolean isDatabaseOwnedColumn(String column, Set<String> databaseOwnedColumns) {

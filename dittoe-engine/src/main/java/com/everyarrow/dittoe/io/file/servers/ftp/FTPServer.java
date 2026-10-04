@@ -89,13 +89,7 @@ public class FTPServer extends FileServer {
             throw new ExecutionException("Failed to initialize FTP connection", e);
         }
 
-        // Initialize reader and writer.
-        if (this.getReader() != null) {
-            this.getReader().init();
-        }
-        if (this.getWriter() != null) {
-            this.getWriter().init();
-        }
+        // PipelineMetadataUtils initializes execution components after the connection.
 
         // Call parent's initialization.
         super.init();

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "connections": [
+    {
+      "name": "Local Marketing PostgreSQL",
+      "serverType": "PostgreSQL",
+      "connectionDetails": {
+        "host": { "$env": "EA_CONNECTION_MARKETING_POSTGRES_HOST" },
+        "port": 5433,
+        "database": "marketing",
+        "user": { "$env": "EA_CONNECTION_MARKETING_POSTGRES_USER" },
+        "password": { "$env": "EA_CONNECTION_MARKETING_POSTGRES_PASSWORD" }
+      }
+    },
+    {
+      "name": "Demo BigQuery Warehouse",
+      "serverType": "BigQuery",
+      "connectionDetails": {
+        "key": { "$env": "EA_CONNECTION_BIGQUERY_SERVICE_ACCOUNT_KEY" },
+        "project": "connectortest-468901"
+      }
+    },
+    {
+      "name": "AdventureWorks S3 Source",
+      "serverType": "S3",
+      "connectionDetails": {
+        "s3AccessKey": { "$env": "EA_CONNECTION_AWS_ACCESS_KEY_ID" },
+        "s3SecretKey": { "$env": "EA_CONNECTION_AWS_SECRET_ACCESS_KEY" },
+        "s3Region": "us-east-1",
+        "bucket": "adventure-works-source"
+      }
+    },
+    {
+      "name": "AdventureWorks S3 Target",
+      "serverType": "S3",
+      "connectionDetails": {
+        "s3AccessKey": { "$env": "EA_CONNECTION_AWS_ACCESS_KEY_ID" },
+        "s3SecretKey": { "$env": "EA_CONNECTION_AWS_SECRET_ACCESS_KEY" },
+        "s3Region": "us-east-1",
+        "bucket": "adventure-works-target-bucket"
+      }
+    },
+    {
+      "name": "Snowflake Warehouse",
+      "serverType": "Snowflake",
+      "connectionDetails": {
+        "user": { "$env": "EA_CONNECTION_SNOWFLAKE_USER" },
+        "account": { "$env": "EA_CONNECTION_SNOWFLAKE_ACCOUNT" },
+        "password": { "$env": "EA_CONNECTION_SNOWFLAKE_PASSWORD" },
+        "database": { "$env": "EA_CONNECTION_SNOWFLAKE_DATABASE" },
+        "warehouse": { "$env": "EA_CONNECTION_SNOWFLAKE_WAREHOUSE" },
+        "role": { "$env": "EA_CONNECTION_SNOWFLAKE_ROLE" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+ARG ARTEMIS_BASE_IMAGE
+FROM ${ARTEMIS_BASE_IMAGE}
+
+ARG NETTY_VERSION
+
+USER root
+
+# Artemis 2.55.0 predates the fixed Netty patch. Download every Netty module
+# already present in the distribution and verify each Maven Central artifact.
+RUN set -eux; \
+    base_url="https://repo.maven.apache.org/maven2/io/netty"; \
+    fetch() { \
+        module="$1"; \
+        checksum="$2"; \
+        classifier="${3:-}"; \
+        file="${module}-${NETTY_VERSION}${classifier}.jar"; \
+        wget -q -O "/tmp/${file}" "${base_url}/${module}/${NETTY_VERSION}/${file}"; \
+        echo "${checksum}  /tmp/${file}" | sha256sum -c -; \
+    }; \
+    fetch netty-buffer c88f13fc41156fde5df918c7b240038dfbe97ac57576163f208630391789b5d5; \
+    fetch netty-codec 2de4fc13005c7740b46427a47ee04265a19779c147d53e583f441889b1148159; \
+    fetch netty-codec-haproxy 841be7fc6f1c929ecc63c70a909e0df085b4e80e44680acf46708f0e93e68037; \
+    fetch netty-codec-http ffd1e1b19a533bc6e47ef2cbc1290374ff4a7cb53a280defa3df392538214948; \
+    fetch netty-codec-mqtt 9d7ece32d6ff65f78fd863924e725865be155c3c03a447af23f17abcfaf4f7a9; \
+    fetch netty-codec-socks 341f47dbaac667a6e7e6cad4114218025f9755ced641bb0740fb69e34d29b421; \
+    fetch netty-common e2f73be7ec359b46583ad875521137000eff520bafd320e730846ec9974f3be6; \
+    fetch netty-handler 54bb1a59f46a3aefd117942e6acee09e555b756776bad731fc06159d89c2da28; \
+    fetch netty-handler-proxy 47400551f0444dea33629ee0c52d4e30856b2ddf00b12adf1881902957e74cf2; \
+    fetch netty-resolver e64972fec474f5b9bd086b738154d190a923e82c4923ac550aff4f5ea9e98600; \
+    fetch netty-transport b92881ea925721ed42fee5122a42b8bce4b84da737dbc3ca2d84dfaca52c28b6; \
+    fetch netty-transport-classes-epoll f6a0b631b98667f131daf4ca07a9cae1072d58e259dcbc0f8c6a053d843449c6; \
+    fetch netty-transport-classes-kqueue 4ed7ee5cb8c611e879d0d6621e8a1b4255e7ba5a31e5f7828d635682ef244a20; \
+    fetch netty-transport-native-unix-common 7e014c9b13defd9d254d4e5a5edd8ab6dde17533e1152f99699a6b28b2967a8a; \
+    fetch netty-transport-native-epoll c3956f90241582bbbad5612c3159cffeb7c3533324759f3c3bd778ca9b176cae -linux-x86_64; \
+    fetch netty-transport-native-kqueue 22aef11d1927cf80078c120936885c37fd1f7ad2ccfcafba10903ed241563f2d -osx-x86_64; \
+    rm -f /opt/artemis/lib/netty-*-4.1.135.Final*.jar; \
+    cp /tmp/netty-*.jar /opt/artemis/lib/; \
+    chmod 0644 /opt/artemis/lib/netty-*.jar; \
+    rm -f /tmp/netty-*.jar; \
+    test "$(find /opt/artemis/lib -maxdepth 1 -name 'netty-*.jar' | wc -l)" -eq 16; \
+    test -z "$(find /opt/artemis/lib -maxdepth 1 -name 'netty-*-4.1.135.Final*.jar' -print -quit)"
+
+USER artemis

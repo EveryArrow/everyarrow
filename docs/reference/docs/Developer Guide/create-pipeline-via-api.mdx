@@ -1,0 +1,294 @@
+---
+id: create-pipeline-via-api
+title: Create a Pipeline
+description: How to create a pipeline and add it to an orchestration using the EveryArrow API
+sidebar_position: 3
+---
+
+# Create a Pipeline via API
+
+## Introduction
+
+This guide walks you through the process of creating a data pipeline and adding it to an orchestration using the EveryArrow API. Data pipelines in EveryArrow allow you to efficiently move data between different servers and systems while applying transformations. This guide is intended for developers who need to automate pipeline creation or integrate pipeline functionality into their applications.
+
+## Prerequisites
+
+Before you begin, make sure you have:
+
+- An active EveryArrow account with API access
+- API authentication credentials (API key)
+- Basic knowledge of RESTful API concepts
+- A tool for making HTTP requests (curl, Postman, or your preferred programming language)
+- Source and target server connection details
+- An existing orchestration ID (see [Create an Orchestration](./create-orchestration-via-api))
+
+> **Note:** All API requests in this guide use the development endpoint: `https://backend.datamover.io/development`.
+
+## Step-by-Step Instructions
+
+### 1. Create Source and Target Servers
+
+First, create the source and target servers that your pipeline will connect to:
+
+```bash
+# Create source server
+curl -X POST "https://backend.datamover.io/development/query/create_customer_server" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Source SQL Server",
+    "description": "MSSQL source database",
+    "server_type": "MSSQL",
+    "connection_properties": {
+      "host": "source-db-server.example.com",
+      "port": 1433,
+      "database": "AdventureWorks",
+      "username": "${USERNAME}",
+      "password": "${PASSWORD}"
+    },
+    "supported_server_id": 1
+  }'
+
+# Create target server
+curl -X POST "https://backend.datamover.io/development/query/create_customer_server" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Target PostgreSQL Server",
+    "description": "PostgreSQL target database",
+    "server_type": "PostgreSQL",
+    "connection_properties": {
+      "host": "target-db-server.example.com",
+      "port": 5432,
+      "database": "data_warehouse",
+      "username": "${USERNAME}",
+      "password": "${PASSWORD}"
+    },
+    "supported_server_id": 2
+  }'
+```
+
+Store the returned server IDs for use in the pipeline metadata.
+
+For more details, see the [Create Customer Server API Reference](./API Reference/EveryArrow/post-query-create-customer-server).
+
+### 2. Define Your Pipeline Metadata
+
+Create a JSON payload that defines your pipeline metadata. Below is an example structure based on the `pmd.txt` file (note that you should remove the "id" field as it will be auto-generated):
+
+```json
+{
+  "shortName": "SalesOrderDetail",
+  "templateType": "DatabaseToDatabase",
+  "S2TMap": [
+    {
+      "sourceField": {
+        "name": "SalesOrderID",
+        "dataType": "Integer"
+      },
+      "targetField": {
+        "name": "SalesOrderID",
+        "dataType": "Integer"
+      }
+    },
+    {
+      "sourceField": {
+        "name": "SalesOrderDetailID",
+        "dataType": "Integer"
+      },
+      "targetField": {
+        "name": "SalesOrderDetailID",
+        "dataType": "Integer"
+      }
+    },
+    {
+      "sourceField": {
+        "name": "ProductID",
+        "dataType": "Integer"
+      },
+      "targetField": {
+        "name": "ProductID",
+        "dataType": "Integer"
+      }
+    },
+    {
+      "sourceField": {
+        "name": "ModifiedDate",
+        "dataType": "DateTime"
+      },
+      "targetField": {
+        "name": "ModifiedDate",
+        "dataType": "DateTime"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "name": "Source Retrieval",
+      "description": "Retrieving data from MSSQL",
+      "behaviorType": "SourceRetrieval",
+      "properties": {}
+    },
+    {
+      "name": "Target Insert Update",
+      "description": "Writing data to PostgreSQL",
+      "behaviorType": "TargetInsertUpdate",
+      "properties": {}
+    }
+  ],
+  "globalProperties": {
+    "syncFields": "true"
+  },
+  "sourceResourceToProcess": {
+    "resourceID": 0,
+    "resourceName": "SalesOrderDetail",
+    "strategy": "org.dittoe.io.database.servers.jdbc.reader.strategy.SelectStrategy",
+    "resourceProperties": {
+      "schema": "Sales"
+    },
+    "fields": [
+      {
+        "name": "SalesOrderID",
+        "dataType": "Integer"
+      },
+      {
+        "name": "SalesOrderDetailID",
+        "dataType": "Integer"
+      },
+      {
+        "name": "ProductID",
+        "dataType": "Integer"
+      },
+      {
+        "name": "ModifiedDate",
+        "dataType": "DateTime"
+      }
+    ]
+  },
+  "targetResourceToProcess": {
+    "resourceID": 0,
+    "resourceName": "SalesOrderDetail_target",
+    "strategy": "org.dittoe.io.database.servers.postgresql.writer.strategy.CopyStrategy",
+    "resourceProperties": {
+      "schema": "adventureworks",
+      "errorOutputFile": "SalesOrderDetail_errors.csv"
+    },
+    "fields": [
+      {
+        "name": "SalesOrderID",
+        "dataType": "Integer"
+      },
+      {
+        "name": "SalesOrderDetailID",
+        "dataType": "Integer"
+      },
+      {
+        "name": "ProductID",
+        "dataType": "Integer"
+      },
+      {
+        "name": "ModifiedDate",
+        "dataType": "DateTime"
+      }
+    ]
+  }
+}
+```
+
+### 3. Create Pipeline Metadata
+
+Now, create the pipeline metadata using the JSON payload you defined:
+
+```bash
+curl -X POST "https://backend.datamover.io/development/query/create_pipeline_metadata" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orchestration_id": "your-orchestration-id",
+    "source_server_id": "your-source-server-id",
+    "target_server_id": "your-target-server-id",
+    "pipeline_metadata": { ... } // Your pipeline metadata from step 2
+  }'
+```
+
+The response will include a pipeline metadata ID that you'll use in subsequent steps.
+
+For more details, see the [Create Pipeline Metadata API Reference](./API Reference/EveryArrow/post-query-create-pipeline-metadata).
+
+### 4. Add Pipeline Metadata Mapping
+
+Add the mapping between source and target fields:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/add_pipeline_metadata_mapping?group_id=your-orchestration-id&id=your-pipeline-metadata-id" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+This endpoint adds the pipeline metadata to the specified group (orchestration). The mapping between source and target fields is already defined in your pipeline metadata from step 2.
+
+For more details, see the [Add Pipeline Metadata Mapping API Reference](./API Reference/EveryArrow/get-query-add-pipeline-metadata-mapping).
+
+### 5. Set Up Pipeline Dependencies (Optional)
+
+If your pipeline has dependencies on other pipelines, you can define them:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/update_pipeline_metadata_dependencies?group_id=your-orchestration-id&id=your-pipeline-metadata-id&depends_on_ids=dependency-pipeline-id-1,dependency-pipeline-id-2&run_on_errors=false,false" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+This endpoint updates the dependencies for your pipeline metadata. The `depends_on_ids` parameter specifies which pipeline metadata items this pipeline depends on, and the `run_on_errors` parameter indicates whether the pipeline should run if its dependencies encounter errors.
+
+For more details, see the [Update Pipeline Metadata Dependencies API Reference](./API Reference/EveryArrow/get-query-update-pipeline-metadata-dependencies).
+
+## Tips
+
+- **API Authentication**: Always use the `x-api-key` header for authentication in all API requests after obtaining your API key.
+- **Pipeline Metadata Structure**: Follow the structure in the example `pmd.txt` file, but remember to remove the `id` field as it will be auto-generated.
+- **Field Mapping**: Ensure that your source and target field names and data types match correctly in the `S2TMap` section of your pipeline metadata.
+- **Server Configuration**: When creating servers, make sure to specify the correct `supported_server_id` for your database type.
+- **Environment Variables**: Use environment variables for sensitive information like usernames and passwords in your connection properties.
+- **Dependency Management**: When setting up pipeline dependencies, consider the execution order and whether pipelines should run if their dependencies fail.
+- **Error Handling**: Implement robust error handling in your API integration code to manage network issues or API errors.
+- **Environment Management**: Use the appropriate API endpoint for your environment. This guide uses the development endpoint (`https://backend.datamover.io/development`), but your organization may have different endpoints for testing and production environments.
+
+## Troubleshooting
+
+### Common API Error Codes
+
+| Error Code | Description                      | Solution                                                                    |
+| ---------- | -------------------------------- | --------------------------------------------------------------------------- |
+| 400        | Bad Request (invalid parameters) | Check your request payload for formatting issues or missing required fields |
+| 401        | Unauthorized                     | Verify your API key is valid and properly formatted in the x-api-key header |
+| 404        | Not Found                        | Confirm that the orchestration, server, or pipeline metadata IDs exist      |
+| 409        | Conflict                         | A resource with the same identifier already exists                          |
+| 429        | Too Many Requests                | Implement rate limiting in your application                                 |
+| 500        | Internal Server Error            | Contact EveryArrow support if the issue persists                            |
+
+### API Request Issues
+
+- **Authentication Problems**: Ensure you're using the `x-api-key` header with a valid API key
+- **Parameter Format**: Check that query parameters are properly URL-encoded
+- **Content Type**: For POST requests, ensure the `Content-Type: application/json` header is set
+- **Request Method**: Verify you're using the correct HTTP method (GET or POST) for each endpoint
+
+### Pipeline Creation Failures
+
+If your pipeline creation fails, check the following:
+
+- **Server Configuration**: Verify that source and target server IDs are valid and the `supported_server_id` is correct
+- **Connection Properties**: Ensure all required connection properties are provided for your database type
+- **Access Permissions**: Confirm you have permissions to access both source and target systems
+- **Pipeline Metadata Structure**: Validate your pipeline metadata JSON against the example in `pmd.txt`
+- **Field Mappings**: Ensure that field names and data types in your `S2TMap` match the actual fields in your source and target resources
+
+## Related Resources
+
+- [Create an Orchestration via API](./create-orchestration-via-api)
+- [Start a Pipeline via API](./start-pipeline-via-api)
+- [Retrieve Pipeline Status via API](./retrieve-pipeline-status-via-api)
+- [Create Customer Server API](./API Reference/EveryArrow/post-query-create-customer-server)
+- [Add Pipeline Metadata Mapping API](./API Reference/EveryArrow/get-query-add-pipeline-metadata-mapping)
+- [Update Pipeline Metadata Dependencies API](./API Reference/EveryArrow/get-query-update-pipeline-metadata-dependencies)
+- [Pipeline Metadata Structure Reference TODO: FILL LINK]
+- [Database Connection Properties Reference TODO: FILL LINK]

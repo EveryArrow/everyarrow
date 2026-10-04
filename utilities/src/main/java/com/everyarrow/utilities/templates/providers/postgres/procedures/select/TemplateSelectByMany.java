@@ -14,16 +14,13 @@ public class TemplateSelectByMany {
     DECLARE
        result JSON;
     BEGIN
-       SELECT json_agg(json_agg(t)) INTO result
+       SELECT json_agg(t) INTO result
        FROM (
            SELECT @x:scalar(text=COLUMN_NAMES)
            FROM @x:scalar(text=TABLE_IDENTIFIER)
            WHERE @x:scalar(text=FK_IDENTIFIER) = p_fk
        ) t;
        RETURN result;
-    EXCEPTION
-       WHEN OTHERS THEN
-            RETURN json_build_object('status', 'error', 'message', SQLERRM);
     END;
     $$ LANGUAGE plpgsql;
     """;

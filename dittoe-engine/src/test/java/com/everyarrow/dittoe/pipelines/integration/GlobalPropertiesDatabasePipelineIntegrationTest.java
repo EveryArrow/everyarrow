@@ -1,6 +1,6 @@
 package com.everyarrow.dittoe.pipelines.integration;
 
-import com.everyarrow.dittoe.pipelines.execution.Driver;
+import com.everyarrow.dittoe.pipelines.execution.PipelineTestSupport;
 import com.everyarrow.dittoe.io.database.servers.jdbc.JDBCServer;
 import com.everyarrow.dittoe.utility.Config;
 import com.everyarrow.dittoe.utility.metadata.MetadataRepositoryAPI;
@@ -83,7 +83,7 @@ class GlobalPropertiesDatabasePipelineIntegrationTest {
                 pipelineDirectory.resolve(Config.PIPELINE_METADATA_FILE),
                 pipelineMetadata(sourceDatabase, targetDatabase).toString());
 
-        Driver.run(new String[]{"--pipeline-name", PIPELINE_NAME});
+        PipelineTestSupport.run(new String[]{"--pipeline-name", PIPELINE_NAME});
 
         try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + targetDatabase);
              Statement statement = connection.createStatement();

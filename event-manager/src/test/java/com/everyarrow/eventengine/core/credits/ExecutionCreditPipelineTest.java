@@ -24,7 +24,7 @@ class ExecutionCreditPipelineTest {
     @Test
     void deniedGatePreventsHandlerInvocationAndReturnsPaymentRequired(@TempDir Path pluginRoot) throws Exception {
         AtomicBoolean handlerInvoked = new AtomicBoolean(false);
-        Engine engine = new Engine(pluginRoot.toFile(), new DenyingGate());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile(), new DenyingGate());
         register(engine, "tests.execution.denied", (params, type, source) -> {
             handlerInvoked.set(true);
             return ok();
@@ -55,7 +55,7 @@ class ExecutionCreditPipelineTest {
             result.addProperty("message", "License required");
             return result;
         });
-        Engine engine = new Engine(pluginRoot.toFile(),
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile(),
                 new DbExecutionCreditGate(new DefaultExecutionCreditPolicy(), gateway));
         register(engine, "tests.execution.local-denied", (params, type, source) -> {
             handlerInvoked.set(true);
@@ -73,7 +73,7 @@ class ExecutionCreditPipelineTest {
     @Test
     void pipelineSuccessFinalizesSucceeded(@TempDir Path pluginRoot) throws Exception {
         CapturingGate gate = new CapturingGate();
-        Engine engine = new Engine(pluginRoot.toFile(), gate);
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile(), gate);
         register(engine, "tests.execution.success", (params, type, source) -> ok());
 
         ServiceCallResponse response = engine.execute(serviceCall("tests.execution.success"));
@@ -86,7 +86,7 @@ class ExecutionCreditPipelineTest {
     @Test
     void pipelineHandlerFailureFinalizesFailed(@TempDir Path pluginRoot) throws Exception {
         CapturingGate gate = new CapturingGate();
-        Engine engine = new Engine(pluginRoot.toFile(), gate);
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile(), gate);
         register(engine, "tests.execution.failure", (params, type, source) -> {
             throw new IllegalStateException("handler failed");
         });

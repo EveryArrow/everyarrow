@@ -83,6 +83,7 @@ public class SamplePluginCapabilitiesTest {
         assertEquals("sample.queue.consumer", queueDef.get().getQueueSubscriptions().get(0).destination);
         assertEquals(3, queueDef.get().getQueueSubscriptions().get(0).maxRetries);
         assertEquals("messageType = 'sample'", queueDef.get().getQueueSubscriptions().get(0).selector);
+        assertEquals(1, queueDef.get().getQueueSubscriptions().get(0).concurrency);
         assertEquals("execute", queueDef.get().getQueueSubscriptions().get(0).methodName);
     }
 

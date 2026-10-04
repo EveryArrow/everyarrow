@@ -20,17 +20,18 @@ If the input is not an array, wrap it in a JSON array.
 
 Enforce a maximum of 1000 rows per batch.
 
-Set-Based Insert Using json_to_recordset:
+Set-Based Insert Preserving Field Presence:
 
 Use a set-based approach instead of row-by-row looping.
 
-Leverage PostgreSQL’s json_to_recordset function to convert the JSON array into a record set.
+Keep each original JSON object alongside its typed record so omission and explicit null remain distinct.
 
 In the FROM clause, provide an alias with a record type definition:
 
 sql
 Copy
-FROM json_to_recordset(v_rows) AS x(${COLUMN_TYPES})
+FROM json_array_elements(v_rows) AS supplied(value)
+CROSS JOIN LATERAL json_to_record(supplied.value) AS x(${COLUMN_TYPES})
 This alias defines the column names and their data types (e.g., col1 text, col2 uuid, created_at timestamptz, updated_at timestamptz), allowing PostgreSQL to cast JSON string values into the proper types.
 
 Column Substitution:
@@ -43,13 +44,13 @@ ${TABLE_IDENTIFIER} will be replaced with the quoted SQL relation identifier.
 
 ${COLUMN_NAMES} is a comma-separated list of columns to insert.
 
-${COLUMN_SELECT_VALUES} provides the expressions to extract values from the JSON record (using functions like COALESCE for default timestamps).
+${COLUMN_SELECT_VALUES} uses field presence to apply metadata defaults only to omitted inputs.
 
-${COLUMN_TYPES} defines the record type for json_to_recordset (including column names and PostgreSQL data types).
+${COLUMN_TYPES} defines the typed record for json_to_record (including column names and PostgreSQL data types).
 
 Output:
 
-Return a JSON object indicating success or error.
+Return a JSON object on success. Validation and database failures propagate as PostgreSQL exceptions.
 
  */
 
@@ -61,6 +62,8 @@ public class Template {
        DECLARE
            v_rows JSON;
            v_count INT;
+           v_written JSONB;
+           v_parent_deleted BOOLEAN;
        BEGIN
            -- Wrap input in an array if it's not already an array.
            IF json_typeof(p_data) <> 'array' THEN
@@ -72,18 +75,31 @@ public class Template {
            -- Check maximum number of rows.
            SELECT json_array_length(v_rows) INTO v_count;
            IF v_count > 1000 THEN
-               RETURN json_build_object('status', 'error', 'message', 'Maximum 1000 rows allowed.');
+               RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Maximum 1000 rows allowed.';
+           END IF;
+           IF v_rows IS NULL OR v_count = 0 OR EXISTS (
+               SELECT 1 FROM json_array_elements(v_rows) AS supplied(value)
+               WHERE json_typeof(supplied.value) IS DISTINCT FROM 'object'
+           ) THEN
+               RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'At least one object record is required.';
            END IF;
           
-           -- Perform set-based insert using json_to_recordset.
-           INSERT INTO @x:scalar(text=TABLE_IDENTIFIER) (@x:scalar(text=COLUMN_NAMES))
+           @x:scalar(text=LIFECYCLE_VALIDATION)
+           IF EXISTS (SELECT 1 FROM json_array_elements(v_rows) AS supplied(value),
+                      LATERAL json_object_keys(supplied.value) AS fields(name)
+                      WHERE NOT (fields.name = ANY (@x:scalar(text=INPUT_COLUMNS)))) THEN
+               RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Input contains an unsupported insert field.';
+           END IF;
+
+           -- Preserve each original object while converting its supplied values to column types.
+           WITH inserted AS (INSERT INTO @x:scalar(text=TABLE_IDENTIFIER) @x:scalar(text=INSERT_COLUMN_LIST)
            SELECT @x:scalar(text=COLUMN_SELECT_VALUES)
-           FROM json_to_recordset(v_rows) AS x(@x:scalar(text=COLUMN_TYPES));
+           FROM json_array_elements(v_rows) AS supplied(value)
+           @x:scalar(text=RECORD_CONVERSION)
+           RETURNING *) SELECT COALESCE(jsonb_agg(to_jsonb(inserted)), '[]'::jsonb) INTO v_written FROM inserted;
+           @x:scalar(text=PARENT_VALIDATION)
           
            RETURN json_build_object('status', 'success', 'message', 'Rows inserted successfully');
-       EXCEPTION
-           WHEN OTHERS THEN
-                RETURN json_build_object('status', 'error', 'message', SQLERRM);
        END;
        $$ LANGUAGE plpgsql;
     """;
@@ -92,6 +108,13 @@ public class Template {
     public static String getTemplate() {
         return new Template().template;
     }
+
+    static final String LIFECYCLE_VALIDATION = """
+            IF EXISTS (SELECT 1 FROM json_array_elements(v_rows) AS supplied(value)
+                       WHERE supplied.value::jsonb ? %s OR supplied.value::jsonb ? %s) THEN
+                RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Insert cannot set deletion lifecycle fields.';
+            END IF;
+            """;
 
 
 

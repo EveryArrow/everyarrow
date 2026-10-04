@@ -53,7 +53,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/registry-only/beta");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -77,7 +77,7 @@ class PluginRegistryLoadingTest {
                 "GET",
                 "/old-plugin/alpha");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -134,7 +134,7 @@ class PluginRegistryLoadingTest {
                 "GET",
                 "/marketing/crm/searches");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -174,7 +174,7 @@ class PluginRegistryLoadingTest {
                 "GET",
                 "/pipeline-metadata-group");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -197,7 +197,7 @@ class PluginRegistryLoadingTest {
                 "app_security",
                 "principal_select_one");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -232,7 +232,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/unpacked/beta");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -267,7 +267,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/snake-case-function");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -297,7 +297,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/wrong-schema");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -329,7 +329,7 @@ class PluginRegistryLoadingTest {
                 )
         );
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -359,7 +359,7 @@ class PluginRegistryLoadingTest {
                 )
         );
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -394,7 +394,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/current");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -411,7 +411,7 @@ class PluginRegistryLoadingTest {
 
         writeRootPluginManifest(pluginDir, "../unsafe-plugin", List.of());
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -430,7 +430,7 @@ class PluginRegistryLoadingTest {
                 "unsafe-registry-path",
                 List.of("META-INF/everyarrow/unsafe-registry-path/../service_registry.json"));
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         pluginManager.loadPlugins();
@@ -453,7 +453,7 @@ class PluginRegistryLoadingTest {
                 Map.of(resourcePath, "{ not valid json")
         );
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -477,7 +477,7 @@ class PluginRegistryLoadingTest {
                 Map.of(resourcePath, "[]")
         );
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -507,7 +507,7 @@ class PluginRegistryLoadingTest {
                                 Map.of("META-INF/everyarrow/perch-extension/schema_registry.json", registryJson)
                 );
 
-                Engine engine = new Engine();
+                Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
                 PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
                 pluginManager.setEngine(engine);
                 pluginManager.loadPlugins();
@@ -529,7 +529,7 @@ class PluginRegistryLoadingTest {
                 writeRootPluginManifest(swarmDir, "dittoe-swarm-controller", List.of());
                 writeRootPluginManifest(consoleDir, "everyarrow-console-plugin", List.of(), List.of("dittoe-swarm-controller"));
 
-                Engine engine = new Engine();
+                Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
                 PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
                 pluginManager.setEngine(engine);
                 pluginManager.loadPlugins();
@@ -569,7 +569,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/duplicate/beta");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -599,7 +599,7 @@ class PluginRegistryLoadingTest {
                 "GET",
                 "/duplicate/route");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
 
@@ -631,7 +631,7 @@ class PluginRegistryLoadingTest {
                 "POST",
                 "/shared/beta");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         PluginManager pluginManager = new PluginManager(engine.getRegistry(), pluginsRoot.toFile());
         pluginManager.setEngine(engine);
         IllegalStateException error = assertThrows(

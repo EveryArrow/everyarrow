@@ -1,0 +1,11 @@
+{
+  "plugin": {
+    "id": "plugin-health-monitor",
+    "version": "1.0.0",
+    "backgroundClass": "com.everyarrow.eventengine.plugins.healthmonitor.PluginHealthMonitorPlugin",
+    "health": {
+      "requiredServices": [],
+      "requiredConfig": []
+    }
+  }
+}

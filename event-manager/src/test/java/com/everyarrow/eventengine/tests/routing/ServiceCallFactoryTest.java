@@ -21,6 +21,51 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ServiceCallFactoryTest {
+    @Test
+    void decodesExplicitEmptyListAndKeepsMissingListAbsent() throws Exception {
+        var schema = com.google.gson.JsonParser.parseString("""
+                {"properties":{"ids":{"type":"array","items":{"type":"integer"}}}}
+                """).getAsJsonObject();
+        var empty = fakeRequest("GET", "/api/orders", "ids=%5B%5D", null, Map.of());
+        assertEquals("[]", ServiceCallFactory.fromRest(empty, "orders.select-many", Map.of(), schema)
+                .getParams().get("ids").toString());
+        var missing = fakeRequest("GET", "/api/orders", null, null, Map.of());
+        assertNull(ServiceCallFactory.fromRest(missing, "orders.select-many", Map.of(), schema)
+                .getParams().get("ids"));
+    }
+
+    @Test
+    void rejectsMalformedPercentEncodingWithoutEchoingInput() {
+        for (String query : java.util.List.of("ids=%", "ids=%ZZ", "%A=secret")) {
+            var request = fakeRequest("GET", "/api/orders", query, null, Map.of());
+            var failure = assertThrows(ServiceCallFactory.InvalidQueryParameterException.class,
+                    () -> ServiceCallFactory.fromRest(request, "orders.select-many"));
+            assertEquals("Invalid query parameter", failure.getMessage());
+        }
+    }
+
+    @Test
+    void routeValueWinsOverStructuredQueryBeforeConversion() throws Exception {
+        var schema = com.google.gson.JsonParser.parseString("""
+                {"properties":{"id":{"type":"object"}}}
+                """).getAsJsonObject();
+        var request = fakeRequest("GET", "/api/orders/7", "id=not-json", null, Map.of());
+        var call = ServiceCallFactory.fromRest(request, "orders.select-one", Map.of("id", "7"), schema);
+        assertEquals("7", call.getParams().get("id").getAsString());
+    }
+
+    @Test
+    void restFactoryUsesDeclaredListContractAfterUrlDecoding() throws Exception {
+        var schema = com.google.gson.JsonParser.parseString("""
+                {"properties":{"ids":{"type":"array","items":{"type":"object"}}}}
+                """).getAsJsonObject();
+        var request = fakeRequest("GET", "/api/orders", "ids=%7B%22a%22%3A7%2C%22b%22%3A%22x%26y%22%7D",
+                null, Map.of());
+        var call = ServiceCallFactory.fromRest(request, "orders.select-many", Map.of(), schema);
+        assertEquals("[{\"a\":7,\"b\":\"x&y\"}]", call.getParams().get("ids").toString());
+        var overridden = ServiceCallFactory.fromRest(request, "orders.select-many", Map.of("ids", "route"), schema);
+        assertEquals("route", overridden.getParams().get("ids").getAsString());
+    }
 
     @Test
     void restFactoryCopiesAuthMetadata() throws Exception {
@@ -44,6 +89,55 @@ class ServiceCallFactoryTest {
         assertEquals("customer-123", call.getMetadata("http.customer-id"));
         assertEquals("hello", call.getParams().get("message").getAsString());
         assertEquals("test", call.getParams().get("mode").getAsString());
+    }
+
+    @Test
+    void restFactoryPreservesRepeatedQueryParametersAsAnArray() throws Exception {
+        HttpServletRequest request = fakeRequest(
+                "GET",
+                "/api/orders",
+                "ids=101&ids=205&ids=319",
+                null,
+                Map.of());
+
+        ServiceCall call = ServiceCallFactory.fromRest(request, "orders.select-many");
+
+        assertEquals(3, call.getParams().getAsJsonArray("ids").size());
+        assertEquals("101", call.getParams().getAsJsonArray("ids").get(0).getAsString());
+        assertEquals("205", call.getParams().getAsJsonArray("ids").get(1).getAsString());
+        assertEquals("319", call.getParams().getAsJsonArray("ids").get(2).getAsString());
+    }
+
+    @Test
+    void restFactoryKeepsSingleAndEmptyQueryParametersScalar() throws Exception {
+        HttpServletRequest request = fakeRequest(
+                "GET",
+                "/api/orders",
+                "id=101&filter=",
+                null,
+                Map.of());
+
+        ServiceCall call = ServiceCallFactory.fromRest(request, "orders.select-one");
+
+        assertEquals("101", call.getParams().get("id").getAsString());
+        assertEquals("", call.getParams().get("filter").getAsString());
+    }
+
+    @Test
+    void restFactoryKeepsRoutePrecedenceOverRepeatedQueryParameters() throws Exception {
+        HttpServletRequest request = fakeRequest(
+                "GET",
+                "/api/orders/route-id",
+                "id=query-one&id=query-two",
+                "{\"id\":\"body-id\"}",
+                Map.of());
+
+        ServiceCall call = ServiceCallFactory.fromRest(
+                request,
+                "orders.select-one",
+                Map.of("id", "route-id"));
+
+        assertEquals("route-id", call.getParams().get("id").getAsString());
     }
 
     @Test

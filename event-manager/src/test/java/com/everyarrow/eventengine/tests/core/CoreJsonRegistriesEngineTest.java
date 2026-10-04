@@ -46,7 +46,7 @@ class CoreJsonRegistriesEngineTest {
     @BeforeAll
     void bootEngine() throws Exception {
         Path emptyPluginRoot = Files.createTempDirectory("ea-empty-plugin-root");
-        engine = new Engine(emptyPluginRoot.toFile());
+        engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(emptyPluginRoot.toFile());
         engine.initialize();
         registry = engine.getRegistry();
     }

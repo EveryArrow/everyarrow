@@ -1,0 +1,12 @@
+# Set LF for text files
+* text=auto
+
+# Force LF for TypeScript files
+*.ts eol=lf
+*.tsx eol=lf
+
+# Force LF for JavaScript and JSON files
+*.js eol=lf
+*.jsx eol=lf
+
+*.json eol=lf

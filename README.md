@@ -28,6 +28,19 @@ EveryArrow is the source foundation of a metadata-driven software factory. It
 combines a portable data-integration language, a pipeline runtime, and a
 trigger-neutral service runtime in one repository.
 
+The approved [product consolidation plan](docs/product-consolidation-plan.md)
+makes this the canonical multi-language product repository, including Console
+and customer Docker tooling. Core, Console, six selected plugins, the DITTOE
+Runner, installer and reviewed customer SQL are now together in this checkout.
+These local changes are uncommitted and do not constitute a verified release.
+Use the [product guide](docs/product-guide.md) and
+[source map](docs/product-source-map.md) to navigate the current implementation.
+Activation, universal usage accounting and full distribution verification remain
+unfinished. Existing core LICENSE files remain effective pending the reviewed ELv2
+transition in [#1](https://github.com/EveryArrow/everyarrow/issues/1). Newly
+authored packaging checks under `scripts/` have an explicit ELv2 boundary; see
+[LICENSES.md](LICENSES.md).
+
 Use the parts independently or together:
 
 - **DITTOE Schema** defines a portable Pipeline Metadata Document (PMD).
@@ -39,8 +52,9 @@ Use the parts independently or together:
 - **Utilities** provides the shared infrastructure used by the public runtimes.
 
 The standalone runtimes do not require an EveryArrow database, AWS account, or
-hosted control plane. The complete EveryArrow platform will be distributed
-separately as one Docker installation.
+hosted control plane in the current implementation. The complete EveryArrow
+platform has a Docker build whose inputs are planned for consolidation here
+under #31; universal product authorization is future implementation work.
 
 ## How it fits together
 
@@ -147,8 +161,8 @@ of product-specific behavior.
 
 EveryArrow has two distribution surfaces with different jobs:
 
-**Complete platform through Docker.** A later, separately licensed commercial
-release will deliver the full EveryArrow product through Docker and executable
+**Complete platform through Docker.** The approved consolidation under #31
+will deliver the full EveryArrow product through Docker and executable
 artifacts. It is planned to include DITTOE, Event Manager, Swarm, Console and
 UI, authentication, Security, Perch, platform databases, scheduling, and the
 supporting services needed to run them together. Those artifacts are not part
@@ -165,9 +179,10 @@ implementations, or internal deployment tooling. In this source repository:
   installed.
 - Cloud helpers are optional and are not startup prerequisites.
 
-This is the public EveryArrow source repository. Private platform components
-and commercial distributions remain outside this repository and follow their
-own release and licensing processes.
+This repository is the canonical product destination. Console and customer
+packaging source have not yet migrated. Website/homepage processing, private
+purchase and licensing services, signing secrets and unrelated internal systems
+remain outside the product repository.
 
 ## Documentation
 
@@ -214,5 +229,19 @@ commercial license from EveryArrow LLC.
 
 See the root [LICENSE](LICENSE), [LICENSES.md](LICENSES.md), and each
 directory-level `LICENSE` before using or redistributing the software. The
-planned Docker platform and executable distribution will have separate
-commercial terms in a later release.
+approved transition adopts unmodified ELv2 for eligible product material after
+ownership paperwork and contribution rights are resolved. Newly authored
+packaging checks under `scripts/` already have an explicit ELv2 boundary.
+Separate reviewed commercial documents define execution entitlements and credit
+economics; ELv2 itself does not set those policies. See the
+[licensing review](docs/licensing-review.md) for package checks, exact validation
+commands and unresolved distribution requirements.
+# Local product consolidation checkpoint
+
+This checkout now contains the reconciled core, shared installation client,
+React Console, six customer plugins, DITTOE Runner, installer and customer Docker
+tooling. See [the source map](docs/product-source-map.md) for code entrypoints and
+[the consolidation plan](docs/product-consolidation-plan.md) for remaining work.
+The website and private purchase/signing services remain outside this product.
+Changes are local and uncommitted; database closure, distribution rights and
+integrated build/runtime evidence remain pending. This is not a new release.

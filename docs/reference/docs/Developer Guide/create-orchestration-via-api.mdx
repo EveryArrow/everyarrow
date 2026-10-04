@@ -1,0 +1,127 @@
+---
+id: create-orchestration-via-api
+title: Create an Orchestration
+description: How to create an orchestration using the EveryArrow API
+sidebar_position: 2
+---
+
+# Create an Orchestration via API
+
+## Introduction
+
+This guide walks you through the process of creating an orchestration using the EveryArrow API. Orchestrations in EveryArrow allow you to manage and organize your data pipelines. This guide is intended for developers who need to automate orchestration creation or integrate orchestration functionality into their applications.
+
+## Prerequisites
+
+Before you begin, make sure you have:
+
+- An active EveryArrow account with API access
+- API authentication credentials (API key)
+- Basic knowledge of RESTful API concepts
+- A tool for making HTTP requests (curl, Postman, or your preferred programming language)
+
+> **Note:** All API requests in this guide use the development endpoint: `https://backend.datamover.io/development`.
+
+## Step-by-Step Instructions
+
+### 1. Obtain Your API Key
+
+Before making any API calls, you need to obtain your API key from the EveryArrow console or via the API:
+
+```bash
+# Example using curl to get API keys
+curl -X GET "https://backend.datamover.io/development/query/get_api_keys_select_all_with_filters" \
+  -H "Authorization: Bearer YOUR_INITIAL_TOKEN"
+```
+
+For more details on obtaining API keys, see the [Security API Reference](./API Reference/Security/get-query-api-keys-select-all-with-filters).
+
+Store the returned API key for use in subsequent requests. All subsequent API calls will use the `x-api-key` header for authentication.
+
+### 2. Create an Orchestration
+
+There are two approaches to creating orchestrations in EveryArrow:
+
+#### Option A: Using Pipeline IDs
+
+Create an orchestration by specifying existing pipeline IDs:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/create_orchestration" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My Data Pipeline Orchestration",
+    "description": "Orchestration for transferring sales data",
+    "pipeline_ids": ["pipeline-12345", "pipeline-67890"]
+  }'
+```
+
+The response will include an orchestration ID that you'll use in subsequent steps when managing pipelines.
+
+#### Option B: Using Pipeline Metadata
+
+Alternatively, you can create an orchestration using pipeline metadata groups, which allows you to define the pipelines at the same time as creating the orchestration:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/create_pipeline_metadata_group" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "My Data Pipeline Orchestration",
+    "description": "Orchestration for transferring sales data",
+    "pipeline_metadata_list": [
+      {
+        "name": "customers-migration",
+        "source_server_id": "12345678-abcd-1234-efgh-1234567890ab",
+        "target_server_id": "98765432-zyxw-9876-vutr-9876543210zy",
+        "source_resource_id": "res-001",
+        "target_resource_id": "res-101"
+      },
+      {
+        "name": "orders-migration",
+        "source_server_id": "12345678-abcd-1234-efgh-1234567890ab",
+        "target_server_id": "98765432-zyxw-9876-vutr-9876543210zy",
+        "source_resource_id": "res-002",
+        "target_resource_id": "res-102"
+      }
+    ]
+  }'
+```
+
+This approach is particularly useful when you want to create multiple pipelines and an orchestration in a single API call.
+
+For more details, see the [Create Orchestration API Reference](./API Reference/EveryArrow/get-query-create-orchestration) and [Create Pipeline Metadata Group API Reference](./API Reference/EveryArrow/get-query-create-pipeline-metadata-group).
+
+## Tips
+
+- **API Authentication**: Always use the `x-api-key` header for authentication in all API requests after obtaining your API key.
+- **Orchestration Naming**: Use descriptive names and descriptions for your orchestrations to make them easier to identify and manage.
+- **Environment Variables**: Consider using environment variables to store your API key securely.
+- **Environment Management**: Use the appropriate API endpoint for your environment. This guide uses the development endpoint (`https://backend.datamover.io/development`), but your organization may have different endpoints for testing and production environments.
+
+## Troubleshooting
+
+### Common API Error Codes
+
+| Error Code | Description                      | Solution                                                                    |
+| ---------- | -------------------------------- | --------------------------------------------------------------------------- |
+| 400        | Bad Request (invalid parameters) | Check your request payload for formatting issues or missing required fields |
+| 401        | Unauthorized                     | Verify your API key is valid and properly formatted in the x-api-key header |
+| 404        | Not Found                        | Confirm that the endpoint URL is correct                                    |
+| 409        | Conflict                         | A resource with the same identifier already exists                          |
+| 429        | Too Many Requests                | Implement rate limiting in your application                                 |
+| 500        | Internal Server Error            | Contact EveryArrow support if the issue persists                            |
+
+### API Request Issues
+
+- **Authentication Problems**: Ensure you're using the `x-api-key` header with a valid API key
+- **Parameter Format**: Check that query parameters are properly URL-encoded
+- **Content Type**: For POST requests, ensure the `Content-Type: application/json` header is set
+- **Request Method**: Verify you're using the correct HTTP method (GET or POST) for each endpoint
+
+## Related Resources
+
+- [EveryArrow API Reference](./API Reference/EveryArrow)
+- [Create Pipeline via API](./create-pipeline-via-api)
+- [Security API Reference](./API Reference/Security)

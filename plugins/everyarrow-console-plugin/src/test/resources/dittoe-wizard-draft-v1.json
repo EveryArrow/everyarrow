@@ -1,0 +1,53 @@
+{
+  "evidence": "backend_test_fixture",
+  "wizard_draft": {
+    "contract_version": 1,
+    "project_id": "20000000-0000-0000-0000-000000000002",
+    "name": "Orders orchestration",
+    "description": "Prepared by the wizard",
+    "source_customer_server_id": 900001,
+    "target_customer_server_id": 900002,
+    "perch_environment": "Development",
+    "pipelines": [
+      {
+        "client_entry_id": "50000000-0000-0000-0000-000000000005",
+        "pipeline_name": "Copy Orders",
+        "source": {
+          "resource_reference": {
+            "customer_server_id": 900001,
+            "resource_name": "Orders",
+            "identity_properties": {
+              "schema": "sales"
+            }
+          },
+          "field_selection": {
+            "mode": "EXPLICIT",
+            "field_names": ["OrderID", "orderid"]
+          }
+        },
+        "target": {
+          "mode": "DEFINE",
+          "definition": {
+            "resource_name": "OrdersArchive",
+            "resource_properties": {
+              "schema": "reporting"
+            }
+          }
+        },
+        "field_mappings": [
+          {"source_field_name": "OrderID", "target_field_name": "OrderKey"},
+          {"source_field_name": "orderid", "target_field_name": "orderid"}
+        ]
+      }
+    ]
+  },
+  "expected_persistence_projection": {
+    "source_identity": {"resource_name": "Orders", "schema": "sales"},
+    "selected_source_fields": ["OrderID", "orderid"],
+    "target_definition": {"resource_name": "OrdersArchive", "schema": "reporting"},
+    "field_mappings": [
+      {"source_field_name": "OrderID", "target_field_name": "OrderKey"},
+      {"source_field_name": "orderid", "target_field_name": "orderid"}
+    ]
+  }
+}

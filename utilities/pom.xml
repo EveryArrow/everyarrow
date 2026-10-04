@@ -42,7 +42,6 @@ Licensed under the Apache License, Version 2.0.
         <gson.version>2.13.2</gson.version>
         <okhttp.version>4.12.0</okhttp.version>
         <postgresql.version>42.7.12</postgresql.version>
-        <openai.version>4.23.0</openai.version>
 
         <junit.jupiter.version>5.11.4</junit.jupiter.version>
         <commons.lang3.version>3.20.0</commons.lang3.version>
@@ -195,13 +194,6 @@ Licensed under the Apache License, Version 2.0.
             <version>6.2.1</version>
         </dependency>
 
-        <!-- OpenAI -->
-        <dependency>
-            <groupId>com.openai</groupId>
-            <artifactId>openai-java</artifactId>
-            <version>${openai.version}</version>
-        </dependency>
-
         <!-- JMS API -->
         <dependency>
             <groupId>jakarta.jms</groupId>
@@ -246,8 +238,70 @@ Licensed under the Apache License, Version 2.0.
                     <include>NOTICE</include>
                 </includes>
             </resource>
+
+            <!-- Stable module paths survive shading alongside independently licensed modules. -->
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF/everyarrow/utilities</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF/everyarrow/utilities/repository</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSES.md</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
         </resources>
         <plugins>
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>2.9.1</version>
+                <executions>
+                    <execution>
+                        <id>package-dependency-inventory</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>makeBom</goal></goals>
+                        <configuration>
+                            <schemaVersion>1.6</schemaVersion>
+                            <includeTestScope>false</includeTestScope>
+                            <includeProvidedScope>false</includeProvidedScope>
+                            <includeSystemScope>false</includeSystemScope>
+                            <includeLicenseText>true</includeLicenseText>
+                            <outputFormat>json</outputFormat>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/utilities</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>preserve-dependency-notices</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>unpack-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <includeTypes>jar</includeTypes>
+                            <includes>**/*LICENSE*,**/*license*,**/*NOTICE*,**/*notice*,**/*COPYING*,**/*copying*,**/*COPYRIGHT*,**/*copyright*,**/*AUTHORS*,**/*authors*</includes>
+                            <useRepositoryLayout>true</useRepositoryLayout>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/utilities/third-party</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

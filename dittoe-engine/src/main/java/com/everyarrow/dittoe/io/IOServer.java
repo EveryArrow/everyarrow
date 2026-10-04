@@ -83,6 +83,14 @@ public abstract class IOServer extends Server implements AutoCloseable, ServerCo
         throw unsupportedCapability("resource catalog");
     }
 
+    public List<Resource> getResourcesWithProgress(java.util.function.Consumer<ResourceDiscoveryProgress> progress) {
+        if (this instanceof ProgressResourceCatalog catalog) return catalog.getResources(progress);
+        progress.accept(new ResourceDiscoveryProgress("Reading resource catalog", 0));
+        List<Resource> resources = getResources();
+        progress.accept(new ResourceDiscoveryProgress("Resource catalog loaded", resources == null ? 0 : resources.size()));
+        return resources;
+    }
+
     public abstract void testConnection();
 
     @Override
@@ -122,6 +130,54 @@ public abstract class IOServer extends Server implements AutoCloseable, ServerCo
         throw unsupportedCapability("resource presentation metadata");
     }
 
+    public List<String> getResourceIdentityPropertyKeys() {
+        if (this instanceof ResourceIdentityProvider resourceIdentityProvider) {
+            return resourceIdentityProvider.resourceIdentityPropertyKeys();
+        }
+
+        throw unsupportedCapability("qualified resource identity");
+    }
+
+    public QualifiedResourceIdentity getQualifiedResourceIdentity(Resource resource) {
+        if (this instanceof ResourceIdentityProvider resourceIdentityProvider) {
+            return resourceIdentityProvider.qualifyResource(resource);
+        }
+
+        throw unsupportedCapability("qualified resource identity");
+    }
+
+    public Optional<NewTargetDefinition> getNewTargetDefinition(Class<? extends WriteStrategy> writeStrategyType) {
+        if (!supportsWrite() || !(this instanceof NewTargetDefinitionProvider provider)) {
+            return Optional.empty();
+        }
+        return provider.describeNewTargetDefinition(writeStrategyType);
+    }
+
+    public TargetResourceDefinition validateNewTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            TargetResourceDefinition definition) {
+        if (!supportsWrite() || !(this instanceof NewTargetDefinitionProvider provider)) {
+            throw unsupportedCapability("new target definition");
+        }
+        return provider.validateTargetDefinition(writeStrategyType, definition);
+    }
+
+    public org.everyarrow.dittoe.schema.DataType getTargetDataType(org.everyarrow.dittoe.schema.DataType sourceType) {
+        if (supportsWrite() && this instanceof NewTargetDefinitionProvider provider) {
+            return provider.targetDataType(sourceType);
+        }
+        throw unsupportedCapability("new target field datatype");
+    }
+
+    public Optional<TargetResourceDefinition> suggestNewTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            Resource sourceResource) {
+        if (!supportsWrite() || !(this instanceof NewTargetDefinitionProvider provider)) {
+            return Optional.empty();
+        }
+        return provider.suggestTargetDefinition(writeStrategyType, sourceResource);
+    }
+
     public boolean supportsResourceCatalog() {
         return this instanceof ResourceCatalog;
     }
@@ -140,6 +196,14 @@ public abstract class IOServer extends Server implements AutoCloseable, ServerCo
 
     public boolean supportsResourcePresentation() {
         return this instanceof ResourcePresentationProvider;
+    }
+
+    public boolean supportsResourceIdentity() {
+        return this instanceof ResourceIdentityProvider;
+    }
+
+    public boolean supportsNewTargetDefinition(Class<? extends WriteStrategy> writeStrategyType) {
+        return getNewTargetDefinition(writeStrategyType).isPresent();
     }
 
     public boolean supportsWizardDiscovery() {

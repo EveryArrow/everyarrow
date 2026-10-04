@@ -1,19 +1,30 @@
 package com.everyarrow.dittoe.io.file.servers.s3;
 
 import com.everyarrow.dittoe.io.OrchestrationMetadataProvider;
+import com.everyarrow.dittoe.io.NewTargetDefinition;
+import com.everyarrow.dittoe.io.FieldNameRules;
+import com.everyarrow.dittoe.io.NewTargetDefinitionProvider;
+import com.everyarrow.dittoe.io.ResourceIdentityProvider;
 import com.everyarrow.dittoe.io.ResourcePresentation;
 import com.everyarrow.dittoe.io.ResourcePropertyDescriptor;
+import com.everyarrow.dittoe.io.TargetPropertyDescriptor;
+import com.everyarrow.dittoe.io.TargetPropertyInputType;
+import com.everyarrow.dittoe.io.TargetResourceDefinition;
+import com.everyarrow.dittoe.io.WriteStrategy;
 import com.everyarrow.dittoe.io.file.FileServer;
 import com.everyarrow.dittoe.io.file.servers.s3.reader.S3Reader;
 import com.everyarrow.dittoe.io.file.servers.s3.writer.S3Writer;
 import com.everyarrow.dittoe.pipelines.execution.abstraction.ExecutionException;
 import com.everyarrow.dittoe.utility.security.EndpointSafety;
+import com.everyarrow.dittoe.utility.security.SafePathResolver;
 import org.everyarrow.dittoe.schema.Field;
 import org.everyarrow.dittoe.schema.Resource;
 import com.everyarrow.dittoe.utility.CsvUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentials;
+import software.amazon.awssdk.auth.credentials.AwsSessionCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.ResponseTransformer;
@@ -44,15 +55,22 @@ import java.util.stream.Collectors;
  * is performed in the {@code init()} method. This server uses an S3Reader when used as a source
  * and an S3Writer when used as a target.
  */
-public class S3Server extends FileServer implements OrchestrationMetadataProvider {
+public class S3Server extends FileServer implements OrchestrationMetadataProvider, ResourceIdentityProvider,
+        NewTargetDefinitionProvider {
+    static final String S3_PREFIX_PROPERTY = "s3Prefix";
+    static final String OBJECT_KEY_PROPERTY = "objectKey";
     private static final ResourcePresentation RESOURCE_PRESENTATION = new ResourcePresentation(
             "Object",
             List.of(new ResourcePropertyDescriptor("bucket", "Bucket", true))
     );
+    private static final NewTargetDefinition NEW_CSV_OBJECT_DEFINITION = new NewTargetDefinition(
+            "CSV object key",
+            List.of(new TargetPropertyDescriptor("bucket", "Bucket", TargetPropertyInputType.TEXT, true)), null, null,
+            new FieldNameRules("[\\s\\S]"));
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
     private final Map<String, S3Client> regionClients = new HashMap<>();
     private S3Client s3Client;
-    private AwsBasicCredentials awsCredentials;
+    private AwsCredentials awsCredentials;
     private URI endpointOverride;
 
     /**
@@ -77,6 +95,63 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
         return RESOURCE_PRESENTATION;
     }
 
+    @Override
+    public List<String> resourceIdentityPropertyKeys() {
+        return List.of("bucket", OBJECT_KEY_PROPERTY);
+    }
+
+    @Override
+    public Optional<NewTargetDefinition> describeNewTargetDefinition(Class<? extends WriteStrategy> writeStrategyType) {
+        return writeStrategyType != null
+                && com.everyarrow.dittoe.io.file.servers.s3.writer.strategy.CSVWriteStrategy.class
+                .isAssignableFrom(writeStrategyType)
+                ? Optional.of(NEW_CSV_OBJECT_DEFINITION)
+                : Optional.empty();
+    }
+
+    @Override
+    public TargetResourceDefinition validateTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            TargetResourceDefinition definition) {
+        TargetResourceDefinition validated = NewTargetDefinitionProvider.super
+                .validateTargetDefinition(writeStrategyType, definition);
+        String objectKey = validated.resourceName();
+        String safeObjectKey = SafePathResolver.requireSafeRelativePath(objectKey, "S3 object key");
+        if (!safeObjectKey.equals(objectKey)) {
+            throw new IllegalArgumentException("S3 object key must already be a normalized forward-slash path.");
+        }
+        if (!objectKey.toLowerCase(Locale.ROOT).endsWith(".csv")) {
+            throw new IllegalArgumentException("S3 CSV object key must end with .csv.");
+        }
+
+        Map<String, String> qualifiedProperties = new LinkedHashMap<>(validated.resourceProperties());
+        qualifiedProperties.put(OBJECT_KEY_PROPERTY, objectKey);
+        return new TargetResourceDefinition(objectKey, qualifiedProperties);
+    }
+
+    @Override
+    public Optional<TargetResourceDefinition> suggestTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            Resource sourceResource) {
+        if (describeNewTargetDefinition(writeStrategyType).isEmpty() || sourceResource == null
+                || sourceResource.getResourceName() == null || sourceResource.getResourceName().isBlank()) {
+            return Optional.empty();
+        }
+        String sourceName = sourceResource.getResourceName();
+        String objectKey = toCsvObjectKey(sourceName);
+        return Optional.of(new TargetResourceDefinition(objectKey, Map.of()));
+    }
+
+    private static String toCsvObjectKey(String sourceName) {
+        if (sourceName.toLowerCase(Locale.ROOT).endsWith(".csv")) {
+            return sourceName;
+        }
+        int lastSlash = sourceName.lastIndexOf('/');
+        int lastDot = sourceName.lastIndexOf('.');
+        String stem = lastDot > lastSlash ? sourceName.substring(0, lastDot) : sourceName;
+        return stem + ".csv";
+    }
+
     /**
      * Initializes the S3 server.
      * <p>
@@ -95,16 +170,14 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
     public void init() throws ExecutionException {
 
         Map<String, String> props = this.getConnectionDetails();
-        String accessKey = props.get("s3AccessKey");
-        String secretKey = props.get("s3SecretKey");
         String region = props.get("s3Region");
-        if (accessKey == null || secretKey == null || region == null) {
+        if (region == null || region.isBlank()) {
             throw new ExecutionException("Missing required S3 credentials or region in resource properties. " +
                     "Please set s3AccessKey, s3SecretKey, and s3Region.");
         }
         try {
             endpointOverride = validateEndpointOverride(props);
-            awsCredentials = AwsBasicCredentials.create(accessKey, secretKey);
+            awsCredentials = resolveCredentials(props);
             this.s3Client = createS3Client(region);
         } catch (Exception e) {
             throw new ExecutionException("Failed to create S3 connection using provided credentials", e);
@@ -120,6 +193,21 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
 
         // Perform any parent initialization.
         super.init();
+    }
+
+    static AwsCredentials resolveCredentials(Map<String, String> properties) throws ExecutionException {
+        String accessKey = properties.get("s3AccessKey");
+        String secretKey = properties.get("s3SecretKey");
+        if (accessKey == null || accessKey.isBlank() || secretKey == null || secretKey.isBlank()) {
+            throw new ExecutionException("Missing required S3 credentials. " +
+                    "Please set s3AccessKey and s3SecretKey.");
+        }
+
+        String sessionToken = properties.get("s3SessionToken");
+        if (sessionToken != null && !sessionToken.isBlank()) {
+            return AwsSessionCredentials.create(accessKey, secretKey, sessionToken);
+        }
+        return AwsBasicCredentials.create(accessKey, secretKey);
     }
 
     /**
@@ -161,6 +249,41 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
             return null;
         }
         return EndpointSafety.requirePublicHttpsEndpoint(endpoint, properties);
+    }
+
+    static String normalizeObjectPrefix(Map<String, String> properties) throws ExecutionException {
+        String configuredPrefix = properties.get(S3_PREFIX_PROPERTY);
+        if (configuredPrefix == null || configuredPrefix.isBlank()) {
+            return null;
+        }
+
+        String prefix = configuredPrefix.trim();
+        if (prefix.startsWith("/") || prefix.contains("\\") || prefix.contains("//")) {
+            throw new ExecutionException("Invalid s3Prefix. Use a relative S3 object prefix without backslashes or empty path segments.");
+        }
+
+        for (String segment : prefix.split("/")) {
+            if (segment.isBlank() || ".".equals(segment) || "..".equals(segment)) {
+                throw new ExecutionException("Invalid s3Prefix. Path segments must be non-empty and cannot be '.' or '..'.");
+            }
+        }
+
+        return prefix.endsWith("/") ? prefix : prefix + "/";
+    }
+
+    static ListObjectsV2Request buildListRequest(String bucketName, String prefix, String continuationToken) {
+        ListObjectsV2Request.Builder builder = ListObjectsV2Request.builder().bucket(bucketName);
+        if (prefix != null) {
+            builder.prefix(prefix);
+        }
+        if (continuationToken != null) {
+            builder.continuationToken(continuationToken);
+        }
+        return builder.build();
+    }
+
+    private String configuredObjectPrefix() throws ExecutionException {
+        return normalizeObjectPrefix(this.getConnectionDetails());
     }
 
     /**
@@ -254,9 +377,8 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
             logger.info("Using S3 client for region: {} for bucket: {}", bucketRegion, bucketName);
 
             // List all objects in the current S3 bucket using region-specific client
-            ListObjectsV2Request listRequest = ListObjectsV2Request.builder()
-                    .bucket(bucketName)
-                    .build();
+            String objectPrefix = configuredObjectPrefix();
+            ListObjectsV2Request listRequest = buildListRequest(bucketName, objectPrefix, null);
 
             ListObjectsV2Response listResponse;
             do {
@@ -274,17 +396,26 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
                 }
 
                 // Handle pagination
-                listRequest = ListObjectsV2Request.builder()
-                        .bucket(bucketName)
-                        .continuationToken(listResponse.nextContinuationToken())
-                        .build();
+                listRequest = buildListRequest(bucketName, objectPrefix, listResponse.nextContinuationToken());
 
             } while (listResponse.isTruncated());
 
+            assertUniqueResourceNames(resources, objectPrefix);
             return resources;
 
         } catch (Exception e) {
             throw new RuntimeException("Error occurred while retrieving S3 resources: " + e.getMessage(), e);
+        }
+    }
+
+    static void assertUniqueResourceNames(List<Resource> resources, String objectPrefix) throws ExecutionException {
+        Set<String> resourceNames = new HashSet<>();
+        for (Resource resource : resources) {
+            if (!resourceNames.add(resource.getResourceName())) {
+                String namespace = objectPrefix == null ? "the configured bucket" : "S3 prefix '" + objectPrefix + "'";
+                throw new ExecutionException("Ambiguous S3 resource name '" + resource.getResourceName()
+                        + "' in " + namespace + ". Object basenames must be unique.");
+            }
         }
     }
 
@@ -319,6 +450,7 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
         // Set resource properties
         Map<String, String> resourceProperties = new HashMap<>();
         resourceProperties.put("bucket", bucketName);
+        resourceProperties.put(OBJECT_KEY_PROPERTY, objectKey);
         resource.setResourceProperties(resourceProperties);
 
 
@@ -532,32 +664,14 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
                 String bucketRegion = getBucketRegion(bucket);
                 S3Client regionSpecificClient = getS3ClientForRegion(bucketRegion);
 
-                // Build a map of all objects in the bucket for quick lookup
-                Map<String, String> fileNameToKey = new HashMap<>();
-                ListObjectsV2Request listRequest = ListObjectsV2Request.builder()
-                        .bucket(bucket)
-                        .build();
-
-                ListObjectsV2Response listResponse;
-                do {
-                    listResponse = regionSpecificClient.listObjectsV2(listRequest);
-                    for (S3Object obj : listResponse.contents()) {
-                        String fileName = getFileNameFromKey(obj.key());
-                        fileNameToKey.put(fileName, obj.key());
-                    }
-
-                    if (listResponse.isTruncated()) {
-                        listRequest = ListObjectsV2Request.builder()
-                                .bucket(bucket)
-                                .continuationToken(listResponse.nextContinuationToken())
-                                .build();
-                    }
-                } while (listResponse.isTruncated());
-
                 // Now process each resource
                 for (Resource resource : bucketResources) {
                     String targetFileName = resource.getResourceName();
-                    String key = fileNameToKey.get(targetFileName);
+                    Map<String, String> resourceProperties = resource.getResourceProperties();
+                    String key = resourceProperties == null ? null : resourceProperties.get(OBJECT_KEY_PROPERTY);
+                    if (key == null || key.isBlank()) {
+                        key = findObjectKeyByFileName(regionSpecificClient, bucket, targetFileName);
+                    }
 
                     if (key == null) {
                         logger.warn("No S3 object found in bucket '{}' with file name '{}'", bucket, targetFileName);
@@ -592,15 +706,24 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
      * @return The full S3 object key if found, otherwise null
      */
     private String findObjectKeyByFileName(S3Client client, String bucketName, String fileName) {
-        ListObjectsV2Request listRequest = ListObjectsV2Request.builder()
-                .bucket(bucketName)
-                .build();
+        String objectPrefix;
+        try {
+            objectPrefix = configuredObjectPrefix();
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+        ListObjectsV2Request listRequest = buildListRequest(bucketName, objectPrefix, null);
+        String matchingKey = null;
 
         do {
             ListObjectsV2Response listResponse = client.listObjectsV2(listRequest);
             for (S3Object obj : listResponse.contents()) {
                 if (fileName.equals(getFileNameFromKey(obj.key()))) {
-                    return obj.key();
+                    if (matchingKey != null && !matchingKey.equals(obj.key())) {
+                        throw new IllegalStateException("Ambiguous S3 resource name '" + fileName
+                                + "' within the configured object namespace.");
+                    }
+                    matchingKey = obj.key();
                 }
             }
 
@@ -608,13 +731,10 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
                 break;
             }
 
-            listRequest = ListObjectsV2Request.builder()
-                    .bucket(bucketName)
-                    .continuationToken(listResponse.nextContinuationToken())
-                    .build();
+            listRequest = buildListRequest(bucketName, objectPrefix, listResponse.nextContinuationToken());
         } while (true);
 
-        return null;
+        return matchingKey;
     }
 
     public File downloadFile(String fileName, Path path) throws ExecutionException {
@@ -626,10 +746,18 @@ public class S3Server extends FileServer implements OrchestrationMetadataProvide
                 throw new ExecutionException("Bucket name (bucket) not provided in resource properties.");
             }
 
-            // Build the S3 GetObjectRequest using the bucket and file name (key).
+            String objectKey = props.get(OBJECT_KEY_PROPERTY);
+            if (objectKey == null || objectKey.isBlank()) {
+                objectKey = findObjectKeyByFileName(this.getS3Client(), bucket, fileName);
+            }
+            if (objectKey == null) {
+                throw new ExecutionException("No S3 object found for resource '" + fileName + "'.");
+            }
+
+            // Build the S3 GetObjectRequest using the exact discovered object key.
             GetObjectRequest getRequest = GetObjectRequest.builder()
                     .bucket(bucket)
-                    .key(fileName)
+                    .key(objectKey)
                     .build();
 
             // Download the file to the temporary file.

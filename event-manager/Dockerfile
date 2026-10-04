@@ -4,7 +4,12 @@ ARG JAR_FILE=target/event-engine-1.0.jar
 
 WORKDIR /opt/everyarrow/event-manager
 
+# Current first-party grant only; dependencies and the base image keep upstream terms.
+LABEL org.opencontainers.image.licenses="BUSL-1.1"
+LABEL com.everyarrow.license-directory="/licenses/everyarrow"
+
 COPY --chown=10001:10001 ${JAR_FILE} event-engine.jar
+COPY --chown=10001:10001 target/classes/META-INF/everyarrow/event-manager/ /licenses/everyarrow/event-manager/
 COPY --chown=10001:10001 docker/entrypoint.sh /usr/local/bin/everyarrow-event-manager
 
 RUN chmod +x /usr/local/bin/everyarrow-event-manager \

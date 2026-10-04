@@ -10,8 +10,14 @@ controls first-party material.
 | First-party repository-root files, `.github/`, and `docs/` | Business Source License 1.1 (`BUSL-1.1`) |
 | `event-manager/` | Business Source License 1.1 (`BUSL-1.1`), using the parameters in `event-manager/LICENSE` |
 | `dittoe-engine/` | Business Source License 1.1 (`BUSL-1.1`), using the parameters in `dittoe-engine/LICENSE` |
+| `installation-authorization/` | Elastic License 2.0 (`Elastic-2.0`), newly authored shared customer authorization client |
 | `utilities/` | Apache License 2.0 |
 | `dittoe-schema/` | Apache License 2.0 |
+| `scripts/check_licenses.py`, `scripts/tests/` and newly authored license-check support | Elastic License 2.0 (`Elastic-2.0`) |
+| `scripts/` | Elastic License 2.0 (`Elastic-2.0`) default for newly authored license checks; imported subdirectories below have separate rights checkpoints |
+| `console/`, `plugins/`, `builds/`, `scripts/build/`, `scripts/docker/`, `scripts/test/`, `scripts/manual/`, `scripts/database-upgrades/`, `database/` | Imported source: no additional grant through relocation; directory rights checkpoints block distribution until #1 review |
+| `docs/reference/` | Imported technical reference: relocation grants no additional rights; directory LICENSE checkpoint applies pending #1 review |
+| `tools/Java/dittoe-runner/` | Original All Rights Reserved grant preserved in its local LICENSE; distribution review pending |
 | Maven Wrapper files and other material carrying an upstream license notice | The license stated in that file or its accompanying notice |
 | Third-party dependencies and separately packaged drivers | Their respective upstream licenses |
 
@@ -29,12 +35,39 @@ does not replace or modify the license.
 
 ## Future commercial distributions
 
-The planned EveryArrow Docker platform and executable distribution are not part
-of this source release. If those artifacts or additional commercially licensed
-components are added later, their directories and distribution packages must
-carry separate commercial terms and must be added to this license map. Nothing
-in the current Business Source License automatically grants rights to a future
-separately licensed commercial distribution.
+The approved direction in `docs/product-consolidation-plan.md` consolidates
+eligible product code, Console and customer Docker tooling in this repository.
+Issue #1 tracks adopting unmodified Elastic License 2.0 for eligible first-party
+code while preserving Apache-2.0 and upstream boundaries. Existing core modules
+have not transitioned: the table and LICENSE files describe the current grants.
+Product authorization/credit protocols and private commercial terms are separate
+from the source license text. Published releases keep their historical grants.
+
+## ELv2 implementation checkpoint
+
+The authoritative unmodified text is staged in
+[`licenses/ELASTIC-LICENSE-2.0.txt`](licenses/ELASTIC-LICENSE-2.0.txt), with its
+upstream revision and hash in [`licenses/README.md`](licenses/README.md).
+Newly authored license-check tooling under `scripts/` uses that exact text. This does not
+relicense existing modules. The existing entity grant and contributor rights
+need completed paperwork before the core's approved ELv2 transition. See
+[`docs/licensing-review.md`](docs/licensing-review.md) for evidence and blockers.
+
+ELv2 does not define EveryArrow credit prices, mandatory reporting or
+customer-specific execution entitlements. Those require separate reviewed
+product/commercial documents. Current BSL and Apache rights remain effective;
+product authorization plans do not alter historical grants.
+
+The 2026-10-03 local consolidation adds customer source with unresolved rights.
+Its directory LICENSE checkpoints explicitly prevent the root/scripts license
+from silently relicensing imported code. This is preparation in an uncommitted
+checkout, not permission to publish it or a completed ELv2 transition.
+
+Packaged module licenses, notices and dependency inventory are discoverable at
+`META-INF/everyarrow/<module>/`. Upstream terms are retained under the module's
+`third-party/` tree, using Maven repository coordinates. The SBOM is an inventory,
+not an opinion that dependency obligations or ownership have been resolved.
+`licenses/historical/v0.6.0/` preserves the published release's license record.
 
 ## Embedded realtime libraries
 

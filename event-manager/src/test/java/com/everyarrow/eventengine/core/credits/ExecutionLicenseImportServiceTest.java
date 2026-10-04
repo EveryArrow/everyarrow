@@ -34,7 +34,7 @@ class ExecutionLicenseImportServiceTest {
         String token = signedToken(keyPair, "local-key-1", licensePayload(licenseId, "installation-1"));
         AtomicReference<JsonObject> capturedParams = new AtomicReference<>();
         ExecutionLicenseImportService service = new ExecutionLicenseImportService(
-                new ExecutionLicenseTokenVerifier(Environment.getInstance()),
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.verifier(Environment.getInstance()),
                 new ExecutionCreditDbGateway((database, schema, function, jsonType, params) -> {
                     capturedParams.set(params);
                     JsonObject result = new JsonObject();
@@ -57,7 +57,7 @@ class ExecutionLicenseImportServiceTest {
                     result.add("statusPayload", status);
                     return result;
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
 
         JsonObject response = service.importLicense(serviceCall(token));
 
@@ -148,11 +148,11 @@ class ExecutionLicenseImportServiceTest {
         String token = signedToken(keyPair, "local-key-1",
                 licensePayload(UUID.randomUUID(), "installation-1"));
         ExecutionLicenseImportService service = new ExecutionLicenseImportService(
-                new ExecutionLicenseTokenVerifier(Environment.getInstance()),
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.verifier(Environment.getInstance()),
                 new ExecutionCreditDbGateway((database, schema, function, jsonType, params) -> {
                     throw new IllegalStateException("database unavailable");
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
 
         JsonObject response = service.importLicense(serviceCall(token));
 
@@ -164,12 +164,12 @@ class ExecutionLicenseImportServiceTest {
 
     private ExecutionLicenseImportService serviceWithFailingGateway(AtomicInteger dbCalls) {
         return new ExecutionLicenseImportService(
-                new ExecutionLicenseTokenVerifier(Environment.getInstance()),
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.verifier(Environment.getInstance()),
                 new ExecutionCreditDbGateway((database, schema, function, jsonType, params) -> {
                     dbCalls.incrementAndGet();
                     throw new AssertionError("invalid import should not call finance");
                 }),
-                new ExecutionCreditContextResolver(Environment.getInstance()));
+                com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(Environment.getInstance()));
     }
 
     private KeyPair configureVerifier(String keyId) throws Exception {

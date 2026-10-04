@@ -43,10 +43,9 @@ class PublicReleaseHygieneTest {
         }
 
         String canonicalTermsMarker = "License text copyright";
-        assertEquals(rootLicense.substring(rootLicense.indexOf(canonicalTermsMarker)),
-                eventLicense.substring(eventLicense.indexOf(canonicalTermsMarker)));
-        assertEquals(rootLicense.substring(rootLicense.indexOf(canonicalTermsMarker)),
-                dittoeLicense.substring(dittoeLicense.indexOf(canonicalTermsMarker)));
+        String canonicalTerms = canonicalTerms(rootLicense, canonicalTermsMarker);
+        assertEquals(canonicalTerms, canonicalTerms(eventLicense, canonicalTermsMarker));
+        assertEquals(canonicalTerms, canonicalTerms(dittoeLicense, canonicalTermsMarker));
 
         String licenseMap = Files.readString(repositoryRoot.resolve("LICENSES.md"));
         assertTrue(licenseMap.contains("Future commercial distributions"));
@@ -57,6 +56,14 @@ class PublicReleaseHygieneTest {
         assertFalse(eventNotice.contains("fees owed"));
         assertTrue(eventNotice.replaceAll("\\s+", " ")
                 .contains("exclusive grant from Wildthought LLC"));
+    }
+
+    private static String canonicalTerms(String license, String marker) {
+        int markerIndex = license.indexOf(marker);
+        assertTrue(markerIndex >= 0, "Canonical license marker is missing: " + marker);
+        return license.substring(markerIndex)
+                .replace("\r\n", "\n")
+                .replace('\r', '\n');
     }
 
     @Test

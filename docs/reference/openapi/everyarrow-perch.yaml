@@ -1,0 +1,3515 @@
+openapi: 3.0.0
+info:
+  title: EveryArrow Service Call API Documentation
+  version: 1.0.0
+  description: Documentation for EveryArrow service calls
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description:
+        API Key authentication. Clients must include a valid API key in
+        the `x-api-key` header of each request.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description:
+        JSON Web Token (JWT) authentication. Clients must provide a bearer
+        token in the `Authorization` header.
+paths:
+  /query/get_instrument_unit_last_executions_by_name:
+    get:
+      summary: Get Last Executions By Instrument Unit Name
+      description:
+        This API retrieves the last executions of an instrument unit based
+        on its name. It is used to fetch execution logs and details for analysis, monitoring,
+        or reporting purposes. The results can aid users in understanding the most recent
+        activities associated with a specified instrument unit.
+      operationId: get_query_get_instrument_unit_last_executions_by_name
+      parameters:
+        - name: instrument_unit_name
+          in: query
+          required: true
+          description:
+            The name of the instrument unit for which last executions are to
+            be retrieved.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description:
+            The maximum number of last execution records to return. Defaults
+            to 10 if not provided.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful response containing the last execution records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  params:
+                    type: object
+                  aws_event_id:
+                    type: string
+                    format: uuid
+                  created_date:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                  error:
+                    type: string
+                  last_updated_by_id:
+                    type: string
+                    format: uuid
+                  last_updated_date:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - aws_event_id
+                  - created_date
+        "400":
+          description: Bad request, invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No records found for the given instrument unit name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_jobs_metrics:
+    get:
+      summary: Retrieve metrics for jobs
+      description:
+        This endpoint retrieves metrics associated with various jobs logged
+        within the system. It provides insights into job performance, completion status,
+        duration, and other statistical data that can assist users in monitoring and
+        analyzing job execution. The metrics can be used for debugging, performance
+        assessment, and ensuring that jobs are running as expected. The endpoint is
+        protected by authentication, ensuring that only authorized users can access
+        this information.
+      operationId: get_query_get_jobs_metrics
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          description: The unique identifier of the job for which metrics are being requested.
+          schema:
+            type: integer
+        - name: date_range
+          in: query
+          required: false
+          description:
+            The range of dates for which the metrics are requested, formatted
+            as 'YYYY-MM-DD to YYYY-MM-DD'.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response containing job metrics.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  status:
+                    type: string
+                  duration:
+                    type: integer
+                  start_time:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                  metrics:
+                    type: object
+                required:
+                  - job_id
+                  - status
+                  - duration
+                  - start_time
+                  - end_time
+        "400":
+          description: Bad request due to invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: No metrics found for the specified job ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_latest_job_executions:
+    get:
+      summary: Retrieve the latest job executions
+      description:
+        This endpoint retrieves the latest job executions recorded in the
+        database. The data returned includes details about each job execution, such
+        as the execution ID, parameters used, timestamp of execution, and any captured
+        errors. This service call is protected by authentication and requires onboarding
+        for new users.
+      operationId: get_query_get_latest_job_executions
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: The number of latest job executions to retrieve (default is 10).
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description: The offset for pagination purposes (default is 0).
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of the latest job executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execution_id:
+                    type: integer
+                  params:
+                    type: object
+                  created_date:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                  error:
+                    type: string
+                required:
+                  - execution_id
+                  - created_date
+        "400":
+          description: Bad Request - Invalid parameters or request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found - No execution records found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_environments:
+    get:
+      summary: Retrieve Available Environments
+      description:
+        The `get_environments` service call retrieves a list of all available
+        environments in the system. It is an authenticated call, meaning that it requires
+        proper authorization to access the data. The result will highlight the different
+        environments that can be utilized in application operations.
+      operationId: get_query_get_environments
+      parameters:
+        - name: is_active
+          in: query
+          required: false
+          description: Include only active environments in the response
+          schema:
+            type: boolean
+        - name: environment_type
+          in: query
+          required: false
+          description: Filter environments by the specified type (e.g., development, production)
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of environments to return
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description: The starting point from where to return the environments
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful retrieval of environments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  is_active:
+                    type: boolean
+                  created_at:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - name
+        "400":
+          description: Bad request, invalid parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Environment not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_job_executions_count:
+    get:
+      summary: Get Job Executions Count
+      description:
+        This API endpoint retrieves the count of job executions from the
+        database. It is intended for monitoring purposes, allowing users to track how
+        many job executions have occurred over time. The service call interacts with
+        the service_call_log table in the database to query the job execution data,
+        which is organized by relevant timestamps and execution identifiers.
+      operationId: get_query_get_job_executions_count
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description:
+            The start date from which to count job executions in ISO 8601 format
+            (e.g., 2025-01-01T00:00:00Z).
+          schema:
+            type: string
+            format: date-time
+        - name: end_date
+          in: query
+          required: true
+          description:
+            The end date until which to count job executions in ISO 8601 format
+            (e.g., 2025-01-31T23:59:59Z).
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: Successful response containing the count of job executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_execution_count:
+                    type: integer
+                required:
+                  - job_execution_count
+        "400":
+          description:
+            Bad Request, possibly due to invalid date format or missing required
+            parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found, if no job executions exist for the given date range.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_job_executions_average_duration_grouped_by_date:
+    get:
+      summary: Get Job Executions Average Duration Grouped by Date
+      description:
+        This API endpoint retrieves the average duration of job executions,
+        grouped by date. It provides insights into job performance over time, allowing
+        users to analyze trends in execution times for jobs processed by the system.
+      operationId: get_query_get_job_executions_average_duration_grouped_by_date
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description:
+            The start date for the job execution duration analysis, formatted
+            as YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: true
+          description:
+            The end date for the job execution duration analysis, formatted
+            as YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description:
+            Successful response containing the average duration of job executions
+            grouped by date.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execution_date:
+                    type: string
+                    format: date
+                  average_duration:
+                    type: integer
+                    format: time
+                required:
+                  - execution_date
+                  - average_duration
+        "400":
+          description: Bad request. The request parameters are invalid or missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: No data found for the provided date range.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_job_executions_count_grouped_by_date:
+    get:
+      summary: Get Job Executions Count Grouped by Date
+      description:
+        This API retrieves the count of job executions grouped by date. It
+        provides an overview of how many job executions occurred on each date over a
+        specified period. This service is useful for analyzing job execution trends
+        and monitoring.
+      operationId: get_query_get_job_executions_count_grouped_by_date
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description: The start date for the report, formatted as YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: true
+          description: The end date for the report, formatted as YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: job_type
+          in: query
+          required: false
+          description: Filter results by job type.
+          schema:
+            type: string
+      responses:
+        "200":
+          description:
+            Successful response with the count of job executions grouped
+            by date.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  execution_count:
+                    type: integer
+                required:
+                  - date
+                  - execution_count
+        "400":
+          description:
+            Bad request, possibly due to invalid date formats or missing
+            required parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found, the data for the specified dates does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_all_instrument_unit_application_names:
+    get:
+      summary: Retrieve all instrument unit application names
+      description:
+        This API retrieves a list of all instrument unit application names
+        from the database. It is a read-only operation that does not require any input
+        parameters from the client. The data returned includes the names associated
+        with instrument units designed for various applications. This call is protected
+        by authentication.
+      operationId: get_query_get_all_instrument_unit_application_names
+      parameters: []
+      responses:
+        "200":
+          description: A list of instrument unit application names retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                required:
+                  - name
+        "400":
+          description: Bad Request - The request was invalid or cannot be served.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - The requested resource could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_all_instrument_unit_system_names:
+    get:
+      summary: Retrieve all instrument unit system names
+      description:
+        This endpoint retrieves a list of all available instrument unit system
+        names from the database. It ensures that only users with the appropriate authentication
+        can access this information. Since the source code for this specific service
+        call is not provided, this API is assumed to utilize a built-in function or
+        a different schema to retrieve the necessary data.
+      operationId: get_query_get_all_instrument_unit_system_names
+      parameters: []
+      responses:
+        "200":
+          description: Successful response with a list of instrument unit system names.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unit_system_name:
+                    type: string
+                required:
+                  - unit_system_name
+        "404":
+          description: No instrument unit system names found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "400":
+          description: Bad request due to invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_jobs_success_rate:
+    get:
+      summary: Get Jobs Success Rate
+      description:
+        This API retrieves the success rate of jobs executed by the service.
+        It provides insights on the performance and efficiency of job processing by
+        calculating the ratio of successfully completed jobs to the total jobs executed.
+        This can be useful for monitoring, analytics, and planning purposes.
+      operationId: get_query_get_jobs_success_rate
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description: The start date for filtering jobs in YYYY-MM-DD format.
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: true
+          description: The end date for filtering jobs in YYYY-MM-DD format.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Successful response, returns the success rate of jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success_rate:
+                    type: integer
+                required:
+                  - success_rate
+        "400":
+          description: Bad request, invalid parameters supplied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No data found for the given date range.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_jobs_with_most_errors:
+    get:
+      summary: Retrieve Jobs with the Most Errors
+      description:
+        This API retrieves a list of jobs that have experienced the most
+        errors, helping users to identify potentially problematic areas within job processing.
+        It summarizes the error data associated with each job, allowing for better error
+        management and analysis. This functionality may be crucial for debugging and
+        operational insights.
+      operationId: get_query_get_jobs_with_most_errors
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          description:
+            The maximum number of jobs to retrieve. It determines how many
+            job records will be returned based on error count.
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description:
+            The offset for pagination. Used to skip a number of records before
+            starting to return results.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description:
+            A list of jobs with the most errors, along with details for each
+            job.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  error_count:
+                    type: integer
+                  job_name:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                required:
+                  - job_id
+                  - error_count
+                  - job_name
+                  - created_date
+        "400":
+          description:
+            Invalid request parameters. For instance, the limit might be
+            negative or malformed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No jobs found for the specified parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_least_executed_jobs:
+    get:
+      summary: Retrieve the least executed jobs
+      description:
+        The `get_least_executed_jobs` service call retrieves a list of jobs
+        that have been executed the least number of times. This can help in optimizing
+        job processing by identifying jobs that may need attention or adjustment.
+      operationId: get_query_get_least_executed_jobs
+      parameters: []
+      responses:
+        "200":
+          description: Successful response with a list of least executed jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  job_name:
+                    type: string
+                  execution_count:
+                    type: integer
+                  last_executed:
+                    type: string
+                    format: date-time
+                required:
+                  - job_id
+                  - job_name
+                  - execution_count
+                  - last_executed
+        "400":
+          description: Bad Request - Invalid parameters were provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - The requested resource could not be found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_most_executed_jobs:
+    get:
+      summary: Get Most Executed Jobs
+      description:
+        This API retrieves a list of the most executed jobs from the service
+        call log. It provides insights into job execution frequency and helps identify
+        commonly used jobs in the system. Authentication is required to access this
+        resource, and the user must be onboarded.
+      operationId: get_query_get_most_executed_jobs
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          description: The maximum number of jobs to retrieve
+          schema:
+            type: integer
+        - name: time_frame
+          in: query
+          required: false
+          description:
+            The time frame for which to retrieve the executed jobs (e.g., today,
+            last_week, last_month)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A successful response containing the most executed jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  job_name:
+                    type: string
+                  execution_count:
+                    type: integer
+                  last_executed:
+                    type: string
+                    format: date-time
+                required:
+                  - job_id
+                  - job_name
+                  - execution_count
+                  - last_executed
+        "400":
+          description: Bad request, invalid parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: integer
+                  error_message:
+                    type: string
+                required:
+                  - error_code
+                  - error_message
+        "404":
+          description: Not found, no jobs found for the given criteria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_slowest_jobs_by_average_duration:
+    get:
+      summary: Get Slowest Jobs by Average Duration
+      description:
+        This service call retrieves a list of jobs that have the slowest
+        average durations based on previously logged service call data. It is useful
+        to analyze and optimize the performance of jobs in the system.
+      operationId: get_query_get_slowest_jobs_by_average_duration
+      parameters:
+        - name: duration_threshold
+          in: query
+          required: true
+          description:
+            The minimum average duration to filter jobs. Only jobs with an
+            average duration greater than this value will be returned.
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          description:
+            The maximum number of results to return. Defaults to 100 if not
+            specified.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful response with the list of jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  job_name:
+                    type: string
+                  average_duration:
+                    type: integer
+                  execution_count:
+                    type: integer
+                required:
+                  - job_id
+                  - job_name
+                  - average_duration
+                  - execution_count
+        "400":
+          description: Invalid parameters provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No jobs found matching the criteria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_fastest_jobs_by_average_duration:
+    get:
+      summary: Retrieve the fastest jobs based on average duration
+      description:
+        This API call retrieves a list of jobs sorted by their average duration,
+        allowing users to easily identify the fastest-performing jobs in the system.
+        This data can help optimize processes and understand job efficiency. The service
+        call is protected by authentication and requires onboarding to use the interface.
+      operationId: get_query_get_fastest_jobs_by_average_duration
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          description: The maximum number of jobs to return.
+          schema:
+            type: integer
+        - name: include_details
+          in: query
+          required: false
+          description:
+            A flag indicating whether to include detailed job information in
+            the response.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Successful retrieval of jobs sorted by average duration.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  average_duration:
+                    type: integer
+                  job_name:
+                    type: string
+                required:
+                  - job_id
+                  - average_duration
+                  - job_name
+        "400":
+          description: Bad Request. The request was invalid or cannot be served.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  error_message:
+                    type: string
+                required:
+                  - error_code
+                  - error_message
+        "404":
+          description: Not Found. The requested endpoint does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_slowest_jobs:
+    get:
+      summary: Retrieve Slowest Jobs
+      description:
+        This API call retrieves a list of the slowest jobs that have been
+        recorded in the service call log. It is particularly useful for identifying
+        performance bottlenecks in job execution. The results can aid in monitoring
+        and improving the efficiency of job processing within the system.
+      operationId: get_query_get_slowest_jobs
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          description: The maximum number of slow jobs to return.
+          schema:
+            type: integer
+        - name: threshold
+          in: query
+          required: false
+          description:
+            The time threshold (in seconds) for considering a job as slow.
+            Only jobs exceeding this duration will be included in the results.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A successful response containing a list of the slowest jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  execution_time:
+                    type: integer
+                  created_date:
+                    type: string
+                    format: date-time
+                required:
+                  - job_id
+                  - execution_time
+                  - created_date
+        "400":
+          description: Bad Request - The request parameters are invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - No slow jobs meet the provided criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_fastest_jobs:
+    get:
+      summary: Retrieve the fastest jobs.
+      description:
+        This API endpoint retrieves a list of the fastest jobs based on defined
+        criteria in the service call logic. It may involve complex calculations or retrievals
+        from one or more underlying data sources that have not been disclosed. The results
+        will be provided in a structured format, including attributes such as job id,
+        job name, and execution time.
+      operationId: get_query_get_fastest_jobs
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of fastest jobs to return.
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description:
+            The number of jobs to skip before starting to collect the result
+            set.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successfully retrieved the fastest jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  job_name:
+                    type: string
+                  execution_time:
+                    type: integer
+                  created_date:
+                    type: string
+                    format: date-time
+                required:
+                  - job_id
+                  - job_name
+                  - execution_time
+        "400":
+          description: Bad request. The parameters provided are not valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not found. No jobs available matching the criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_instrument_executions_by_parent_id:
+    get:
+      summary: Retrieve Instrument Executions by Parent ID
+      description:
+        This endpoint retrieves the instrument executions associated with
+        a specific parent ID. The functionality is designed for querying specific executions
+        based on their parent record, providing detailed information necessary for tracking
+        and auditing. The data is logged for monitoring and operational purposes, with
+        the API requiring authentication for access to ensure security of the information.
+      operationId: get_query_get_instrument_executions_by_parent_id
+      parameters:
+        - name: parent_id
+          in: query
+          required: true
+          description:
+            The unique identifier of the parent record for which the instrument
+            executions are to be retrieved.
+          schema:
+            type: string
+            format: uuid
+        - name: include_archived
+          in: query
+          required: false
+          description:
+            Indicates whether to include archived executions in the results.
+            Default is false.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description:
+            A list of instrument executions associated with the specified
+            parent ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execution_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                  execution_time:
+                    type: string
+                    format: date-time
+                  result:
+                    type: object
+                required:
+                  - execution_id
+                  - status
+                  - execution_time
+        "400":
+          description: Invalid request parameters or missing required parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error_code
+                  - message
+        "404":
+          description: No instrument executions found for the specified parent ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error_code
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_instrument_executions:
+    get:
+      summary: Retrieve instrument executions
+      description:
+        This API retrieves the executions of financial instruments. It provides
+        detailed information such as timestamps, execution IDs, and execution parameters.
+        The service is authenticated and is part of an onboarding process. Please ensure
+        you have valid credentials to access this resource.
+      operationId: get_query_get_instrument_executions
+      parameters:
+        - name: instrument_id
+          in: query
+          required: true
+          description:
+            The unique identifier for the instrument whose execution history
+            you want to retrieve.
+          schema:
+            type: string
+            format: uuid
+        - name: start_date
+          in: query
+          required: false
+          description:
+            The start date for fetching the execution records. Format should
+            be YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: false
+          description:
+            The end date for fetching the execution records. The default value
+            is the current date. Format should be YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Successful retrieval of instrument executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execution_id:
+                    type: string
+                    format: uuid
+                  instrument_id:
+                    type: string
+                    format: uuid
+                  timestamp:
+                    type: string
+                    format: date-time
+                  params:
+                    type: object
+                required:
+                  - execution_id
+                  - instrument_id
+                  - timestamp
+                  - params
+        "400":
+          description: Invalid request due to bad parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  error_message:
+                    type: string
+                required:
+                  - error_code
+                  - error_message
+        "404":
+          description: No execution records found for the given parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  error_message:
+                    type: string
+                required:
+                  - error_code
+                  - error_message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_instrument_unit_executions:
+    get:
+      summary: Get Instrument Unit Executions
+      description:
+        This service call retrieves the executions of instrument unit transactions.
+        It provides insights into the performance and operational data of unit executions
+        in the system. The data returned includes details about each execution, such
+        as timestamps, parameters used, and other relevant metrics.
+      operationId: get_query_get_instrument_unit_executions
+      parameters:
+        - name: event_id
+          in: query
+          required: true
+          description: The unique identifier for the event to retrieve executions for.
+          schema:
+            type: string
+            format: uuid
+        - name: unit_id
+          in: query
+          required: true
+          description: The unique identifier for the unit whose executions are being queried.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Successful retrieval of unit executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execution_id:
+                    type: string
+                    format: uuid
+                  created_date:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                  params:
+                    type: object
+                  error:
+                    type: string
+                required:
+                  - execution_id
+                  - created_date
+        "400":
+          description: Bad request, invalid parameters passed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No executions found for the given parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_jobs:
+    get:
+      summary: Retrieve job listings
+      description:
+        This service call retrieves a list of jobs available in the database.
+        It allows users to view job vacancies and obtain details related to each job.
+        The response includes job titles, descriptions, availability status, and other
+        relevant information pertaining to the jobs listed.
+      operationId: get_query_get_jobs
+      parameters:
+        - name: location
+          in: query
+          required: true
+          description:
+            The geographical location to filter jobs by. Accepts city name
+            or postal code.
+          schema:
+            type: string
+        - name: job_type
+          in: query
+          required: false
+          description: The type of job to filter by (e.g., full-time, part-time, contract).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of job listings to return. Default is 10.
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description:
+            The number of job listings to skip before starting to collect the
+            result set. Default is 0.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of job objects matching the query parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  location:
+                    type: string
+                  job_type:
+                    type: string
+                  status:
+                    type: string
+                required:
+                  - id
+                  - title
+                  - description
+                  - location
+                  - job_type
+                  - status
+        "400":
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No jobs found matching the provided criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_tasks:
+    get:
+      summary: Retrieve a list of tasks
+      description:
+        The `get_tasks` service call fetches a list of tasks from the database.
+        It allows authorized users to retrieve task data based on predefined conditions.
+        This service may return a structured list of tasks, including their details
+        and statuses.
+      operationId: get_query_get_tasks
+      parameters:
+        - name: status
+          in: query
+          required: true
+          description:
+            Filter tasks by their status. Possible values include 'completed',
+            'pending', 'in-progress'.
+          schema:
+            type: string
+        - name: due_date
+          in: query
+          required: false
+          description: Filter tasks that are due by the specified date in YYYY-MM-DD format.
+          schema:
+            type: string
+            format: date
+        - name: user_id
+          in: query
+          required: false
+          description:
+            Filter tasks assigned to a specific user. Must provide the user
+            ID.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of tasks was successfully retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  status:
+                    type: string
+                  due_date:
+                    type: string
+                    format: date
+                  assigned_to:
+                    type: integer
+                required:
+                  - id
+                  - title
+                  - status
+        "400":
+          description: Bad request, possible invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: No tasks found matching the criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_groups:
+    get:
+      summary: Retrieve Groups
+      description:
+        This API endpoint retrieves all available groups from the system.
+        It requires authentication and is primarily used to fetch organizational group
+        information for users or applications. Being an authenticated call, it ensures
+        that only authorized entities can access the group data.
+      operationId: get_query_get_groups
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: The page number for pagination of results.
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of groups to return per request (pagination).
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful retrieval of groups.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  description:
+                    type: string
+                required:
+                  - id
+                  - name
+        "400":
+          description: Bad Request. The request was invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: No groups found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_task_by_name:
+    get:
+      summary: Retrieve a task by its name
+      description:
+        This API call retrieves details of a task identified by its name
+        from the database. It is used to get task metadata which can be used by applications
+        for processing or displaying information about the task identified.
+      operationId: get_query_get_task_by_name
+      parameters:
+        - name: task_name
+          in: query
+          required: true
+          description: The name of the task to retrieve details for.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response with task details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task_id:
+                    type: integer
+                  task_name:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_updated_date:
+                    type: string
+                    format: date-time
+                required:
+                  - task_id
+                  - task_name
+                  - created_date
+                  - last_updated_date
+        "400":
+          description: Bad Request - Invalid parameter value.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found - Task not found with the given name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_job_by_name:
+    get:
+      summary: Retrieve Job by Name
+      description:
+        This endpoint fetches the details of a job based on the specified
+        job name. It is used to get information related to a particular job in the system.
+        The request must include the name of the job whose details are required.
+      operationId: get_query_get_job_by_name
+      parameters:
+        - name: job_name
+          in: query
+          required: true
+          description: The name of the job to retrieve.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful retrieval of job details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  job_name:
+                    type: string
+                  description:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_updated_date:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - job_name
+                  - created_date
+                  - last_updated_date
+        "400":
+          description: Bad Request - Invalid parameters were provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found - No job found with the given name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_group_by_name:
+    get:
+      summary: Retrieve Group by Name
+      description:
+        This API retrieves information about a specific group based on its
+        name. The user is required to provide the name of the group they wish to retrieve.
+        The service is protected by authentication and requires onboarding.
+      operationId: get_query_get_group_by_name
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: The name of the group to retrieve.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful retrieval of the group details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  group_name:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_updated_date:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - group_name
+                  - created_date
+        "400":
+          description: Bad request. The provided group name is invalid or missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Group not found. No group matches the provided name.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_task:
+    get:
+      summary: Retrieve a task by ID
+      description:
+        This service call retrieves a specific task based on the provided
+        task ID. It allows users to access task details and statuses, facilitated through
+        query parameters. The task ID must be specified, and authentication is required
+        to access this endpoint. The system logs each access for auditing and debugging
+        purposes.
+      operationId: get_query_get_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description: The unique identifier of the task to retrieve.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Successful retrieval of the task
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  status:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - title
+        "400":
+          description: Bad request - Invalid task ID provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_job:
+    get:
+      summary: Retrieve Job Information
+      description:
+        The `get_job` service call retrieves information about a specific
+        job based on the provided parameters. This endpoint requires authentication
+        and is intended for use within secure applications. The API is designed to return
+        relevant job details if the job exists; otherwise, appropriate error messages
+        are returned.
+      operationId: get_query_get_job
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          description: The unique identifier of the job to be retrieved.
+          schema:
+            type: integer
+        - name: include_details
+          in: query
+          required: false
+          description:
+            A flag indicating whether to include detailed information about
+            the job. Defaults to false.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Successful response with job details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  status:
+                    type: string
+                required:
+                  - id
+                  - title
+                  - status
+        "400":
+          description: Bad Request - Invalid input parameter
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found - No job found with the provided ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_group:
+    get:
+      summary: Retrieve group details
+      description:
+        The `get_group` service call retrieves detailed information about
+        a specified group from the database. This service is particularly useful for
+        applications that require group-related information for user management or permission
+        generation.
+      operationId: get_query_get_group
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: The unique identifier of the group to retrieve.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful retrieval of group details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_updated_date:
+                    type: string
+                    format: date-time
+                  is_auth_protected:
+                    type: boolean
+                  onboarding_required:
+                    type: boolean
+                required:
+                  - id
+                  - name
+        "400":
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Group not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/add_statistics_to_task:
+    get:
+      summary: Add Statistics to Task
+      description:
+        This API allows you to add statistics to an existing task in the
+        system. It updates the task with the provided statistics data, enabling tracking
+        and reporting on task performance. This endpoint requires user authentication
+        and is intended for use once the user has successfully logged into the system.
+      operationId: get_query_add_statistics_to_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description:
+            The unique identifier of the task to which statistics are being
+            added.
+          schema:
+            type: integer
+        - name: statistics
+          in: query
+          required: true
+          description:
+            A JSON object containing the statistics data to be added to the
+            task. Should include metrics such as completion percentage, time spent, etc.
+          schema:
+            type: object
+      responses:
+        "200":
+          description: Successful addition of statistics to the task.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  task_id:
+                    type: integer
+                  statistics_added:
+                    type: object
+                required:
+                  - message
+                  - task_id
+        "400":
+          description: Bad Request. The provided parameters are invalid or missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found. The specified task ID does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/add_statistics_to_job:
+    get:
+      summary: Add statistics to a job
+      description:
+        This endpoint allows the client to add statistical data to a specific
+        job identified by parameters. It requires parameters detailing the job and statistics.
+        This service call is part of a job processing system that logs activity and
+        keeps track of performance metrics. The API is secured and requires authentication.
+      operationId: get_query_add_statistics_to_job
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          description: Unique identifier of the job to which statistics are being added.
+          schema:
+            type: integer
+        - name: statistics
+          in: query
+          required: true
+          description: JSON object containing statistics data to be added to the job.
+          schema:
+            type: object
+      responses:
+        "200":
+          description: Successfully added statistics to the job.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                  - success
+                  - message
+        "400":
+          description: Bad request. The input provided was invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Job not found. The job specified by job_id does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/add_messages_to_task:
+    get:
+      summary: Add Messages to Task
+      description:
+        This API allows a user to add messages to a specific task. It logs
+        the operation in the service call log and returns the result of the operation.
+        This API is intended for use in scenarios where messages need to be managed
+        for specific tasks within the application.
+      operationId: get_query_add_messages_to_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description: The unique identifier of the task to which messages will be added.
+          schema:
+            type: integer
+        - name: message_content
+          in: query
+          required: true
+          description: The content of the message that needs to be added to the task.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Message added successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  task_id:
+                    type: integer
+                  message_id:
+                    type: integer
+                required:
+                  - status
+                  - task_id
+                  - message_id
+        "400":
+          description: Invalid input parameters, check the task_id and message_content.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  status:
+                    type: string
+                required:
+                  - error
+                  - status
+        "404":
+          description: Task not found with the specified task_id.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  status:
+                    type: string
+                required:
+                  - error
+                  - status
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/add_messages_to_job:
+    get:
+      summary: Add Messages to Job
+      description:
+        This API service call is designed to add messages to a job within
+        the specified application context. It handles the insertion of messages into
+        a job workflow, ensuring that the messages are logged and associated correctly
+        with the specified job. The API requires user authentication and onboarding
+        to ensure that only authorized users can modify job messages.
+      operationId: get_query_add_messages_to_job
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          description: The unique identifier of the job to which messages are being added.
+          schema:
+            type: integer
+        - name: messages
+          in: query
+          required: true
+          description:
+            A JSON array of messages to be added to the job. Each message should
+            adhere to the specified schema for message formatting.
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        "200":
+          description:
+            Successful response indicating that messages have been added
+            to the job.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  job_id:
+                    type: integer
+                  messages_added:
+                    type: integer
+                required:
+                  - status
+                  - job_id
+                  - messages_added
+        "400":
+          description:
+            Bad Request - The request parameters are invalid or missing required
+            fields.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found - The specified job_id does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/update_task:
+    get:
+      summary: Update Task Service Call
+      description:
+        This service call is used to update a specific task in the system.
+        It requires specific parameters to identify the task and the new values that
+        need to be updated. Authentication is required to access this service as it
+        modifies task details, ensuring that only authorized users can perform updates.
+      operationId: event_update_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description: The unique identifier of the task to be updated.
+          schema:
+            type: integer
+        - name: new_value
+          in: query
+          required: true
+          description: The new value to update the task with.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful update of the task.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                  updated_task_id:
+                    type: integer
+                required:
+                  - status
+                  - message
+                  - updated_task_id
+        "400":
+          description: Bad Request - Invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - Task with the specified ID does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/update_job:
+    get:
+      summary: Update Job Details
+      description:
+        The `update_job` service call is responsible for updating job details
+        in the system. Although the internal mechanics aren't provided, it likely enables
+        modifications or updates to job entries based on certain parameters.
+      operationId: event_update_job
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: The unique identifier of the job to be updated.
+          schema:
+            type: integer
+        - name: params
+          in: query
+          required: true
+          description:
+            A JSON object containing the parameters that need to be updated
+            for the specified job.
+          schema:
+            type: object
+      responses:
+        "200":
+          description: Successful job update response.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                  - success
+        "400":
+          description: Bad Request - Invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Job not found - The job ID supplied does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/update_group:
+    get:
+      summary: Update Group
+      description:
+        This service call is responsible for updating group information in
+        the database. It handles the modification of group attributes based on the provided
+        parameters and logs the changes made for audit purposes. The service ensures
+        that only authorized users can perform this operation and that onboarding requirements
+        are met before proceeding with the update.
+      operationId: event_update_group
+      parameters:
+        - name: group_id
+          in: query
+          required: true
+          description: The ID of the group that needs to be updated.
+          schema:
+            type: integer
+        - name: group_name
+          in: query
+          required: false
+          description:
+            The new name for the group. If provided, it will update the existing
+            name.
+          schema:
+            type: string
+        - name: description
+          in: query
+          required: false
+          description:
+            A description of the group, providing additional details about
+            its purpose.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successfully updated the group.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  updated_group_id:
+                    type: integer
+                required:
+                  - success
+                  - message
+                  - updated_group_id
+        "400":
+          description: Bad Request. The update parameters provided are invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error:
+                    type: string
+                required:
+                  - success
+                  - error
+        "404":
+          description: Group not found. The specified group ID does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error:
+                    type: string
+                required:
+                  - success
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/delete_task:
+    get:
+      summary: Delete a specific task by ID
+      description:
+        The `delete_task` service call allows you to delete a specified task
+        from the system. This action requires proper authentication and is used to remove
+        tasks that are no longer needed in the system. The task to be deleted is identified
+        by its unique task ID. After a successful deletion, the task will not be retrievable
+        unless re-created.
+      operationId: event_delete_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description: The unique identifier of the task to be deleted.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task deleted successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                  - success
+                  - message
+        "404":
+          description: Task not found. The specified task ID does not exist in the system.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "400":
+          description: Bad request. The request was invalid or incorrect.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/delete_job:
+    get:
+      summary: Delete Job
+      description:
+        This API endpoint allows clients to delete a job identified by the
+        job ID. This operation is typically used to remove jobs that are no longer needed
+        from the system. The delete operation is permanent and cannot be undone. Usage
+        of this API requires appropriate authentication and is subject to onboarding
+        requirements.
+      operationId: event_delete_job
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          description: The unique identifier of the job that needs to be deleted.
+          schema:
+            type: integer
+        - name: force
+          in: query
+          required: false
+          description:
+            Indicates whether to force the deletion without confirmation. Set
+            to true to bypass any safety checks.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Successfully deleted the job.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                  - success
+        "400":
+          description: Bad request. The job ID is invalid or missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not found. No job exists with the given ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/delete_group:
+    get:
+      summary: Delete a Group
+      description:
+        The `delete_group` service call allows users to delete an existing
+        group from the system. This operation is protected by authentication and requires
+        the appropriate permissions to execute. The group to be deleted is specified
+        by providing its unique identifier. This service ensures that the group is removed
+        from all associated entities in the database, maintaining data integrity and
+        security.
+      operationId: event_delete_group
+      parameters:
+        - name: group_id
+          in: query
+          required: true
+          description: The unique identifier of the group to be deleted.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful deletion of the group.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  deleted_group_id:
+                    type: integer
+                required:
+                  - message
+                  - deleted_group_id
+        "404":
+          description: Group not found, no group exists with the provided identifier.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "400":
+          description:
+            Global error handling message if there's an issue with the request
+            or server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/create_task:
+    get:
+      summary: Create a new task
+      description:
+        This service call allows the user to create a new task in the system.
+        The task details must be provided in the request parameters.
+      operationId: event_create_task
+      parameters:
+        - name: task_name
+          in: query
+          required: true
+          description: The name of the task to be created
+          schema:
+            type: string
+        - name: due_date
+          in: query
+          required: false
+          description: The due date for the task, formatted as YYYY-MM-DD
+          schema:
+            type: string
+            format: date
+        - name: description
+          in: query
+          required: false
+          description: A detailed description of the task
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task_id:
+                    type: integer
+                  task_name:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                required:
+                  - task_id
+                  - task_name
+                  - created_at
+        "400":
+          description: Bad request, invalid parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not found, the specified resource could not be found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/create_job:
+    get:
+      summary: Create Job
+      description:
+        This endpoint allows a user to create a job in the system. The job
+        creation process involves submitting necessary parameters that define the job's
+        details. Upon successful creation, the job will be logged in the system for
+        further processing and tracking.
+      operationId: event_create_job
+      parameters:
+        - name: service_call_type_id
+          in: query
+          required: true
+          description:
+            The ID of the service call type that defines the nature of the
+            job being created.
+          schema:
+            type: integer
+        - name: params
+          in: query
+          required: true
+          description:
+            A JSON object containing additional parameters for the job creation,
+            such as configurations and settings relevant to the job.
+          schema:
+            type: object
+        - name: aws_event_id
+          in: query
+          required: true
+          description:
+            A universally unique identifier (UUID) for the AWS event associated
+            with the job.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The job was successfully created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: integer
+                  status:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                required:
+                  - job_id
+                  - status
+        "400":
+          description:
+            Bad Request. The request parameters were not valid or missing.
+            Check the documentation for required fields.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found. Specified resource or service type could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/create_group:
+    get:
+      summary: Create a new group
+      description:
+        This API endpoint allows the user to create a new group in the system.
+        The group will be added under the current user's associated details in the system
+        logs. Authentication is required to access this endpoint, and onboarding must
+        be completed prior to creating a group.
+      operationId: event_create_group
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: The name of the group being created.
+          schema:
+            type: string
+        - name: description
+          in: query
+          required: false
+          description: A brief description of the group.
+          schema:
+            type: string
+        - name: created_by_id
+          in: query
+          required: true
+          description: The ID of the user creating the group.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Group created successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - name
+                  - created_date
+        "400":
+          description: Invalid input parameters, please check the data provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Group creation failed, group cannot be found or is invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/end_job:
+    get:
+      summary: End Job
+      description:
+        The `end_job` service call is used to mark a job as completed in
+        the system. It logs the termination of the job in the `service_call_log` table
+        and can be part of various workflows within the application. This service call
+        requires authentication and is part of a broader job management framework that
+        may involve various service calls for job initiation, monitoring, and termination.
+      operationId: event_end_job
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          description: The unique identifier of the job that needs to be ended.
+          schema:
+            type: integer
+        - name: reason
+          in: query
+          required: false
+          description: An optional reason for ending the job.
+          schema:
+            type: string
+        - name: force
+          in: query
+          required: false
+          description:
+            Indicates whether to forcefully end the job (true or false). Default
+            is false.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Successfully ended the job.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - status
+                  - message
+        "400":
+          description: Bad Request. The request parameters are invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                  - error
+        "404":
+          description:
+            Job not found. The specified job ID does not correspond to any
+            existing job.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/end_task:
+    get:
+      summary: End a Task
+      description:
+        This API call is used to mark a specific task as completed in the
+        system. It updates the status of the task in the database and logs the action
+        for auditing purposes.
+      operationId: event_end_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description: The unique identifier of the task that should be ended.
+          schema:
+            type: integer
+        - name: user_id
+          in: query
+          required: true
+          description:
+            The unique identifier of the user who is requesting to end the
+            task.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task successfully ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - status
+                  - message
+        "400":
+          description: Bad request; invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Task not found; the specified task_id does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/start_task:
+    get:
+      summary: Start Task Service Call
+      description:
+        This API initiates a task in the system. It is designed to trigger
+        specific backend processes that may utilize various parameters for task initiation.
+        Given that it is defined as a service call within the system, it requires authorization
+        and may depend on previous onboarding steps to ensure that the user has the
+        appropriate permissions.
+      operationId: event_start_task
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          description: The unique identifier of the task to be started.
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: query
+          required: true
+          description: The unique identifier of the user initiating the task.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Task started successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - status
+                  - message
+        "400":
+          description: Bad request (e.g., invalid task_id)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  error_message:
+                    type: string
+                required:
+                  - error_code
+                  - error_message
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_code:
+                    type: string
+                  error_message:
+                    type: string
+                required:
+                  - error_code
+                  - error_message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/end_group:
+    get:
+      summary: End Group Service Call
+      description:
+        The `end_group` service call is used to finalize or terminate a group
+        operation within the application. This service might handle cleanup activities,
+        logging the end of the group process, and returning the results of the operation.
+        This API is restricted and requires authentication and onboarding to access.
+      operationId: event_end_group
+      parameters:
+        - name: service_call_type_id
+          in: query
+          required: true
+          description: The ID of the service call type being used.
+          schema:
+            type: integer
+        - name: params
+          in: query
+          required: false
+          description: Additional parameters required for the service call in JSON format.
+          schema:
+            type: object
+        - name: aws_event_id
+          in: query
+          required: true
+          description:
+            The AWS Event ID associated with this service call. This ensures
+            proper tracking of the event lifecycle.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Successful termination of the group operation.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                  - success
+                  - message
+        "400":
+          description:
+            Bad Request - Invalid parameters provided. Please check the details
+            and try again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: array
+                    items:
+                      type: object
+                required:
+                  - error
+        "404":
+          description:
+            Not Found - The requested service call does not exist or could
+            not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/start_job:
+    get:
+      summary: Start a job within the application
+      description:
+        This service call initiates a job process in the application. It
+        requires appropriate permissions and certain parameters to be fulfilled. On
+        successful initiation, it will log the job start details in the system. The
+        service is authenticated which means users must be authorized to execute this
+        call.
+      operationId: event_start_job
+      parameters:
+        - name: params
+          in: query
+          required: true
+          description:
+            A JSON object containing configuration settings needed to start
+            the job.
+          schema:
+            type: object
+        - name: aws_event_id
+          in: query
+          required: true
+          description: A unique identifier for the AWS event associated with this job.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Job started successfully and logged in the service call log.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                required:
+                  - job_id
+                  - status
+        "400":
+          description: Bad request due to missing or incorrect parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description:
+            Not Found - job type does not exist or unrecognized parameters
+            were provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/start_group:
+    get:
+      summary: Start Group Service
+      description:
+        This service call initiates a group process within the application.
+        It is designed to log the start of a group activity and require authentication.
+        The details of the group to be started are passed as query parameters. It
+        is important that the user is authenticated and has the necessary permissions
+        to perform this action.
+      operationId: event_start_group
+      parameters:
+        - name: group_id
+          in: query
+          required: true
+          description: The unique identifier of the group to start
+          schema:
+            type: string
+        - name: user_id
+          in: query
+          required: true
+          description: The unique identifier of the user who is starting the group
+          schema:
+            type: string
+      responses:
+        "200":
+          description:
+            Success response indicating that the group has been started
+            successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - status
+                  - message
+        "400":
+          description:
+            Bad Request response indicating that the request parameters
+            are invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description:
+            Not Found response indicating that the group ID provided does
+            not correspond to any existing group.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []

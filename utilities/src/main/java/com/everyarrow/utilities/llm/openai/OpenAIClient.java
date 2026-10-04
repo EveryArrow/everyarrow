@@ -9,171 +9,206 @@ package com.everyarrow.utilities.llm.openai;
 import com.everyarrow.utilities.llm.AIClient;
 import com.everyarrow.utilities.llm.AIClientException;
 import com.everyarrow.utilities.llm.AIRequest;
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.openai.core.JsonValue;
-import com.openai.client.okhttp.OpenAIOkHttpClient;
-import com.openai.models.ResponseFormatJsonSchema;
-import com.openai.models.chat.completions.ChatCompletion;
-import com.openai.models.chat.completions.ChatCompletionCreateParams;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Implementation of AIClient for OpenAI API using the official OpenAI Java SDK.
+ * OpenAI chat-completions client implemented with the Java 21 HTTP client.
+ *
+ * <p>The public EveryArrow AI contract intentionally does not expose provider
+ * SDK types. Keeping the transport Java-only also prevents a provider SDK's
+ * runtime dependencies from leaking across Event Manager plugin classloaders.</p>
  */
 public class OpenAIClient extends AIClient {
+    private static final URI CHAT_COMPLETIONS_URI =
+            URI.create("https://api.openai.com/v1/chat/completions");
     private static final String DEFAULT_RESPONSE_SCHEMA_NAME = "structured_response";
+    public static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(2);
 
-    private final com.openai.client.OpenAIClient openAIClient;
-    private final Gson gson;
+    private final HttpClient httpClient;
+    private final Duration timeout;
 
     /**
-     * Constructs an OpenAIClient with the specified API key.
+     * Constructs an OpenAI client with the default two-minute timeout.
      *
-     * @param apiKey The OpenAI API key.
+     * @param apiKey OpenAI API key
      */
     public OpenAIClient(String apiKey) {
-        super(apiKey);
-        this.openAIClient = OpenAIOkHttpClient.builder()
-                .apiKey(apiKey)
+        this(apiKey, DEFAULT_TIMEOUT);
+    }
+
+    public OpenAIClient(String apiKey, Duration timeout) {
+        super(requireApiKey(apiKey));
+        if (timeout == null || timeout.isZero() || timeout.isNegative()) {
+            throw new IllegalArgumentException("timeout must be positive");
+        }
+        this.timeout = timeout;
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(timeout)
                 .build();
-        this.gson = new Gson();
     }
 
     @Override
     public JsonObject callApi(AIRequest request) throws AIClientException {
+        JsonObject requestBody = buildRequestBody(request);
+        HttpRequest httpRequest = HttpRequest.newBuilder(CHAT_COMPLETIONS_URI)
+                .timeout(timeout)
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(requestBody.toString()))
+                .build();
+
         try {
-            ChatCompletionCreateParams params = buildChatCompletionCreateParams(request);
-
-            ChatCompletion chatCompletion = openAIClient.chat().completions().create(params);
-            chatCompletion.usage().ifPresent(usage -> System.out.println("Tokens used: " + usage.totalTokens()));
-
-            JsonObject responseJson = new JsonObject();
-            JsonArray choicesArray = new JsonArray();
-
-            for (ChatCompletion.Choice choice : chatCompletion.choices()) {
-                JsonObject choiceJson = new JsonObject();
-                JsonObject messageJson = new JsonObject();
-
-                choice.message().content().ifPresent(c -> messageJson.addProperty("content", c));
-                choiceJson.add("message", messageJson);
-                choiceJson.addProperty("index", choice.index());
-
-                choicesArray.add(choiceJson);
-            }
-
-            responseJson.add("choices", choicesArray);
-            return responseJson;
-        } catch (Exception e) {
-            throw new AIClientException("Error communicating with OpenAI API.", e);
+            HttpResponse<String> response = httpClient.send(
+                    httpRequest,
+                    HttpResponse.BodyHandlers.ofString());
+            return parseResponse(response.statusCode(), response.body());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AIClientException("OpenAI API request was interrupted.", ex);
+        } catch (IOException ex) {
+            throw new AIClientException("Error communicating with OpenAI API.", ex);
         }
     }
 
-    ChatCompletionCreateParams buildChatCompletionCreateParams(AIRequest request) throws AIClientException {
+    JsonObject buildRequestBody(AIRequest request) throws AIClientException {
         validateRequest(request);
 
-        ChatCompletionCreateParams.Builder builder = ChatCompletionCreateParams.builder()
-                .model(request.getModel());
+        JsonObject body = new JsonObject();
+        body.addProperty("model", request.getModel());
 
+        JsonArray messages = new JsonArray();
         if (request.hasSystemPrompt()) {
-            builder.addSystemMessage(request.getSystemPrompt());
+            messages.add(message("system", request.getSystemPrompt()));
         }
-
-        builder.addUserMessage(request.getUserPrompt());
+        messages.add(message("user", request.getUserPrompt()));
+        body.add("messages", messages);
 
         if (request.getTemperature() != null) {
-            builder.temperature(request.getTemperature());
+            body.addProperty("temperature", request.getTemperature());
         }
-
         if (request.hasStructuredResponseSchema()) {
-            builder.responseFormat(buildResponseFormatJsonSchema(request));
+            body.add("response_format", buildResponseFormat(request));
         }
+        return body;
+    }
 
-        return builder.build();
+    JsonObject parseResponse(int statusCode, String responseBody) throws AIClientException {
+        JsonObject response = parseJsonObject(responseBody, "OpenAI API response was not valid JSON.");
+        if (statusCode < 200 || statusCode >= 300) {
+            throw new AIClientException(buildProviderError(statusCode, response));
+        }
+        return response;
     }
 
     @Override
     public List<String> getContent(JsonObject response) throws AIClientException {
         List<String> contents = new ArrayList<>();
 
-        if (response.has("choices")) {
-            JsonArray choices = response.getAsJsonArray("choices");
-            for (JsonElement choiceElement : choices) {
-                JsonObject choice = choiceElement.getAsJsonObject();
-                if (choice.has("message")) {
-                    JsonObject message = choice.getAsJsonObject("message");
-                    if (message.has("content")) {
-                        contents.add(message.get("content").getAsString());
-                    } else {
-                        throw new AIClientException("Content not found in message.");
-                    }
-                } else {
-                    throw new AIClientException("Message not found in choice.");
-                }
-            }
-        } else {
+        if (response == null || !response.has("choices") || !response.get("choices").isJsonArray()) {
             throw new AIClientException("Choices not found in response.");
         }
 
+        JsonArray choices = response.getAsJsonArray("choices");
+        for (JsonElement choiceElement : choices) {
+            JsonObject choice = choiceElement.getAsJsonObject();
+            if (!choice.has("message") || !choice.get("message").isJsonObject()) {
+                throw new AIClientException("Message not found in choice.");
+            }
+            JsonObject message = choice.getAsJsonObject("message");
+            if (!message.has("content") || message.get("content").isJsonNull()) {
+                throw new AIClientException("Content not found in message.");
+            }
+            contents.add(message.get("content").getAsString());
+        }
         return contents;
+    }
+
+    private JsonObject buildResponseFormat(AIRequest request) throws AIClientException {
+        JsonObject schema = parseJsonObject(
+                request.getResponseJsonSchema(),
+                "Response JSON schema must be valid JSON.");
+
+        JsonObject jsonSchema = new JsonObject();
+        jsonSchema.addProperty("name", resolveResponseSchemaName(request));
+        jsonSchema.addProperty("strict", true);
+        jsonSchema.add("schema", schema);
+
+        JsonObject responseFormat = new JsonObject();
+        responseFormat.addProperty("type", "json_schema");
+        responseFormat.add("json_schema", jsonSchema);
+        return responseFormat;
+    }
+
+    private JsonObject parseJsonObject(String json, String failureMessage) throws AIClientException {
+        try {
+            JsonElement parsed = JsonParser.parseString(json == null ? "" : json);
+            if (!parsed.isJsonObject()) {
+                throw new AIClientException(failureMessage);
+            }
+            return parsed.getAsJsonObject();
+        } catch (AIClientException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new AIClientException(failureMessage, ex);
+        }
+    }
+
+    private String buildProviderError(int statusCode, JsonObject response) {
+        String providerMessage = null;
+        if (response.has("error") && response.get("error").isJsonObject()) {
+            JsonObject error = response.getAsJsonObject("error");
+            if (error.has("message") && !error.get("message").isJsonNull()) {
+                providerMessage = error.get("message").getAsString();
+            }
+        }
+        if (providerMessage == null || providerMessage.isBlank()) {
+            return "OpenAI API returned HTTP " + statusCode + ".";
+        }
+        return "OpenAI API returned HTTP " + statusCode + ": " + providerMessage;
+    }
+
+    private JsonObject message(String role, String content) {
+        JsonObject message = new JsonObject();
+        message.addProperty("role", role);
+        message.addProperty("content", content);
+        return message;
     }
 
     private void validateRequest(AIRequest request) throws AIClientException {
         if (request == null) {
             throw new AIClientException("AI request cannot be null.");
         }
-        if (request.getModel() == null || request.getModel().trim().isEmpty()) {
+        if (request.getModel() == null || request.getModel().isBlank()) {
             throw new AIClientException("Model cannot be null or empty.");
         }
-        if (request.getUserPrompt() == null || request.getUserPrompt().trim().isEmpty()) {
+        if (request.getUserPrompt() == null || request.getUserPrompt().isBlank()) {
             throw new AIClientException("User prompt cannot be null or empty.");
         }
     }
 
-    private ResponseFormatJsonSchema buildResponseFormatJsonSchema(AIRequest request) throws AIClientException {
-        JsonElement schemaElement;
-        try {
-            schemaElement = JsonParser.parseString(request.getResponseJsonSchema());
-        } catch (Exception ex) {
-            throw new AIClientException("Response JSON schema must be valid JSON.", ex);
-        }
-
-        if (!schemaElement.isJsonObject()) {
-            throw new AIClientException("Response JSON schema must be a JSON object.");
-        }
-
-        ResponseFormatJsonSchema.JsonSchema.Schema.Builder schemaBuilder =
-                ResponseFormatJsonSchema.JsonSchema.Schema.builder();
-
-        for (Map.Entry<String, JsonElement> entry : schemaElement.getAsJsonObject().entrySet()) {
-            schemaBuilder.putAdditionalProperty(entry.getKey(), toOpenAIJsonValue(entry.getValue()));
-        }
-
-        ResponseFormatJsonSchema.JsonSchema jsonSchema = ResponseFormatJsonSchema.JsonSchema.builder()
-                .name(resolveResponseSchemaName(request))
-                .schema(schemaBuilder.build())
-                .strict(true)
-                .build();
-
-        return ResponseFormatJsonSchema.builder()
-                .jsonSchema(jsonSchema)
-                .build();
-    }
-
     private String resolveResponseSchemaName(AIRequest request) {
-        if (request.getResponseSchemaName() == null || request.getResponseSchemaName().trim().isEmpty()) {
+        if (request.getResponseSchemaName() == null || request.getResponseSchemaName().isBlank()) {
             return DEFAULT_RESPONSE_SCHEMA_NAME;
         }
         return request.getResponseSchemaName();
     }
 
-    private JsonValue toOpenAIJsonValue(JsonElement element) {
-        return JsonValue.from(gson.fromJson(element, Object.class));
+    private static String requireApiKey(String apiKey) {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalArgumentException("apiKey must not be blank");
+        }
+        return apiKey.trim();
     }
 }

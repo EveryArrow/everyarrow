@@ -1,0 +1,715 @@
+{
+  "registry": {
+    "pluginId": "everyarrow-console",
+    "database": "EveryArrow",
+    "schema": "console",
+    "servicePrefix": "everyarrow.console",
+    "routeStyle": "kebab",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexedColumns": false
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "console"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_console_user_role",
+      "serviceType": "everyarrow.console.create_console_user_role",
+      "httpMethod": "POST",
+      "routePath": "/console-user-role",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_last_visited_url",
+      "serviceType": "everyarrow.console.get_last_visited_url",
+      "httpMethod": "GET",
+      "routePath": "/last-visited-url",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_last_visited_url",
+      "serviceType": "everyarrow.console.update_last_visited_url",
+      "httpMethod": "PATCH",
+      "routePath": "/last-visited-url",
+      "description": "Auto-discovered Postgres function",
+      "id": 79,
+      "requires_auth": true,
+      "last_scanned_at": "2025-11-20T16:36:16.003201-05:00",
+      "route_path_user": "PUT /everyarrow/last-visited-url",
+      "input_params_json": {
+        "console_id": {
+          "type": "number"
+        },
+        "auth_provider_id": {
+          "type": "number"
+        },
+        "last_visited_url": {
+          "type": "string"
+        }
+      },
+      "output_params_json": {},
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_console",
+      "serviceType": "everyarrow.console.get_console",
+      "httpMethod": "GET",
+      "routePath": "/console",
+      "description": "Check if requesting_slug is not null or empty",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_consoles",
+      "serviceType": "everyarrow.console.get_consoles",
+      "httpMethod": "GET",
+      "routePath": "/consoles",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_console",
+      "serviceType": "everyarrow.console.create_console",
+      "httpMethod": "POST",
+      "routePath": "/console",
+      "description": "Extract console data and insert into console table",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_console_zone_object",
+      "serviceType": "everyarrow.console.create_console_zone_object",
+      "httpMethod": "POST",
+      "routePath": "/console-zone-object",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_template",
+      "serviceType": "everyarrow.console.create_template",
+      "httpMethod": "POST",
+      "routePath": "/template",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_chat_log",
+      "serviceType": "everyarrow.console.create_chat_log",
+      "httpMethod": "POST",
+      "routePath": "/chat-log",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_console_zone_object_type",
+      "serviceType": "everyarrow.console.delete_console_zone_object_type",
+      "httpMethod": "DELETE",
+      "routePath": "/console-zone-object-type/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_application",
+      "serviceType": "everyarrow.console.create_application",
+      "httpMethod": "POST",
+      "routePath": "/application",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_console_zone_object_type",
+      "serviceType": "everyarrow.console.create_console_zone_object_type",
+      "httpMethod": "POST",
+      "routePath": "/console-zone-object-type",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_console_zone_object_role",
+      "serviceType": "everyarrow.console.delete_console_zone_object_role",
+      "httpMethod": "DELETE",
+      "routePath": "/console-zone-object-role/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "id": 9,
+      "requires_auth": true,
+      "last_scanned_at": "2025-11-20T16:36:16.003201-05:00",
+      "route_path_user": "DELETE /everyarrow/console/zone-object-roles",
+      "input_params_json": {
+        "id": {
+          "type": "number"
+        }
+      },
+      "output_params_json": {},
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_console_zone_object_roles",
+      "serviceType": "everyarrow.console.get_console_zone_object_roles",
+      "httpMethod": "GET",
+      "routePath": "/console-zone-object-roles",
+      "description": "getting the roles",
+      "id": 16,
+      "requires_auth": true,
+      "last_scanned_at": "2025-11-20T16:36:16.003201-05:00",
+      "route_path_user": "GET /everyarrow/console/zone-object-roles",
+      "input_params_json": {
+        "id": {
+          "type": "string"
+        },
+        "auth_provider_id": {
+          "type": "string"
+        }
+      },
+      "output_params_json": {},
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_console_zone_object_role",
+      "serviceType": "everyarrow.console.update_console_zone_object_role",
+      "httpMethod": "PATCH",
+      "routePath": "/console-zone-object-role",
+      "description": "Assuming 'id' is the identifier",
+      "id": 43,
+      "requires_auth": true,
+      "last_scanned_at": "2025-11-20T16:36:16.003201-05:00",
+      "route_path_user": "PUT /everyarrow/console/zone-object-roles",
+      "input_params_json": {
+        "id": {
+          "type": "number"
+        },
+        "role_id": {
+          "type": "number"
+        },
+        "created_by_id": {
+          "type": "number"
+        },
+        "last_updated_date": {
+          "type": "number"
+        },
+        "last_updated_by_id": {
+          "type": "number"
+        },
+        "console_zone_object_id": {
+          "type": "number"
+        }
+      },
+      "output_params_json": {},
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_console_user",
+      "serviceType": "everyarrow.console.delete_console_user",
+      "httpMethod": "DELETE",
+      "routePath": "/console-user/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_event_type",
+      "serviceType": "everyarrow.console.delete_event_type",
+      "httpMethod": "DELETE",
+      "routePath": "/event-type/{id}",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "batch_event",
+      "serviceType": "everyarrow.console.batch_event",
+      "httpMethod": "POST",
+      "routePath": "/batch-event",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_code_template",
+      "serviceType": "everyarrow.console.delete_code_template",
+      "httpMethod": "DELETE",
+      "routePath": "/code-template/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_console_user",
+      "serviceType": "everyarrow.console.create_console_user",
+      "httpMethod": "POST",
+      "routePath": "/console-user",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_console_zone_object",
+      "serviceType": "everyarrow.console.update_console_zone_object",
+      "httpMethod": "PATCH",
+      "routePath": "/console-zone-object",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_wizard",
+      "serviceType": "everyarrow.console.delete_wizard",
+      "httpMethod": "DELETE",
+      "routePath": "/wizard/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_code_template",
+      "serviceType": "everyarrow.console.update_code_template",
+      "httpMethod": "PATCH",
+      "routePath": "/code-template",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_flyway_schema_history",
+      "serviceType": "everyarrow.console.delete_flyway_schema_history",
+      "httpMethod": "DELETE",
+      "routePath": "/flyway-schema-history/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_wizard",
+      "serviceType": "everyarrow.console.update_wizard",
+      "httpMethod": "PATCH",
+      "routePath": "/wizard",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_console_zone_object",
+      "serviceType": "everyarrow.console.get_console_zone_object",
+      "httpMethod": "GET",
+      "routePath": "/console-zone-object",
+      "description": "inp_schema varchar;",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_console",
+      "serviceType": "everyarrow.console.update_console",
+      "httpMethod": "PATCH",
+      "routePath": "/console",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_code_template",
+      "serviceType": "everyarrow.console.create_code_template",
+      "httpMethod": "POST",
+      "routePath": "/code-template",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_console_user_role",
+      "serviceType": "everyarrow.console.update_console_user_role",
+      "httpMethod": "PATCH",
+      "routePath": "/console-user-role",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_templates",
+      "serviceType": "everyarrow.console.get_templates",
+      "httpMethod": "GET",
+      "routePath": "/templates",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "batch_query",
+      "serviceType": "everyarrow.console.batch_query",
+      "httpMethod": "POST",
+      "routePath": "/batch-query",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_console_zone_object_role",
+      "serviceType": "everyarrow.console.create_console_zone_object_role",
+      "httpMethod": "POST",
+      "routePath": "/console-zone-object-role",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_console",
+      "serviceType": "everyarrow.console.delete_console",
+      "httpMethod": "DELETE",
+      "routePath": "/console/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_application",
+      "serviceType": "everyarrow.console.delete_application",
+      "httpMethod": "DELETE",
+      "routePath": "/application/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_console_user_role",
+      "serviceType": "everyarrow.console.delete_console_user_role",
+      "httpMethod": "DELETE",
+      "routePath": "/console-user-role/{id}",
+      "description": "Auto-discovered Postgres function",
+      "id": 136,
+      "requires_auth": true,
+      "last_scanned_at": "2025-11-20T16:36:16.003201-05:00",
+      "route_path_user": "DELETE /everyarrow/console/user-roles",
+      "input_params_json": {
+        "role_id": {
+          "type": "number"
+        },
+        "console_user_id": {
+          "type": "number"
+        }
+      },
+      "output_params_json": {},
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_console_user",
+      "serviceType": "everyarrow.console.update_console_user",
+      "httpMethod": "PATCH",
+      "routePath": "/console-user",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "create_wizard",
+      "serviceType": "everyarrow.console.create_wizard",
+      "httpMethod": "POST",
+      "routePath": "/wizard",
+      "description": "For JSON list below here is an example - params->>'name'",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_user_cmd",
+      "serviceType": "everyarrow.console.get_user_cmd",
+      "httpMethod": "GET",
+      "routePath": "/user-cmd",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "get_wizards",
+      "serviceType": "everyarrow.console.get_wizards",
+      "httpMethod": "GET",
+      "routePath": "/wizards",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "delete_console_zone_object",
+      "serviceType": "everyarrow.console.delete_console_zone_object",
+      "httpMethod": "DELETE",
+      "routePath": "/console-zone-object/{id}",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "update_console_zone_object_type",
+      "serviceType": "everyarrow.console.update_console_zone_object_type",
+      "httpMethod": "PATCH",
+      "routePath": "/console-zone-object-type",
+      "description": "Assuming 'id' is the identifier",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    }
+  ]
+}

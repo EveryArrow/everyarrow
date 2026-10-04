@@ -40,35 +40,33 @@ public class JsonServiceRegistrySyncServiceImpl implements JsonServiceRegistrySy
     }
 
     @Override
-    public ReloadResult reloadFile(Path targetPath) throws Exception {
+    public synchronized ReloadResult reloadFile(Path targetPath) throws Exception {
         Objects.requireNonNull(targetPath, "targetPath is required");
 
         Path normalizedPath = normalizePath(targetPath);
         String registrySource = registrySource(normalizedPath);
 
-        ManagedRegistryState previous = managedRegistries.remove(registrySource);
-        if (previous != null) {
-            registry.deregisterSource(registrySource);
-        }
+        // Validate the supplied replacement before removing any working services.
+        List<ServiceCallDefinition> defs = JsonServiceRegistryLoader.loadRequiredFromFile(normalizedPath.toString());
 
-        List<ServiceCallDefinition> defs = JsonServiceRegistryLoader.loadFromFile(normalizedPath.toString());
         GenericProcessHandler handler = createGenericProcessHandler();
         Set<String> loadedTypes = new LinkedHashSet<>();
 
         for (ServiceCallDefinition def : defs) {
             if (def == null || isBlank(def.getServiceType())) {
-                continue;
+                throw new IllegalArgumentException("Registry service type is required");
             }
             if (!loadedTypes.add(def.getServiceType())) {
-                continue;
+                throw new IllegalArgumentException("Duplicate registry service: " + def.getServiceType());
             }
 
             def.setSource(registrySource);
             def.setHandlerClass(GenericProcessHandler.class.getName());
             def.setCategory("Database");
-            registry.register(def.getServiceType(), handler, def);
         }
 
+        registry.replaceSource(registrySource, handler, defs);
+        managedRegistries.remove(registrySource);
         if (!loadedTypes.isEmpty()) {
             managedRegistries.put(registrySource, new ManagedRegistryState(normalizedPath, loadedTypes));
         }
@@ -77,7 +75,7 @@ public class JsonServiceRegistrySyncServiceImpl implements JsonServiceRegistrySy
     }
 
     @Override
-    public List<ReloadResult> reloadManagedFiles() throws Exception {
+    public synchronized List<ReloadResult> reloadManagedFiles() throws Exception {
         if (managedRegistries.isEmpty()) {
             return Collections.emptyList();
         }

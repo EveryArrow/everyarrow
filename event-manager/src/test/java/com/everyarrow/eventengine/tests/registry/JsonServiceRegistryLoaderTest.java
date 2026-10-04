@@ -30,6 +30,36 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class JsonServiceRegistryLoaderTest {
 
+    @Test
+    void publicFlagsRequireExplicitJsonBooleansOnEveryReload() throws Exception {
+        File file = File.createTempFile("registry-security-", ".json");
+        try {
+            for (String container : List.of("call", "secured")) {
+                String flag = container.equals("call") ? "open" : "isPublic";
+                for (String value : List.of("\"true\"", "1", "null", "[]", "{}")) {
+                    java.nio.file.Files.writeString(file.toPath(), securityRegistry(container, flag, value));
+                    assertThrows(IllegalStateException.class,
+                            () -> JsonServiceRegistryLoader.loadRequiredFromFile(file.getAbsolutePath()));
+                }
+                for (String value : List.of("true", "false")) {
+                    java.nio.file.Files.writeString(file.toPath(), securityRegistry(container, flag, value));
+                    for (int reload = 0; reload < 2; reload++) {
+                        var definition = JsonServiceRegistryLoader.loadRequiredFromFile(file.getAbsolutePath()).get(0);
+                        boolean actual = container.equals("call") ? definition.getAnnotations().call.open
+                                : definition.getAnnotations().secured.isPublic;
+                        assertEquals(Boolean.parseBoolean(value), actual);
+                    }
+                }
+            }
+        } finally { java.nio.file.Files.deleteIfExists(file.toPath()); }
+    }
+
+    private static String securityRegistry(String container, String flag, String value) {
+        return "[{\"database\":\"fixture\",\"schema\":\"public\",\"function\":\"inspect\","
+                + "\"serviceType\":\"fixture.public.inspect\",\"annotations\":{\"" + container
+                + "\":{\"" + flag + "\":" + value + "}}}]";
+    }
+
     @AfterEach
     void resetEnvironment() {
         Environment.reset();

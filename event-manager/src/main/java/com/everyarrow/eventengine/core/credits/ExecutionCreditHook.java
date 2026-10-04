@@ -33,11 +33,15 @@ public final class ExecutionCreditHook implements ServiceHook {
     }
 
     ExecutionCreditHook(ExecutionCreditGate creditGate, Environment environment) {
+        this(creditGate, environment, () -> com.everyarrow.installation.InstallationAuthorization.fromEnvironment(key -> com.everyarrow.utilities.environment.Environment.getInstance().get(key, null)).installationId());
+    }
+
+    public ExecutionCreditHook(ExecutionCreditGate creditGate, Environment environment, java.util.function.Supplier<String> installationId) {
         if (creditGate == null) {
             throw new IllegalArgumentException("creditGate is required");
         }
         this.creditGate = creditGate;
-        this.contextResolver = new ExecutionCreditContextResolver(environment);
+        this.contextResolver = new ExecutionCreditContextResolver(environment, installationId);
     }
 
     @Override
@@ -45,6 +49,8 @@ public final class ExecutionCreditHook implements ServiceHook {
         if (call == null) {
             return;
         }
+
+        if (com.everyarrow.eventengine.core.hooks.InstallationAuthorizationHook.isControlCall(call)) return;
 
         ExecutionCreditRequest request = requestFor(call);
         CreditDecision decision = creditGate.reserve(request);

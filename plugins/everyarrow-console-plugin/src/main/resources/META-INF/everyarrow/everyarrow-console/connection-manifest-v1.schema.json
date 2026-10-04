@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://everyarrow.io/schemas/connection-manifest-v1.schema.json",
+  "title": "EveryArrow Connection Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "connections"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "connections": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "serverType", "connectionDetails"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "serverType": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stable connector.supported_servers.name value."
+          },
+          "connectionDetails": {
+            "type": "object",
+            "description": "Allowed and required fields are resolved from the registered server type. Protected fields must use $env references.",
+            "additionalProperties": {
+              "oneOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["$env"],
+                  "properties": {
+                    "$env": { "type": "string", "minLength": 1 }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

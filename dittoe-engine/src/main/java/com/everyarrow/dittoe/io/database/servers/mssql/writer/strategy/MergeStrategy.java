@@ -110,9 +110,6 @@ public class MergeStrategy extends JDBCWriteStrategy {
                 }
             }
 
-            // Notify observers with only successfully written rows (total - errors)
-            long successfulRowCount = totalRowCount - this.getErrorRowCount();
-            this.getWriter().notifyDataInsertionObservers(successfulRowCount);
         } catch (Exception e) {
             throw new ExecutionException("Could not write data", e);
         }
@@ -180,6 +177,7 @@ public class MergeStrategy extends JDBCWriteStrategy {
     private void executeBatchMerge(Connection connection, DataStoreInterface dataStore,
                                    List<SourceToTargetMapping> sourceToTargetMappings,
                                    Batch batch, List<Field> targetFields) throws Exception {
+        long rowsWritten = 0;
         List<MergeStatementBuilder> queries = this.getMergeQueries(targetFields, batch);
 
         // If all rows were invalid, then we need to skip this chunk
@@ -191,7 +189,7 @@ public class MergeStrategy extends JDBCWriteStrategy {
 
         for (int i = 0; i < queries.size() - 1; ++i) {
             this.getWriter().setValues(statement, sourceToTargetMappings, dataStore, queries.get(i).getRows());
-            statement.execute();
+            rowsWritten = Math.addExact(rowsWritten, statement.executeUpdate());
             statement.clearParameters();
         }
 
@@ -203,9 +201,10 @@ public class MergeStrategy extends JDBCWriteStrategy {
         // Execute for nth index (different number of rows in merge statement)
         this.getWriter().setValues(statement, sourceToTargetMappings, dataStore, queries.getLast().getRows());
 
-        statement.execute();
+        rowsWritten = Math.addExact(rowsWritten, statement.executeUpdate());
         statement.close();
         connection.commit();
+        this.getWriter().notifyDataInsertionObservers(rowsWritten);
     }
 
     /**

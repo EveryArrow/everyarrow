@@ -1,0 +1,47 @@
+{
+  "plugin": {
+    "id": "security",
+    "version": "1.0.0",
+    "backgroundClass": "com.everyarrow.eventengine.internal.plugins.security.SecurityPlatformPlugin",
+    "registryResources": [
+      "META-INF/everyarrow/security/access-control.json"
+    ],
+    "health": {
+      "requiredServices": [
+        "security.access_control.health_check",
+        "security.access_control.resolve_principal",
+        "security.access_control.resolve_customer_scope",
+        "security.access_control.api_key_create",
+        "security.access_control.api_key_list_by_principal",
+        "security.access_control.api_key_select_by_hash",
+        "security.access_control.api_key_delete",
+        "security.access_control.authorize_service_call",
+        "security.access_control.check_everyarrow_admin_access",
+        "security.access_control.check_api_key_access",
+        "security.access_control.check_user_access",
+        "security.access_control.customer_create",
+        "security.access_control.customer_has_onboarded",
+        "security.access_control.principal_select_by_customer_id",
+        "security.access_control.principal_create",
+        "security.access_control.principal_update",
+        "security.access_control.principal_delete",
+        "security.access_control.role_template_select_all",
+        "security.access_control.role_select_by_customer_id",
+        "security.access_control.role_create",
+        "security.access_control.role_update",
+        "security.access_control.role_delete",
+        "security.access_control.principal_role_assignment_select_by_principal",
+        "security.access_control.principal_role_assignment_insert",
+        "security.access_control.principal_role_assignment_delete",
+        "security.access_control.project_role_assignment_list",
+        "security.access_control.project_role_assignment_create",
+        "security.access_control.project_role_assignment_revoke",
+        "security.access_control.project_security_projection"
+      ],
+      "requiredConfig": [
+        "EA_EVENT_MANAGER_SERVICE_API_KEY"
+      ]
+    }
+  },
+  "services": []
+}

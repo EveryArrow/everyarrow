@@ -12,42 +12,42 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MetaDbConfigTest {
 
     @Test
-    void loadsDottedEnvironmentKeys() {
+    void loadsCanonicalDatabaseKeys() {
         Map<String, String> values = Map.of(
-                "METADB.DB_HOST", "localhost",
-                "METADB.DB_PORT", "15432",
-                "METADB.DB_NAME", "postgres",
-                "METADB.DB_USERNAME", "metadata_user",
-                "METADB.DB_PASSWORD", "secret",
-                "METADB.DB_SSL", "true"
+                "DB_HOST", "localhost",
+                "DB_PORT", "15432",
+                "DB_NAME", "EveryArrow",
+                "DB_USERNAME", "ea_runtime",
+                "DB_PASSWORD", "secret",
+                "DB_SSL", "true"
         );
 
         MetaDbConfig config = MetaDbConfig.fromLookup(values::get).orElseThrow();
 
         assertEquals("localhost", config.host());
         assertEquals(15432, config.port());
-        assertEquals("postgres", config.database());
-        assertEquals("metadata_user", config.username());
+        assertEquals("EveryArrow", config.database());
+        assertEquals("ea_runtime", config.username());
         assertEquals("secret", config.password());
         assertTrue(config.ssl());
         assertFalse(config.allowRemotePlaintext());
     }
 
     @Test
-    void keepsBackwardCompatibilityForUnderscoreAndUserNameAlias() {
+    void supportsDbUserAsTheCanonicalUsernameAlias() {
         Map<String, String> values = Map.of(
-                "METADB_DB_HOST", "127.0.0.1",
-                "METADB_DB_NAME", "postgres",
-                "METADB_DB_USER_NAME", "legacy_user",
-                "METADB_DB_PASSWORD", "secret"
+                "DB_HOST", "127.0.0.1",
+                "DB_NAME", "EveryArrow",
+                "DB_USER", "ea_runtime",
+                "DB_PASSWORD", "secret"
         );
 
         MetaDbConfig config = MetaDbConfig.fromLookup(values::get).orElseThrow();
 
         assertEquals("127.0.0.1", config.host());
         assertEquals(5432, config.port());
-        assertEquals("postgres", config.database());
-        assertEquals("legacy_user", config.username());
+        assertEquals("EveryArrow", config.database());
+        assertEquals("ea_runtime", config.username());
         assertFalse(config.ssl());
         assertFalse(config.allowRemotePlaintext());
     }
@@ -55,8 +55,8 @@ class MetaDbConfigTest {
     @Test
     void returnsEmptyWhenRequiredValuesAreMissing() {
         Map<String, String> values = Map.of(
-                "METADB.DB_HOST", "localhost",
-                "METADB.DB_NAME", "postgres"
+                "DB_HOST", "localhost",
+                "DB_NAME", "EveryArrow"
         );
 
         assertTrue(MetaDbConfig.fromLookup(values::get).isEmpty());
@@ -65,10 +65,10 @@ class MetaDbConfigTest {
     @Test
     void requiresExplicitSslForNonLoopbackHost() {
         Map<String, String> values = Map.of(
-                "METADB.DB_HOST", "db.internal",
-                "METADB.DB_NAME", "postgres",
-                "METADB.DB_USERNAME", "metadata_user",
-                "METADB.DB_PASSWORD", "secret"
+                "DB_HOST", "db.internal",
+                "DB_NAME", "EveryArrow",
+                "DB_USERNAME", "ea_runtime",
+                "DB_PASSWORD", "secret"
         );
 
         assertThrows(IllegalStateException.class, () -> MetaDbConfig.fromLookup(values::get));
@@ -77,11 +77,11 @@ class MetaDbConfigTest {
     @Test
     void allowsExplicitPlaintextOverrideForNonLoopbackHost() {
         Map<String, String> values = Map.of(
-                "METADB.DB_HOST", "db.internal",
-                "METADB.DB_NAME", "postgres",
-                "METADB.DB_USERNAME", "metadata_user",
-                "METADB.DB_PASSWORD", "secret",
-                "METADB.DB_SSL", "false",
+                "DB_HOST", "db.internal",
+                "DB_NAME", "EveryArrow",
+                "DB_USERNAME", "ea_runtime",
+                "DB_PASSWORD", "secret",
+                "DB_SSL", "false",
                 "EA_ALLOW_PLAINTEXT_DB", "true"
         );
 

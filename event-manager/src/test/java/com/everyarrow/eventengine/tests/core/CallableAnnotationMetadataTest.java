@@ -94,7 +94,7 @@ class CallableAnnotationMetadataTest {
 
     @Test
     void dispatchPrefersServiceCallTargetMethodAndPreservesMetadata() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("metadata.dispatch");
         definition.setTargetMethodName("handle");
@@ -114,7 +114,7 @@ class CallableAnnotationMetadataTest {
 
     @Test
     void dispatchFailsClosedWhenTargetMethodIsMissing() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition definition = new ServiceCallDefinition();
         definition.setServiceType("metadata.missing-target");
         definition.setTargetMethodName("missing");

@@ -1,0 +1,1052 @@
+{
+  "registry": {
+    "pluginId": "security",
+    "database": "EveryArrow",
+    "schema": "app_security",
+    "servicePrefix": "security.access_control",
+    "routeStyle": "none",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexColumns": true
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "app_security"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "health_check",
+      "serviceType": "security.access_control.health_check",
+      "description": "Read-only app_security health check.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "check_user_access",
+      "serviceType": "security.access_control.check_user_access",
+      "description": "Check principal access to a secured item.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_has_onboarded",
+      "serviceType": "security.access_control.customer_has_onboarded",
+      "description": "Return whether the customer scope has completed onboarding.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_create",
+      "serviceType": "security.access_control.principal_create",
+      "description": "Create a principal and optional identity binding.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_update",
+      "serviceType": "security.access_control.principal_update",
+      "description": "Update a principal.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_delete",
+      "serviceType": "security.access_control.principal_delete",
+      "description": "Soft-delete an eligible principal, identities, and credentials; installer-required principals are protected.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_template_select_all",
+      "serviceType": "security.access_control.role_template_select_all",
+      "description": "List active role templates.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_select_by_customer_id",
+      "serviceType": "security.access_control.role_select_by_customer_id",
+      "description": "List active roles available for a customer scope.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_create",
+      "serviceType": "security.access_control.role_create",
+      "description": "Create a mutable client role from an allowed role template.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_update",
+      "serviceType": "security.access_control.role_update",
+      "description": "Update a mutable client role.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_delete",
+      "serviceType": "security.access_control.role_delete",
+      "description": "Soft-delete a mutable client role.",
+      "jsonType": "json",
+      "generated": false
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "capability_insert",
+      "serviceType": "security.access_control.capability_insert",
+      "description": "Generated insert helper for capability_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "capability",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "client_insert",
+      "serviceType": "security.access_control.client_insert",
+      "description": "Generated insert helper for client_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "client",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_insert",
+      "serviceType": "security.access_control.customer_insert",
+      "description": "Generated insert helper for customer_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "customer",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_insert",
+      "serviceType": "security.access_control.principal_insert",
+      "description": "Generated insert helper for principal_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "principal",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_select_one",
+      "serviceType": "security.access_control.principal_select_one",
+      "description": "Generated select-one helper for principal_select_one.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "principal",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_insert",
+      "serviceType": "security.access_control.principal_credential_insert",
+      "description": "Generated insert helper for principal_credential_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "principal_credential",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_select_by_key_hash",
+      "serviceType": "security.access_control.principal_credential_select_by_key_hash",
+      "description": "Generated indexed-column selector for principal_credential_select_by_key_hash.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "select_by_index_column",
+      "table": "principal_credential",
+      "selector": "key_hash",
+      "columns": [
+        "key_hash"
+      ],
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_identity_insert",
+      "serviceType": "security.access_control.principal_identity_insert",
+      "description": "Generated insert helper for principal_identity_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "principal_identity",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_insert",
+      "serviceType": "security.access_control.role_insert",
+      "description": "Generated insert helper for role_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "role",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_insert",
+      "serviceType": "security.access_control.role_capability_mapping_insert",
+      "description": "Generated insert helper for role_capability_mapping_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "role_capability_mapping",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_template_insert",
+      "serviceType": "security.access_control.role_template_insert",
+      "description": "Generated insert helper for role_template_insert.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "role_template",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_template_update",
+      "serviceType": "security.access_control.role_template_update",
+      "description": "Generated update helper for role_template_update.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "role_template",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_template_delete",
+      "serviceType": "security.access_control.role_template_delete",
+      "description": "Generated delete helper for role_template_delete.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "role_template",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_template_select_one",
+      "serviceType": "security.access_control.role_template_select_one",
+      "description": "Generated select-one helper for role_template_select_one.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "role_template",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_template_select_by_template_key",
+      "serviceType": "security.access_control.role_template_select_by_template_key",
+      "description": "Generated indexed-column selector for role_template_select_by_template_key.",
+      "jsonType": "json",
+      "generated": true,
+      "generatedFunctionType": "select_by_index_column",
+      "table": "role_template",
+      "selector": "template_key",
+      "columns": [
+        "template_key"
+      ],
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "capability_update",
+      "serviceType": "security.access_control.capability_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "capability",
+      "description": "Generated update helper for capability_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "capability_delete",
+      "serviceType": "security.access_control.capability_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "capability",
+      "description": "Generated delete helper for capability_delete.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "capability_select_one",
+      "serviceType": "security.access_control.capability_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "capability",
+      "description": "Generated select-one helper for capability_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "client_update",
+      "serviceType": "security.access_control.client_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "client",
+      "description": "Generated update helper for client_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "client_delete",
+      "serviceType": "security.access_control.client_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "client",
+      "description": "Generated delete helper for client_delete.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "client_select_one",
+      "serviceType": "security.access_control.client_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "client",
+      "description": "Generated select-one helper for client_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_update",
+      "serviceType": "security.access_control.customer_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "customer",
+      "description": "Generated update helper for customer_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_delete",
+      "serviceType": "security.access_control.customer_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "customer",
+      "description": "Generated delete helper for customer_delete.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_select_one",
+      "serviceType": "security.access_control.customer_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "customer",
+      "description": "Generated select-one helper for customer_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_select_by_client_id",
+      "serviceType": "security.access_control.customer_select_by_client_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "customer",
+      "selector": "client_id",
+      "columns": [
+        "client_id"
+      ],
+      "description": "Generated foreign-key selector for customer_select_by_client_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_select_by_home_customer_id",
+      "serviceType": "security.access_control.principal_select_by_home_customer_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal",
+      "selector": "home_customer_id",
+      "columns": [
+        "home_customer_id"
+      ],
+      "description": "Generated foreign-key selector for principal_select_by_home_customer_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_update",
+      "serviceType": "security.access_control.principal_credential_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "principal_credential",
+      "description": "Generated update helper for principal_credential_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_delete",
+      "serviceType": "security.access_control.principal_credential_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "principal_credential",
+      "description": "Generated delete helper for principal_credential_delete.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_select_one",
+      "serviceType": "security.access_control.principal_credential_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "principal_credential",
+      "description": "Generated select-one helper for principal_credential_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_select_by_customer_id",
+      "serviceType": "security.access_control.principal_credential_select_by_customer_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal_credential",
+      "selector": "customer_id",
+      "columns": [
+        "customer_id"
+      ],
+      "description": "Generated foreign-key selector for principal_credential_select_by_customer_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_select_by_principal_id",
+      "serviceType": "security.access_control.principal_credential_select_by_principal_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal_credential",
+      "selector": "principal_id",
+      "columns": [
+        "principal_id"
+      ],
+      "description": "Generated foreign-key selector for principal_credential_select_by_principal_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_credential_select_by_principal_id_and_is_active_row",
+      "serviceType": "security.access_control.principal_credential_select_by_principal_id_and_is_active_row",
+      "generated": true,
+      "generatedFunctionType": "select_by_index_column",
+      "table": "principal_credential",
+      "selector": "principal_id_and_is_active_row",
+      "columns": [
+        "principal_id",
+        "is_active_row"
+      ],
+      "description": "Generated indexed-column selector for principal_credential_select_by_principal_id_and_is_active_row.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_identity_update",
+      "serviceType": "security.access_control.principal_identity_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "principal_identity",
+      "description": "Generated update helper for principal_identity_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_identity_delete",
+      "serviceType": "security.access_control.principal_identity_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "principal_identity",
+      "description": "Generated delete helper for principal_identity_delete.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_identity_select_one",
+      "serviceType": "security.access_control.principal_identity_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "principal_identity",
+      "description": "Generated select-one helper for principal_identity_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_identity_select_by_principal_id",
+      "serviceType": "security.access_control.principal_identity_select_by_principal_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal_identity",
+      "selector": "principal_id",
+      "columns": [
+        "principal_id"
+      ],
+      "description": "Generated foreign-key selector for principal_identity_select_by_principal_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_identity_select_by_provider_and_provider_subject",
+      "serviceType": "security.access_control.principal_identity_select_by_provider_and_provider_subject",
+      "generated": true,
+      "generatedFunctionType": "select_by_index_column",
+      "table": "principal_identity",
+      "selector": "provider_and_provider_subject",
+      "columns": [
+        "provider",
+        "provider_subject"
+      ],
+      "description": "Generated indexed-column selector for principal_identity_select_by_provider_and_provider_subject.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_role_assignment_update",
+      "serviceType": "security.access_control.principal_role_assignment_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "principal_role_assignment",
+      "description": "Generated update helper for principal_role_assignment_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_role_assignment_select_one",
+      "serviceType": "security.access_control.principal_role_assignment_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "principal_role_assignment",
+      "description": "Generated select-one helper for principal_role_assignment_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_role_assignment_select_by_customer_id",
+      "serviceType": "security.access_control.principal_role_assignment_select_by_customer_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal_role_assignment",
+      "selector": "customer_id",
+      "columns": [
+        "customer_id"
+      ],
+      "description": "Generated foreign-key selector for principal_role_assignment_select_by_customer_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_role_assignment_select_by_principal_id",
+      "serviceType": "security.access_control.principal_role_assignment_select_by_principal_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal_role_assignment",
+      "selector": "principal_id",
+      "columns": [
+        "principal_id"
+      ],
+      "description": "Generated foreign-key selector for principal_role_assignment_select_by_principal_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_role_assignment_select_by_role_id",
+      "serviceType": "security.access_control.principal_role_assignment_select_by_role_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "principal_role_assignment",
+      "selector": "role_id",
+      "columns": [
+        "role_id"
+      ],
+      "description": "Generated foreign-key selector for principal_role_assignment_select_by_role_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "principal_role_assignment_select_by_principal_id_and_is_active_",
+      "serviceType": "security.access_control.principal_role_assignment_select_by_principal_id_and_is_active_row",
+      "generated": true,
+      "generatedFunctionType": "select_by_index_column",
+      "table": "principal_role_assignment",
+      "selector": "principal_id_and_is_active_row",
+      "columns": [
+        "principal_id",
+        "is_active_row"
+      ],
+      "description": "Generated indexed-column selector for principal_role_assignment_select_by_principal_id_and_is_active_row.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_select_one",
+      "serviceType": "security.access_control.role_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "role",
+      "description": "Generated select-one helper for role_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_select_by_role_template_id",
+      "serviceType": "security.access_control.role_select_by_role_template_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "role",
+      "selector": "role_template_id",
+      "columns": [
+        "role_template_id"
+      ],
+      "description": "Generated foreign-key selector for role_select_by_role_template_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_update",
+      "serviceType": "security.access_control.role_capability_mapping_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "role_capability_mapping",
+      "description": "Generated update helper for role_capability_mapping_update.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_delete",
+      "serviceType": "security.access_control.role_capability_mapping_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "role_capability_mapping",
+      "description": "Generated delete helper for role_capability_mapping_delete.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_select_one",
+      "serviceType": "security.access_control.role_capability_mapping_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "role_capability_mapping",
+      "description": "Generated select-one helper for role_capability_mapping_select_one.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_select_by_capability_id",
+      "serviceType": "security.access_control.role_capability_mapping_select_by_capability_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "role_capability_mapping",
+      "selector": "capability_id",
+      "columns": [
+        "capability_id"
+      ],
+      "description": "Generated foreign-key selector for role_capability_mapping_select_by_capability_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_select_by_customer_id",
+      "serviceType": "security.access_control.role_capability_mapping_select_by_customer_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "role_capability_mapping",
+      "selector": "customer_id",
+      "columns": [
+        "customer_id"
+      ],
+      "description": "Generated foreign-key selector for role_capability_mapping_select_by_customer_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_select_by_role_id",
+      "serviceType": "security.access_control.role_capability_mapping_select_by_role_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "role_capability_mapping",
+      "selector": "role_id",
+      "columns": [
+        "role_id"
+      ],
+      "description": "Generated foreign-key selector for role_capability_mapping_select_by_role_id.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "role_capability_mapping_select_by_role_id_and_is_active_row",
+      "serviceType": "security.access_control.role_capability_mapping_select_by_role_id_and_is_active_row",
+      "generated": true,
+      "generatedFunctionType": "select_by_index_column",
+      "table": "role_capability_mapping",
+      "selector": "role_id_and_is_active_row",
+      "columns": [
+        "role_id",
+        "is_active_row"
+      ],
+      "description": "Generated indexed-column selector for role_capability_mapping_select_by_role_id_and_is_active_row.",
+      "jsonType": "json",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "app_security",
+      "function": "customer_select_by_principal_id",
+      "serviceType": "security.access_control.customer_select_by_principal_id",
+      "generated": true,
+      "generatedFunctionType": "select_by_fk",
+      "table": "customer",
+      "selector": "principal_id",
+      "columns": [
+        "principal_id"
+      ],
+      "httpMethod": "POST",
+      "routePath": "/customer-select-by-principal-id",
+      "annotations": {
+        "call": {
+          "applicationKey": "SECURITY"
+        }
+      },
+      "description": "Generated foreign-key selector for customer_select_by_principal_id.",
+      "jsonType": "json"
+    }
+  ]
+}

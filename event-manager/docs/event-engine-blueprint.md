@@ -166,6 +166,12 @@ Mapped via MonitoringHook.
 
 Policies defined in annotations, enforced at runtime.
 
+Authorization requests carry the verified credential identity plus target
+console, customer hint, and optional target project. Project identity is part
+of the authorization decision cache key so a grant for one project cannot be
+reused for another. Resource IDs may identify the requested target, but actor
+identity and tenant scope always come from the authenticated `SecurityContext`.
+
 ## 9. Extensibility
 
 Add new services, adapters, hooks.

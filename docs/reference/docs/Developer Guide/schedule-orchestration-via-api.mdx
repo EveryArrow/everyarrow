@@ -1,0 +1,143 @@
+---
+id: schedule-orchestration-via-api
+title: Schedule an Orchestration
+description: How to schedule an orchestration for future execution using the EveryArrow API
+sidebar_position: 5
+---
+
+# Schedule an Orchestration via API
+
+## Introduction
+
+This guide walks you through the process of scheduling an orchestration for future execution using the EveryArrow API. Scheduling allows you to automate your data movement processes to run at specific times or on a recurring basis. This guide is intended for developers who need to automate orchestration scheduling or integrate scheduling functionality into their applications.
+
+## Prerequisites
+
+Before you begin, make sure you have:
+
+- An active EveryArrow account with API access
+- API authentication credentials (API key)
+- An existing orchestration that you want to schedule
+- Basic knowledge of RESTful API concepts
+- A tool for making HTTP requests (curl, Postman, or your preferred programming language)
+
+> **Note:** All API requests in this guide use the base endpoint: `https://api.everyarrow.com`.
+
+## Step-by-Step Instructions
+
+### 1. Obtain Your API Key
+
+Before making any API calls, you need to obtain your API key from the EveryArrow console or via the API. For details on obtaining API keys, see the [Security API Reference](./API Reference/Security/get-query-api-keys-select-all-with-filters).
+
+### 2. Schedule an Orchestration
+
+You can schedule an orchestration to run either once at a specific time or on a recurring basis.
+
+#### One-Time Schedule
+
+To schedule an orchestration to run once at a specific time:
+
+```bash
+curl -X GET "https://api.everyarrow.com/event/schedule_orchestration" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orchestration_id": "orch-12345",
+    "schedule_type": "one_time",
+    "schedule_config": {
+      "execution_time": "2025-08-10T15:00:00Z"
+    }
+  }'
+```
+
+#### Recurring Schedule
+
+To schedule an orchestration to run on a recurring basis:
+
+```bash
+curl -X GET "https://api.everyarrow.com/event/schedule_orchestration" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orchestration_id": "orch-12345",
+    "schedule_type": "recurring",
+    "schedule_config": {
+      "frequency": "daily",
+      "time": "03:00",
+      "timezone": "UTC"
+    }
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "success": true,
+  "schedule_id": "sched-12345",
+  "message": "Orchestration scheduled successfully"
+}
+```
+
+> **Note:** Store the `schedule_id` returned in the response as you'll need it if you want to modify or cancel the schedule later.
+
+## Schedule Configuration Options
+
+### One-Time Schedule
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `execution_time` | string | ISO 8601 formatted date and time (e.g., "2025-08-10T15:00:00Z") |
+
+### Recurring Schedule
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `frequency` | string | "hourly", "daily", "weekly", "monthly" |
+| `time` | string | Time of day in 24-hour format (e.g., "03:00") |
+| `timezone` | string | IANA timezone (e.g., "UTC", "America/New_York") |
+| `day_of_week` | integer | Day of week (0-6, where 0 is Sunday) - required for weekly frequency |
+| `day_of_month` | integer | Day of month (1-31) - required for monthly frequency |
+
+## Managing Schedules
+
+### List Schedules
+
+To list all schedules for your orchestrations:
+
+```bash
+curl -X GET "https://api.everyarrow.com/query/list_schedules" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+### Cancel a Schedule
+
+To cancel an existing schedule:
+
+```bash
+curl -X GET "https://api.everyarrow.com/event/cancel_schedule?schedule_id=sched-12345" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+## Tips
+
+- **Timezone Handling**: Always specify the timezone in your schedule configuration to avoid confusion.
+- **Schedule Naming**: Consider adding a descriptive name to your schedules for easier management.
+- **Error Handling**: Implement proper error handling in your application to manage failed schedule creations.
+
+## Troubleshooting
+
+### Common API Error Codes
+
+| Error Code | Description | Solution |
+|------------|-------------|----------|
+| 400 | Bad Request (invalid parameters) | Check your schedule configuration for formatting issues |
+| 401 | Unauthorized | Verify your API key is valid |
+| 404 | Not Found | Confirm that the orchestration ID exists |
+| 409 | Conflict | A schedule with conflicting parameters already exists |
+
+## Related Resources
+
+- [Create an Orchestration via API](./create-orchestration-via-api)
+- [Start an Orchestration via API](./start-pipeline-via-api)
+- [EveryArrow API Reference](./API Reference/EveryArrow)

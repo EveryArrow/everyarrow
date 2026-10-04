@@ -1,0 +1,337 @@
+{
+  "schemaVersion": 1,
+  "database": "EveryArrow",
+  "ledgerTable": "event_manager.release_schema_migration",
+  "migrations": [
+    {
+      "id": "20260803_billing_manager_signup_issue_36",
+      "source": "scripts/manual/20260803_billing_manager_signup_issue_36.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260803_perch_traffic_classification_issue_37",
+      "source": "scripts/manual/20260803_perch_traffic_classification_issue_37.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260803_protect_bootstrap_principals_issue_38",
+      "source": "scripts/manual/20260803_protect_bootstrap_principals_issue_38.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_platform_project_root_issue_40",
+      "source": "scripts/manual/20260804_platform_project_root_issue_40.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_project_connections_issue_41",
+      "source": "scripts/manual/20260804_project_connections_issue_41.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_dittoe_project_ownership_issue_42",
+      "source": "scripts/manual/20260804_dittoe_project_ownership_issue_42.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_dittoe_project_ownership_issue_42_functions",
+      "source": "scripts/manual/20260804_dittoe_project_ownership_issue_42_functions.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260804_foundry_immutable_artifacts_issue_43",
+      "source": "scripts/manual/20260804_foundry_immutable_artifacts_issue_43.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_foundry_immutable_artifacts_issue_43_functions",
+      "source": "scripts/manual/20260804_foundry_immutable_artifacts_issue_43_functions.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260804_perch_project_correlation_issue_44",
+      "source": "scripts/manual/20260804_perch_project_correlation_issue_44.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_perch_project_correlation_issue_44_functions",
+      "source": "scripts/manual/20260804_perch_project_correlation_issue_44_functions.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260804_project_security_assignments_issue_45",
+      "source": "scripts/manual/20260804_project_security_assignments_issue_45.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260804_project_security_assignments_issue_45_functions",
+      "source": "scripts/manual/20260804_project_security_assignments_issue_45_functions.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260807_console_navigation_authority_issue_133",
+      "source": "scripts/manual/20260807_console_navigation_authority_issue_133.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260808_console_authorization_issue_133",
+      "source": "scripts/manual/20260808_console_authorization_issue_133.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260808_perch_project_observability_issue_44_functions",
+      "source": "scripts/manual/20260808_perch_project_observability_issue_44_functions.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260811_default_project_issue_59",
+      "source": "scripts/manual/20260811_default_project_issue_59.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260812_snowflake_password_protection_issue_158",
+      "source": "scripts/manual/20260812_snowflake_password_protection_issue_158.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260815_adventureworks_demo_connections_issue_69",
+      "source": "scripts/manual/20260815_adventureworks_demo_connections_issue_69.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260818_operations_workload_taxonomy_issue_73",
+      "source": "builds/everyarrow-installer/seed-sql/40_everyarrow_observability.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260818_project_toolbar_issue_137",
+      "source": "scripts/database-upgrades/everyarrow-project-toolbar.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260818_perch_operations_diagnostics_issue_74",
+      "source": "builds/everyarrow-installer/seed-sql/50_perch_operations_diagnostics.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260820_perch_toolbar_issue_133",
+      "source": "builds/everyarrow-installer/seed-sql/60_perch_toolbar.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260821_perch_failures_toolbar_issue_75",
+      "source": "builds/everyarrow-installer/seed-sql/61_perch_failures_toolbar.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260822_perch_operations_hierarchy_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/70_perch_operations_hierarchy.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260822_perch_operations_latest_run_order_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/71_perch_operations_latest_run_order.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260822_perch_operations_server_query_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/72_perch_operations_server_query.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260822_perch_operations_search_messages_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/73_perch_operations_search_and_messages.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260823_perch_operations_active_execution_paths_issue_76",
+      "source": "builds/everyarrow-installer/seed-sql/74_perch_operations_active_execution_paths.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260827_perch_console_internal_traffic_issue_37",
+      "source": "scripts/database-upgrades/20260827_perch_console_internal_traffic_issue_37.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260828_localfile_console_visibility_issue_182",
+      "source": "scripts/database-upgrades/20260828_localfile_console_visibility_issue_182.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260828_dittoe_runner_provider_issue_85",
+      "source": "scripts/database-upgrades/20260828_dittoe_runner_provider_issue_85.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260831_restore_canonical_perch_functions_issue_72",
+      "source": "scripts/database-upgrades/20260831_restore_canonical_perch_functions_issue_72.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260903_dittoe_execution_context_issue_93",
+      "source": "scripts/database-upgrades/20260903_dittoe_execution_context_issue_93.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260906_console_operations_retirement_issue_98",
+      "source": "builds/everyarrow-installer/seed-sql/76_console_operations_retirement.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260906_dittoe_swarm_attempt_fencing_issue_99",
+      "source": "scripts/database-upgrades/20260906_dittoe_swarm_attempt_fencing_issue_99.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260906_dittoe_swarm_claim_issue_99",
+      "source": "builds/everyarrow-installer/seed-sql/77_dittoe_swarm_claim.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260906_dittoe_swarm_claim_access_issue_99",
+      "source": "builds/everyarrow-installer/seed-sql/78_dittoe_swarm_claim_access.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260907_dittoe_swarm_reservation_transition_issue_99",
+      "source": "builds/everyarrow-installer/seed-sql/79_dittoe_swarm_reservation_transition.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260907_dittoe_wizard_operations_issue_97",
+      "source": "builds/everyarrow-installer/seed-sql/80_dittoe_wizard_operations.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260912_foundry_surface_identity_issue_112",
+      "source": "scripts/manual/20260912_foundry_surface_identity_issue_112.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260912_foundry_surface_artifact_ownership_issue_112",
+      "source": "scripts/manual/20260912_foundry_surface_artifact_ownership_issue_112.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260912_foundry_surface_artifact_store_issue_112",
+      "source": "scripts/manual/20260912_foundry_surface_artifact_store_issue_112.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260912_foundry_published_artifacts_issue_112",
+      "source": "scripts/manual/20260912_foundry_published_artifacts_issue_112.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260913_foundry_rename_confirmation_issue_112",
+      "source": "scripts/manual/20260913_foundry_rename_confirmation_issue_112.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260913_project_connection_lifecycle_issue_112",
+      "source": "scripts/manual/20260913_project_connection_lifecycle_issue_112.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260913_shared_connections_issue_115",
+      "source": "scripts/manual/20260913_shared_connections_issue_115.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260914_foundry_surface_description_issue_117",
+      "source": "scripts/manual/20260914_foundry_surface_description_issue_117.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20260914_foundry_toolbar_issue_118",
+      "source": "scripts/database-upgrades/everyarrow-foundry-toolbar.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260914_security_navigation_issue_119",
+      "source": "scripts/database-upgrades/everyarrow-security-navigation.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260914_security_toolbar_issue_120",
+      "source": "scripts/database-upgrades/everyarrow-security-toolbar.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260914_perch_operations_navigation_issue_121",
+      "source": "scripts/database-upgrades/everyarrow-perch-operations-navigation.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260914_foundry_surface_rename_service_issue_122",
+      "source": "scripts/database-upgrades/everyarrow-foundry-surface-rename-service.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260916_platform_navigation_issue_123",
+      "source": "scripts/database-upgrades/everyarrow-platform-navigation.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260918_admin_navigation_issue_125",
+      "source": "scripts/database-upgrades/everyarrow-admin-navigation.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260918_event_management_label_issue_125",
+      "source": "scripts/database-upgrades/everyarrow-event-management-label.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260918_platform_configuration_issue_128",
+      "source": "builds/everyarrow-installer/seed-sql/81_platform_configuration.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260920_dittoe_discovery_progress_issue_130",
+      "source": "builds/everyarrow-installer/seed-sql/82_dittoe_discovery_progress.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260920_project_context_toolbar_issue_132",
+      "source": "builds/everyarrow-installer/seed-sql/83_project_context_toolbar.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260920_platform_configuration_access_issue_131",
+      "source": "builds/everyarrow-installer/seed-sql/84_platform_configuration_access.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260920_secured_objects_navigation_issue_134",
+      "source": "builds/everyarrow-installer/seed-sql/85_secured_objects_navigation.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260920_impersonation_sessions_issue_137",
+      "source": "builds/everyarrow-installer/seed-sql/86_impersonation_sessions.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20260920_security_runtime_boundary_issue_137",
+      "source": "builds/everyarrow-installer/seed-sql/87_security_runtime_boundary.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20261003_execution_credit_ledger_issue_35",
+      "source": "database/finance/credit-gating-finance-ledger.sql",
+      "transactionMode": "script"
+    },
+    {
+      "id": "20261003_execution_credit_status_issue_35",
+      "source": "database/finance/credit-gating-status-services.sql",
+      "transactionMode": "psql"
+    },
+    {
+      "id": "20261003_execution_license_import_issue_35",
+      "source": "database/finance/credit-gating-license-import.sql",
+      "transactionMode": "psql"
+    }
+  ]
+}

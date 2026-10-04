@@ -120,6 +120,8 @@ public class BigQueryWriter extends APIWriter {
     @Override
     public void write() throws ExecutionException {
         try {
+            this.getServer().validateExistingDataset(
+                    this.getServer().getResource().getResourceProperties().get(DATASET));
             if (!this.dataExists())
                 return;
 

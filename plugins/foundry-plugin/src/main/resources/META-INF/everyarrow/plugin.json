@@ -1,0 +1,335 @@
+{
+  "plugin": {
+    "id": "foundry-plugin",
+    "version": "1.0.0",
+    "classScanningEnabled": false,
+    "backgroundClass": "com.everyarrow.eventengine.plugins.foundry.FoundryPlugin",
+    "requires": ["security", "perch"],
+    "registryResources": [
+      "META-INF/everyarrow/foundry-plugin/service_registry.json"
+    ],
+    "health": {
+      "requiredServices": [
+        "connector.customer_server_insert",
+        "connector.customer_server_update",
+        "connector.customer_server_delete",
+        "get_supported_servers_with_properties",
+        "get_customer_servers",
+        "get_server_strategies",
+        "security.access_control.api_key_create",
+        "security.access_control.api_key_delete",
+        "security.access_control.api_key_list_by_principal",
+        "perch.telemetry.create_job",
+        "perch.telemetry.get_job_by_name",
+        "perch.telemetry.start_job",
+        "perch.telemetry.end_job"
+      ],
+      "requiredConfig": [
+        "EA_EVENT_MANAGER_SERVICE_API_KEY",
+        "EA_PERCH_RUNTIME_ENV"
+      ]
+    }
+  },
+  "services": [
+    {
+      "serviceType": "rename_foundry_surface",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Edit an owned API surface name and description",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "create_foundry_project",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Create a new Foundry project",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "create_foundry_project_from_order",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Create and generate an idempotent Foundry project from a paid EveryArrow Order",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "delete_foundry_surface",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Delete one owned API surface while preserving its platform project",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "delete_foundry_project",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Delete a Foundry project and all associated endpoints and artifacts",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "generate_foundry_api",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Run the full Foundry API generation pipeline (generate stored procs, scan, build registry)",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "test_connection",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Test connectivity to a customer server",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "create_customer_server",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Create a new customer server record (encrypts protected connection properties)",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "update_customer_server",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Update an existing customer server record (re-encrypts protected connection properties)",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "delete_customer_server",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Delete a customer server record",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_projects",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "List all Foundry projects for a customer",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_project",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Get a single Foundry project by ID",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_project_endpoints",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "List all generated endpoints for a Foundry project",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_project_endpoint",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Get an owned Foundry endpoint and its transient database function definition",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_project_artifacts",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "List versioned artifact metadata for an owned Foundry project without artifact bodies",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_project_artifact",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Get one owned Foundry artifact version by ID or kind and version",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "update_foundry_project_endpoint",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Update safe routing behavior for an owned Foundry endpoint",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_postman_collection",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Get the stored Postman collection artifact for a Foundry project",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_foundry_service_registry",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Get the stored service registry JSON artifact for a Foundry project",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "regenerate_foundry_postman",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Regenerate the Postman collection from the stored service registry without re-running the full pipeline",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_supported_servers_with_properties",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "List all supported server types with their connection property definitions",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_customer_servers",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "List all customer servers for a customer",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_server_resources",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Discover available resources (tables/collections) on a customer server",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_server_strategies",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "List available replication strategies for a server type",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "get_resource_fields",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "Discover fields and their types for a specific resource on a customer server",
+      "annotations": {
+        "call": {"usagePurpose": "AUTHORING"}
+      }
+    },
+    {
+      "serviceType": "foundry_event_dispatch",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryEventHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "POST /foundry/event dispatch — reads type and params from request body (Foundry UI compatibility)",
+      "annotations": {
+        "call": {
+          "usagePurpose": "DELEGATED_EXECUTION",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        },
+        "secured": {
+          "isPublic": false
+        },
+        "monitored": {
+          "application": "foundry",
+          "system": "foundry"
+        },
+        "restRoute": {
+          "method": "POST",
+          "path": "/foundry/event"
+        }
+      }
+    },
+    {
+      "serviceType": "foundry_query_dispatch",
+      "handlerClass": "com.everyarrow.eventengine.plugins.foundry.processors.FoundryQueryHandler",
+      "source": "plugin:foundry-plugin",
+      "category": "Foundry",
+      "description": "POST /foundry/query dispatch — reads type and params from request body (Foundry UI compatibility)",
+      "annotations": {
+        "call": {
+          "usagePurpose": "DELEGATED_EXECUTION",
+          "applicationKey": "EVERYARROW_CONSOLE",
+          "open": false
+        },
+        "secured": {
+          "isPublic": false
+        },
+        "monitored": {
+          "application": "foundry",
+          "system": "foundry"
+        },
+        "restRoute": {
+          "method": "POST",
+          "path": "/foundry/query"
+        }
+      }
+    }
+  ]
+}

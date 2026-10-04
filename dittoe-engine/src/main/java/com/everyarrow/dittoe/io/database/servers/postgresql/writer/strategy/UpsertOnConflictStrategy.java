@@ -60,9 +60,6 @@ public class UpsertOnConflictStrategy extends JDBCWriteStrategy {
             // Execute the callables through our ExecutorService
             ExecutorService.execute(tasks);
 
-            // Notify observers with only successfully written rows (total - errors)
-            long successfulRowCount = totalRowCount - this.getErrorRowCount();
-            this.getWriter().notifyDataInsertionObservers(successfulRowCount);
         } catch (java.util.concurrent.ExecutionException e) {
             throw new ExecutionException("Could not write data", e);
         } catch (InterruptedException e) {
@@ -176,6 +173,7 @@ public class UpsertOnConflictStrategy extends JDBCWriteStrategy {
     private void executeBatchUpsert(Connection connection, DataStoreInterface dataStore,
                                     List<SourceToTargetMapping> sourceToTargetMappings,
                                     Batch batch, List<Field> targetFields) throws Exception {
+        long rowsWritten = 0;
         List<UpsertStatementBuilder> queries = this.getUpsertQueries(targetFields, batch);
 
         // If all rows were invalid, then we need to skip this chunk
@@ -187,7 +185,7 @@ public class UpsertOnConflictStrategy extends JDBCWriteStrategy {
 
         for (int i = 0; i < queries.size() - 1; ++i) {
             this.getWriter().setValues(statement, sourceToTargetMappings, dataStore, queries.get(i).getRows());
-            statement.execute();
+            rowsWritten = Math.addExact(rowsWritten, statement.executeUpdate());
             statement.clearParameters();
         }
 
@@ -200,9 +198,10 @@ public class UpsertOnConflictStrategy extends JDBCWriteStrategy {
         // Execute for nth index (different number of rows in insert statement)
         this.getWriter().setValues(statement, sourceToTargetMappings, dataStore, queries.getLast().getRows());
 
-        statement.execute();
+        rowsWritten = Math.addExact(rowsWritten, statement.executeUpdate());
         statement.close();
         connection.commit();
+        this.getWriter().notifyDataInsertionObservers(rowsWritten);
     }
 
     /**

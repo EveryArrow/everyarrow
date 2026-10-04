@@ -1,0 +1,16 @@
+<svg width="43" height="40" viewBox="0 0 43 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>EveryArrow</title>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M42.7557 19.7803L33.7433 31.9108H23.5006L32.3097 19.7803L23.5006 7.64096H33.7433L42.7557 19.7803Z" fill="#FF9935"/>
+  <mask id="top-arrow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="27" height="17">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M0.0340881 0H26.0862V16.7073H0.0340881V0Z" fill="white"/>
+  </mask>
+  <g mask="url(#top-arrow)">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M8.90048 16.7073L0.0340881 -0.00117493H26.0862L23.0615 6.88572H11.7891L17.7726 16.7073H8.90048Z" fill="#E6E7E8"/>
+  </g>
+  <mask id="bottom-arrow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="22" width="27" height="18">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M0 22.8441H26.0519V39.5526H0V22.8441Z" fill="white"/>
+  </mask>
+  <g mask="url(#bottom-arrow)">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M-0.000143051 39.5526L8.8419 22.8441H17.714L11.7549 32.6657H23.0273L26.0519 39.5526H-0.000143051Z" fill="#A7DDE8"/>
+  </g>
+</svg>

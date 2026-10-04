@@ -22,7 +22,7 @@ import java.util.logging.Logger;
 /**
  * Codex: Validates tokens and enforces @Secured annotations before handler execution.
  */
-public class SecurityHook implements ServiceHook {
+public class SecurityHook implements ServiceHook, PreHandlerLifecycleHook {
     private static final Logger LOG = Logger.getLogger(SecurityHook.class.getName());
 
     public static final String INTERNAL_SECURITY_CALL_METADATA = "security.internalCall";
@@ -66,6 +66,18 @@ public class SecurityHook implements ServiceHook {
     }
 
     @Override
+    public void beforeHandlerResolution(ServiceCall call) {
+        if (call == null) return;
+        if (call.getSecurityContext() == null) call.setSecurityContext(new SecurityContext());
+        SecurityContext context = call.getSecurityContext();
+        if (isInternalSecurityCall(call) && context.getImpersonationSessionId() == null) return;
+        populateTargetMetadata(call, context);
+        boolean prepared = applyImpersonation(call, context);
+        call.getSecurityContext().setImpersonationInspected(true);
+        call.getSecurityContext().setImpersonationPrepared(prepared);
+    }
+
+    @Override
     public void before(ServiceCall call) {
         if (call == null) {
             return;
@@ -77,15 +89,24 @@ public class SecurityHook implements ServiceHook {
             call.setSecurityContext(context);
         }
 
+        if (context.isImpersonationPrepared()) {
+            if (context.getImpersonationControlResult() == null
+                    && (!(bearerTokenVerifier instanceof SecurityImpersonationProvider provider)
+                        || !provider.supportsPreparedHandler(call))) {
+                throw new SecurityAccessDeniedException("Unsupported impersonation handler");
+            }
+            return;
+        }
         context.setServiceType(call.getType());
         context.setCallSource(call.getSource());
-        if (isInternalSecurityCall(call)) {
+        if (isInternalSecurityCall(call) && context.getImpersonationSessionId() == null) {
             context.setCredentialType(SecurityContext.CredentialType.NONE);
             context.setSystemCall(true);
             return;
         }
 
         populateTargetMetadata(call, context);
+        if (!context.isImpersonationInspected() && applyImpersonation(call, context)) return;
         populatePrincipalHints(call, context);
         resolveConfiguredServiceWorker(call, context);
         if (context.isPublicRoute()) {
@@ -115,7 +136,38 @@ public class SecurityHook implements ServiceHook {
 
     @Override
     public void after(ServiceCall call, Object result) {
-        // Reserved for post-auth audit enrichment.
+        if (bearerTokenVerifier instanceof SecurityImpersonationProvider provider) provider.complete(call, true);
+    }
+
+    @Override
+    public void onException(ServiceCall call, Exception exception) {
+        // An audit outage after effects is not proof that the operation failed. Keep its intent unresolved.
+        if (exception instanceof SecurityAuditException) return;
+        if (bearerTokenVerifier instanceof SecurityImpersonationProvider provider) provider.complete(call, false);
+    }
+
+    private boolean applyImpersonation(ServiceCall call, SecurityContext context) {
+        if (!(bearerTokenVerifier instanceof SecurityImpersonationProvider provider)) return false;
+        if (provider instanceof SecurityProviderRegistry registry && !registry.hasImpersonationProvider()) {
+            return provider.before(call, null, null, null);
+        }
+        SecurityBearerTokenVerifier.VerifiedBearerToken actor = null;
+        String binding = null;
+        if (resolveCredentialType(call) == SecurityContext.CredentialType.BEARER) {
+            try { actor = verifyBearerToken(call); }
+            catch (SecurityAuthenticationException invalidCredential) {
+                provider.before(call, null, null, null);
+                throw invalidCredential;
+            }
+            // Exact credential binding deliberately fails after refresh until explicit end/restart.
+            binding = com.everyarrow.utilities.security.HashUtils.sha256(extractBearerToken(call));
+        }
+        var target = new SecurityAuthorizationResolver.AuthorizationRequest(safeServiceType(call),
+                resolveSecuredItem(call, context), resolveSecuredObjectTypeName(),
+                resolveTargetConsoleId(call, context), SecurityContext.CredentialType.BEARER,
+                actor == null ? null : actor.authProviderId(), null, null,
+                resolveCustomerIdHint(call), resolveTargetProjectId(call));
+        return provider.before(call, actor, binding, target);
     }
 
     private void populateTargetMetadata(ServiceCall call, SecurityContext context) {
@@ -269,6 +321,7 @@ public class SecurityHook implements ServiceHook {
         }
 
         String targetConsoleId = resolveTargetConsoleId(call, context);
+        String targetProjectId = resolveTargetProjectId(call);
 
         String serviceType = safeServiceType(call);
         String securedItem = resolveSecuredItem(call, context);
@@ -289,7 +342,8 @@ public class SecurityHook implements ServiceHook {
                         context.getAuthProviderId(),
                         context.getEmail(),
                         apiKey,
-                        resolveCustomerIdHint(call));
+                        resolveCustomerIdHint(call),
+                        targetProjectId);
 
         SecurityAuthorizationResolver.AuthorizationResult result = authorizationResolver.authorize(request);
         if (result == null) {
@@ -421,6 +475,11 @@ public class SecurityHook implements ServiceHook {
 
     private void injectResolvedPrincipalParams(ServiceCall call, SecurityContext context) {
         if (call == null || context == null || !context.isAuthenticated()) {
+            return;
+        }
+        // Generated business contracts are independent of authentication. The resolved
+        // identity stays on SecurityContext; legacy platform calls retain enrichment.
+        if (keepCredentialHintsOutOfParams(call)) {
             return;
         }
 
@@ -609,11 +668,44 @@ public class SecurityHook implements ServiceHook {
             return null;
         }
 
+        var declared = declaredSecurityScope(call);
+        if (declared != null && !isBlank(declared.customerId)) return declared.customerId;
+        if (keepCredentialHintsOutOfParams(call)) return null;
+
         JsonObject params = call.getParams();
         return firstNonBlank(
                 stringValue(call.getMetadata("http.customer-id")),
                 stringParam(params, "customer_id_hint"),
                 stringParam(params, "customer_id"));
+    }
+
+    private String resolveTargetProjectId(ServiceCall call) {
+        if (call == null) {
+            return null;
+        }
+
+        var declared = declaredSecurityScope(call);
+        if (declared != null && !isBlank(declared.projectId)) return declared.projectId;
+        if (keepCredentialHintsOutOfParams(call)) return null;
+
+        JsonObject params = call.getParams();
+        JsonObject innerParams = params != null
+                && params.has("params")
+                && params.get("params").isJsonObject()
+                ? params.getAsJsonObject("params")
+                : null;
+        return firstNonBlank(
+                stringValue(call.getMetadata("http.project-id")),
+                stringParam(params, "project_id"),
+                stringParam(params, "projectId"),
+                stringParam(innerParams, "project_id"),
+                stringParam(innerParams, "projectId"));
+    }
+
+    private ServiceCallDefinition.SecuredMeta declaredSecurityScope(ServiceCall call) {
+        if (engine == null || engine.getRegistry() == null || call.getType() == null) return null;
+        var definition = engine.getRegistry().getDefinition(call.getType());
+        return definition == null || definition.getAnnotations() == null ? null : definition.getAnnotations().secured;
     }
 
     private String resolveSecuredItem(ServiceCall call, SecurityContext context) {

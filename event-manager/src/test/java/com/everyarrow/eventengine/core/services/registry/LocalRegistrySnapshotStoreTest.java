@@ -69,12 +69,12 @@ class LocalRegistrySnapshotStoreTest {
         Environment.put("EA_EVENT_MANAGER_MODE", "local");
         Environment.put("EA_REGISTRY_SNAPSHOT_PATH", snapshotPath.toString());
         Environment.put("EA_EVENT_MANAGER_SURFACE_ID", "local-test");
-        Environment.put("METADB.DB_HOST", "database-that-must-not-be-contacted.invalid");
-        Environment.put("METADB.DB_NAME", "EveryArrow");
-        Environment.put("METADB.DB_USERNAME", "unused");
-        Environment.put("METADB.DB_PASSWORD", "unused");
+        Environment.put("DB_HOST", "database-that-must-not-be-contacted.invalid");
+        Environment.put("DB_NAME", "EveryArrow");
+        Environment.put("DB_USERNAME", "unused");
+        Environment.put("DB_PASSWORD", "unused");
 
-        Engine engine = new Engine(tempDirectory.resolve("plugins").toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(tempDirectory.resolve("plugins").toFile());
         engine.initialize();
 
         assertNotNull(engine.getRegistry().getDefinition("snapshot.local.run"));
@@ -89,12 +89,12 @@ class LocalRegistrySnapshotStoreTest {
         Environment.put("EA_EVENT_MANAGER_MODE", "local");
         Environment.put("EA_REGISTRY_SNAPSHOT_PATH", tempDirectory.resolve("missing-registry.json").toString());
         Environment.put("EA_QUEUE_ENABLED", "false");
-        Environment.put("METADB.DB_HOST", "database-that-must-not-be-contacted.invalid");
-        Environment.put("METADB.DB_NAME", "EveryArrow");
-        Environment.put("METADB.DB_USERNAME", "unused");
-        Environment.put("METADB.DB_PASSWORD", "unused");
+        Environment.put("DB_HOST", "database-that-must-not-be-contacted.invalid");
+        Environment.put("DB_NAME", "EveryArrow");
+        Environment.put("DB_USERNAME", "unused");
+        Environment.put("DB_PASSWORD", "unused");
 
-        Engine engine = new Engine(tempDirectory.resolve("plugins").toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(tempDirectory.resolve("plugins").toFile());
         try {
             engine.initialize();
             engine.start();
@@ -126,7 +126,7 @@ class LocalRegistrySnapshotStoreTest {
         Environment.put("EA_REGISTRY_SNAPSHOT_PATH", snapshotPath.toString());
         Environment.put("EA_EVENT_MANAGER_SURFACE_ID", "database-fallback");
 
-        Engine engine = new Engine(tempDirectory.resolve("plugins-database").toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(tempDirectory.resolve("plugins-database").toFile());
         engine.initialize();
 
         assertNotNull(engine.getRegistry().getDefinition("snapshot.database.fallback"));
@@ -141,7 +141,7 @@ class LocalRegistrySnapshotStoreTest {
         Environment.put("EA_EVENT_MANAGER_MODE", "auto");
         Environment.put("EA_REGISTRY_SNAPSHOT_PATH", tempDirectory.resolve("missing-auto.json").toString());
 
-        Engine engine = new Engine(tempDirectory.resolve("plugins-auto").toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(tempDirectory.resolve("plugins-auto").toFile());
         engine.initialize();
 
         assertEquals(RegistryRuntimeStatus.Source.DISCOVERED_LOCAL,

@@ -24,7 +24,7 @@ class SecurityMetadataValidatorTest {
 
     @Test
     void warnsWhenProtectedExternalRouteHasNoResolvableTargetApplication() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.getRegistry().registerDefinition(restDefinition("mystery.demo.protected", "/mystery/protected", false));
 
         String stderr = captureStderr(() -> SecurityMetadataValidator.validate(engine));
@@ -35,7 +35,7 @@ class SecurityMetadataValidatorTest {
 
     @Test
     void doesNotWarnWhenRouteIsExplicitlyPublic() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.getRegistry().registerDefinition(restDefinition("marketing.demo.public_demo", "/marketing/public", true));
 
         String stderr = captureStderr(() -> SecurityMetadataValidator.validate(engine));
@@ -47,7 +47,7 @@ class SecurityMetadataValidatorTest {
     void doesNotWarnWhenConsoleIdEnvIsResolvable() {
         Environment.put("MYSTERY_CONSOLE_ID", "mystery-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.getRegistry().registerDefinition(restDefinition("mystery.demo.protected", "/mystery/protected", false));
 
         String stderr = captureStderr(() -> SecurityMetadataValidator.validate(engine));
@@ -59,7 +59,7 @@ class SecurityMetadataValidatorTest {
     void doesNotWarnForHostedSecurityRouteWhenEventManagerConsoleIdIsResolvable() {
         Environment.put("EVENT_MANAGER_CONSOLE_ID", "event-manager-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.getRegistry().registerDefinition(securityRestDefinition(
                 SecurityServiceContract.ROLE_TEMPLATE_SELECT_ALL,
                 "/app-security/role-templates",
@@ -72,7 +72,7 @@ class SecurityMetadataValidatorTest {
 
     @Test
     void hostedSecurityWarningNamesEventManagerAndSecurityFallbacks() {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.getRegistry().registerDefinition(securityRestDefinition(
                 SecurityServiceContract.ROLE_TEMPLATE_SELECT_ALL,
                 "/app-security/role-templates",
@@ -89,7 +89,7 @@ class SecurityMetadataValidatorTest {
     void doesNotWarnWhenRouteUsesEventManagerApplicationKey() {
         Environment.put("EVENT_MANAGER_CONSOLE_ID", "event-manager-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition definition = restDefinition("engineShutdown", "/engine/shutdown", false);
         ServiceCallDefinition.CallMeta callMeta = new ServiceCallDefinition.CallMeta();
         callMeta.applicationKey = "EVENT_MANAGER";

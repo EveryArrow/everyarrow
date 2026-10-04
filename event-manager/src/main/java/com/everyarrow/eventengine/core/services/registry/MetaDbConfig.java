@@ -5,9 +5,7 @@ import com.everyarrow.utilities.environment.Environment;
 import java.util.Optional;
 import java.util.function.Function;
 
-/**
- * Normalizes metadata-database configuration across runtime and tooling.
- */
+/** Uses the canonical EveryArrow database identity shared by all database-backed services. */
 public record MetaDbConfig(
         String host,
         int port,
@@ -28,31 +26,17 @@ public record MetaDbConfig(
         if (lookup == null) {
             return Optional.empty();
         }
-
-        String host = firstPresent(lookup, "METADB.DB_HOST", "METADB_DB_HOST");
-        String database = firstPresent(lookup, "METADB.DB_NAME", "METADB_DB_NAME");
-        String username = firstPresent(
-                lookup,
-                "METADB.DB_USERNAME",
-                "METADB.DB_USER_NAME",
-                "METADB_DB_USERNAME",
-                "METADB_DB_USER_NAME"
-        );
-        String password = firstPresent(lookup, "METADB.DB_PASSWORD", "METADB_DB_PASSWORD");
-
+        String host = firstPresent(lookup, "DB_HOST");
+        String database = firstPresent(lookup, "DB_NAME");
+        String username = firstPresent(lookup, "DB_USERNAME", "DB_USER");
+        String password = firstPresent(lookup, "DB_PASSWORD");
         if (isBlank(host) || isBlank(database) || isBlank(username) || isBlank(password)) {
             return Optional.empty();
         }
-
-        int port = parsePort(firstPresent(lookup, "METADB.DB_PORT", "METADB_DB_PORT"));
+        int port = parsePort(firstPresent(lookup, "DB_PORT"));
         String allowPlaintextValue = firstPresent(lookup, ALLOW_PLAINTEXT_DB_CONFIG);
-        boolean ssl = resolveSsl(
-                host,
-                firstPresent(lookup, "METADB.DB_SSL", "METADB_DB_SSL"),
-                "METADB.DB_SSL",
-                allowPlaintextValue);
+        boolean ssl = resolveSsl(host, firstPresent(lookup, "DB_SSL"), "DB_SSL", allowPlaintextValue);
         boolean allowRemotePlaintext = !ssl && !isLoopbackHost(host) && parseBoolean(allowPlaintextValue);
-
         return Optional.of(new MetaDbConfig(host, port, database, username, password, ssl, allowRemotePlaintext));
     }
 
@@ -67,10 +51,7 @@ public record MetaDbConfig(
     }
 
     private static int parsePort(String value) {
-        if (isBlank(value)) {
-            return 5432;
-        }
-        return Integer.parseInt(value.trim());
+        return isBlank(value) ? 5432 : Integer.parseInt(value.trim());
     }
 
     static boolean resolveSsl(String host, String sslValue, String configKey, String allowPlaintextValue) {
@@ -78,7 +59,6 @@ public record MetaDbConfig(
         String normalizedSsl = sslValue == null ? "" : sslValue.trim();
         boolean loopback = isLoopbackHost(normalizedHost);
         boolean allowPlaintext = parseBoolean(allowPlaintextValue);
-
         if (normalizedSsl.isEmpty()) {
             if (loopback) {
                 return false;
@@ -86,7 +66,6 @@ public record MetaDbConfig(
             throw new IllegalStateException(configKey + " must be explicitly true for non-loopback DB host "
                     + normalizedHost + " or " + ALLOW_PLAINTEXT_DB_CONFIG + "=true must be set");
         }
-
         boolean useSsl = Boolean.parseBoolean(normalizedSsl);
         if (!useSsl && !loopback && !allowPlaintext) {
             throw new IllegalStateException(configKey + "=false is not allowed for non-loopback DB host "

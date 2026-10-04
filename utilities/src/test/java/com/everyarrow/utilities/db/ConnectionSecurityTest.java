@@ -30,6 +30,16 @@ class ConnectionSecurityTest {
     }
 
     @Test
+    void connectionPoolRejectsASecondDatabaseName() {
+        ConnectionPool.validateDatabaseName("EveryArrow", "EveryArrow");
+        ConnectionPool.validateDatabaseName("everyarrow", "EveryArrow");
+        ConnectionPool.validateDatabaseName(null, "EveryArrow");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> ConnectionPool.validateDatabaseName("Marketing", "EveryArrow"));
+    }
+
+    @Test
     void simpleConnectionUsesSslModeAndRejectsRemotePlaintext() {
         assertEquals("jdbc:postgresql://db.example.com:5432/app?sslmode=verify-full",
                 SimpleConnection.buildJdbcUrl("db.example.com", 5432, "app"));

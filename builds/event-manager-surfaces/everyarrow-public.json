@@ -1,0 +1,42 @@
+{
+  "surfaceId": "everyarrow-public",
+  "displayName": "EveryArrow Public Event Manager",
+  "eventManager": "everyarrow/event-manager",
+  "description": "Public EveryArrow runtime surface. The same Event Manager binary loads only the externally branded public plugin set from EA_PLUGIN_ROOT.",
+  "plugins": [
+    {
+      "name": "security",
+      "artifactId": "security-plugin",
+      "source": "plugins/security",
+      "required": true
+    },
+    {
+      "name": "perch",
+      "artifactId": "perch-plugin",
+      "source": "plugins/perch",
+      "required": true
+    },
+    {
+      "name": "everyarrow-console-plugin",
+      "runtimeId": "everyarrow-console",
+      "source": "plugins/everyarrow-console-plugin",
+      "required": true
+    },
+    {
+      "name": "dittoe-swarm-controller-plugin",
+      "runtimeId": "dittoe-swarm-controller",
+      "source": "plugins/dittoe-swarm-controller-plugin",
+      "required": true
+    },
+    {
+      "name": "foundry-plugin",
+      "source": "plugins/foundry-plugin",
+      "required": true
+    },
+    {
+      "name": "plugin-health-monitor",
+      "source": "plugins/plugin-health-monitor",
+      "required": true
+    }
+  ]
+}

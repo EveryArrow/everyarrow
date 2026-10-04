@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Any CSS included here will be global. The classic template
+ * bundles Infima by default. Infima is a CSS framework designed to
+ * work well for content-centric websites.
+ */
+
+/* You can override the default Infima variables here. */
+:root {
+  --ifm-color-primary: #FF9935;
+  /* Orange */
+  --ifm-color-primary-dark: #FF8A17;
+  --ifm-color-primary-darker: #FF8308;
+  --ifm-color-primary-darkest: #D96A00;
+  --ifm-color-primary-light: #FFA853;
+  --ifm-color-primary-lighter: #FFAF62;
+  --ifm-color-primary-lightest: #FFC58F;
+  --ifm-background-color: #FFFFFF;
+  /* White */
+  --ifm-navbar-height: 110px;
+  --ifm-navbar-background-color: transparent;
+  --ifm-footer-background-color: #FF9935;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 153, 53, 0.1);
+}
+
+/* Adjust layout for floating header */
+.main-wrapper {
+  padding-top: 20px;
+}
+
+[class*='docSidebarContainer'] {
+  padding-top: 100px !important;
+}
+
+[class*='docMainContainer'] {
+  padding-top: 100px !important;
+}
+
+/* Hide the default navbar shadow/border */
+.navbar {
+  display: none !important;
+}
+
+/* For readability concerns, you should choose a lighter palette in dark mode. */
+[data-theme='dark'] {
+  --ifm-color-primary: #FFA953;
+  --ifm-color-primary-dark: #FF9A35;
+  --ifm-color-primary-darker: #FF9426;
+  --ifm-color-primary-darkest: #F87A00;
+  --ifm-color-primary-light: #FFB871;
+  --ifm-color-primary-lighter: #FFBE80;
+  --ifm-color-primary-lightest: #FFD7AD;
+  --ifm-background-color: #1A1A1A;
+  --ifm-navbar-background-color: #1A1A1A;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 153, 53, 0.3);
+}

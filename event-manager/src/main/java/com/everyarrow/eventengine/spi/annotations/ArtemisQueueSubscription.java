@@ -21,6 +21,9 @@ public @interface ArtemisQueueSubscription {
     /** Optional JMS selector used by shared queues to route messages by properties. */
     String selector() default "";
 
+    /** Number of independent consumers Event Manager starts for this subscription. */
+    int concurrency() default 1;
+
     String applicationKey() default "";
 
     boolean open() default false;
@@ -50,4 +53,3 @@ public @interface ArtemisQueueSubscription {
     String id() default "";
 }
 */
-

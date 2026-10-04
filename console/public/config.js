@@ -1,0 +1,23 @@
+// Runtime configuration - This file can be modified after build
+window.__RUNTIME_CONFIG__ = {
+  VITE_BACKEND_SERVICES_URI: '',
+  VITE_CONSOLE_ID: '',
+  VITE_CONSOLE_SLUG: 'platform',
+  VITE_QUERY_PATH: '/ea-console/query',
+  VITE_EVENT_PATH: '/ea-console/event',
+  VITE_CONSOLE_AUTH_MODE: 'oidc',
+  VITE_FOUNDRY_QUERY_PATH: '/foundry/query',
+  VITE_FOUNDRY_EVENT_PATH: '/foundry/event',
+  VITE_KEYCLOAK_CLIENT_ID: 'everyarrow-app',
+  VITE_KEYCLOAK_REALM: 'everyarrow',
+  VITE_KEYCLOAK_URL: '',
+  VITE_SOCKET_URI: '',
+  VITE_SOCKET_SERVER_PATH: '/socket.io/',
+  VITE_BACKEND_LAMBDA_API_KEY: '',
+  VITE_BACKEND_LAMBDA_INSTANCE_ID: '',
+  VITE_BACKEND_LAMBDA_URI: '',
+  VITE_ENABLE_DEBUG: 'false',
+  VITE_STRIPE_PUBLISHABLE_KEY: '',
+  VITE_REGISTRATION_REQUIRED: 'false',
+  VITE_REGISTRATION_PATH: '/ea-registration',
+};

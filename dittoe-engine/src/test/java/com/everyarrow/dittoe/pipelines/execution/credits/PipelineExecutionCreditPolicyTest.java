@@ -21,13 +21,15 @@ class PipelineExecutionCreditPolicyTest {
     }
 
     @Test
-    void calculatesCreditsFromRowsReadOrWritten() {
-        assertEquals(1, policy.creditsForRows(0, 0));
-        assertEquals(1, policy.creditsForRows(1, 0));
-        assertEquals(1, policy.creditsForRows(999, 0));
-        assertEquals(1, policy.creditsForRows(1_000, 0));
-        assertEquals(2, policy.creditsForRows(1_001, 0));
+    void chargesOnlyWrittenTargetRows() {
+        assertEquals(0, policy.creditsForRows(0, 0));
+        assertEquals(0, policy.creditsForRows(1, 0));
+        assertEquals(0, policy.creditsForRows(999, 0));
+        assertEquals(0, policy.creditsForRows(1_000, 0));
+        assertEquals(0, policy.creditsForRows(1_001, 0));
         assertEquals(2, policy.creditsForRows(5, 1_001));
+        assertEquals(1, policy.creditsForRows(1_000_000_000, 1_000));
+        assertEquals(1_000_000, policy.creditsForRows(0, 1_000_000_000));
     }
 
     @Test
@@ -40,9 +42,13 @@ class PipelineExecutionCreditPolicyTest {
     }
 
     @Test
-    void recordsFuturePersistenceTarget() {
-        assertEquals("everyarrow_development", PipelineExecutionCreditPolicy.DATABASE_NAME);
+    void usesConfiguredRatesWithoutOverflow() {
+        var configured = new PipelineExecutionCreditPolicy(250);
+        assertEquals(2, configured.creditsForRows(9_000, 251));
+        assertEquals(Long.MAX_VALUE, new PipelineExecutionCreditPolicy(1).creditsForRows(0, Long.MAX_VALUE));
+        assertEquals(Long.MAX_VALUE / 1_000 + 1, policy.creditsForRows(0, Long.MAX_VALUE));
         assertEquals("finance", PipelineExecutionCreditPolicy.SCHEMA_NAME);
+        assertThrows(IllegalArgumentException.class, () -> new PipelineExecutionCreditPolicy(0));
     }
 
     @Test

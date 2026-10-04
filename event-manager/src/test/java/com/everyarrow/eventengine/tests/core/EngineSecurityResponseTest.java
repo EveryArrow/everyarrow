@@ -16,8 +16,10 @@ import com.everyarrow.eventengine.core.services.plugins.PluginManager;
 import com.everyarrow.eventengine.core.services.runtime.SecurityContext;
 import com.everyarrow.eventengine.core.services.runtime.ServiceCall;
 import com.everyarrow.eventengine.core.services.runtime.ServiceCallSource;
+import com.everyarrow.eventengine.spi.handler.PluginExecutionException;
 import com.everyarrow.eventengine.spi.handler.ServiceCallHandler;
 import com.everyarrow.eventengine.spi.model.ServiceCallDefinition;
+import com.everyarrow.eventengine.spi.model.ServiceCallExecutionStatus;
 import com.everyarrow.eventengine.spi.model.ServiceCallResponse;
 import com.everyarrow.utilities.environment.Environment;
 import com.google.gson.JsonElement;
@@ -30,6 +32,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EngineSecurityResponseTest {
 
@@ -40,7 +45,7 @@ class EngineSecurityResponseTest {
 
     @Test
     void securityAccessDeniedMapsToForbiddenResponse() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType("tests.secured.echo");
         def.setSource("core:test");
@@ -58,7 +63,7 @@ class EngineSecurityResponseTest {
 
     @Test
     void securityAuthenticationFailureMapsToUnauthorizedResponse() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType("tests.secured.echo");
         def.setSource("core:test");
@@ -106,7 +111,7 @@ class EngineSecurityResponseTest {
     void securedExternalCallFailsClosedWhenSecurityPluginIsAbsent() throws Exception {
         Environment.put("TESTS_CONSOLE_ID", "tests-app-123");
 
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType("tests.secured.echo");
         def.setSource("core:test");
@@ -130,7 +135,7 @@ class EngineSecurityResponseTest {
 
     @Test
     void handlerFailureMapsToServerErrorWithoutRawException() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType("tests.secured.fail");
         def.setSource("core:test");
@@ -143,11 +148,58 @@ class EngineSecurityResponseTest {
 
         assertEquals(500, response.getHttpStatus());
         assertEquals("Internal server error", response.getBodyAsObject().get("error").getAsString());
+        assertFalse(response.isSuccessful());
+        assertEquals(ServiceCallExecutionStatus.FAILED, response.getExecutionStatus());
+        assertNotNull(response.getFailure());
+        assertEquals("service.unhandled_failure", response.getFailure().getCode());
+        assertEquals("internal handler detail", response.getFailure().getMessage());
+        assertEquals("FAILED", call.getMetadata("execution.status"));
+    }
+
+    @Test
+    void pluginFailurePreservesInternalEvidenceWithoutExposingItToCaller() throws Exception {
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
+        ServiceCallDefinition def = new ServiceCallDefinition();
+        def.setServiceType("tests.plugin.fail");
+        def.setSource("core:test");
+        engine.getRegistry().register("tests.plugin.fail", new EvidenceFailingHandler(), def);
+
+        ServiceCall call = new ServiceCall();
+        call.setType("tests.plugin.fail");
+
+        ServiceCallResponse response = engine.execute(call);
+
+        assertFalse(response.isSuccessful());
+        assertEquals("openai.invalid_grading_response", response.getFailure().getCode());
+        assertFalse(response.getFailure().isRetryable());
+        assertEquals("raw provider response", response.getFailure().getEvidence().get("raw_response").getAsString());
+        assertFalse(response.toJson().contains("raw provider response"));
+        assertFalse(response.toJson().contains("provider schema mismatch"));
+    }
+
+    @Test
+    void recordedPluginFailureCannotBeSquelchedByAHandlerReturnValue() throws Exception {
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
+        ServiceCallDefinition def = new ServiceCallDefinition();
+        def.setServiceType("tests.plugin.squelched");
+        def.setSource("core:test");
+        engine.getRegistry().register("tests.plugin.squelched", new SquelchingHandler(), def);
+
+        ServiceCall call = new ServiceCall();
+        call.setType("tests.plugin.squelched");
+
+        ServiceCallResponse response = engine.execute(call);
+
+        assertFalse(response.isSuccessful());
+        assertEquals("openai.transport_failure", response.getFailure().getCode());
+        assertEquals("FAILED", call.getMetadata("execution.status"));
     }
 
     @Test
     void explicitDatabaseErrorBodyMapsToServerError() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
+        RecordingFailureHook failureHook = new RecordingFailureHook();
+        engine.getHookManager().register(failureHook);
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType("tests.database.error");
         def.setSource("core:test");
@@ -166,12 +218,50 @@ class EngineSecurityResponseTest {
         ServiceCallResponse response = engine.execute(call);
 
         assertEquals(500, response.getHttpStatus());
+        assertFalse(response.isSuccessful());
         assertEquals("error", response.getBodyAsObject().get("status").getAsString());
+        assertEquals("service.returned_failure", response.getFailure().getCode());
+        assertEquals("FAILED", call.getMetadata("execution.status"));
+        assertTrue(failureHook.failed);
+        assertFalse(failureHook.succeeded);
+    }
+
+    @Test
+    void explicitSuccessFalseBodyRunsFailureLifecycle() throws Exception {
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
+        RecordingFailureHook failureHook = new RecordingFailureHook();
+        engine.getHookManager().register(failureHook);
+        ServiceCallDefinition def = new ServiceCallDefinition();
+        def.setServiceType("tests.explicit.failure");
+        def.setSource("core:test");
+        engine.getRegistry().register("tests.explicit.failure",
+                (params, type, source) -> {
+                    JsonObject body = new JsonObject();
+                    body.addProperty("success", false);
+                    body.addProperty("message", "project not found");
+                    return body;
+                },
+                def);
+
+        ServiceCall call = new ServiceCall();
+        call.setType("tests.explicit.failure");
+
+        ServiceCallResponse response = engine.execute(call);
+
+        assertEquals(500, response.getHttpStatus());
+        assertFalse(response.isSuccessful());
+        assertFalse(response.getBodyAsObject().get("success").getAsBoolean());
+        assertEquals("project not found", response.getBodyAsObject().get("message").getAsString());
+        assertNotNull(response.getBodyAsObject().get("correlationId"));
+        assertEquals("service.returned_failure", response.getFailure().getCode());
+        assertEquals("FAILED", call.getMetadata("execution.status"));
+        assertTrue(failureHook.failed);
+        assertFalse(failureHook.succeeded);
     }
 
     @Test
     void openExternalCallRunsWhenSecurityPluginIsAbsent() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = new ServiceCallDefinition();
         def.setServiceType("tests.open.echo");
         def.setSource("core:test");
@@ -193,7 +283,7 @@ class EngineSecurityResponseTest {
 
     @Test
     void legacyHandlerReceivesRuntimeSourceName() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = publicDefinition("tests.source.echo");
         engine.getRegistry().register("tests.source.echo", new SourceEchoHandler(), def);
 
@@ -210,7 +300,7 @@ class EngineSecurityResponseTest {
 
     @Test
     void typedHandlerReceivesFullRuntimeCall() throws Exception {
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         ServiceCallDefinition def = publicDefinition("tests.typed.echo");
         engine.getRegistry().register("tests.typed.echo", new TypedEchoHandler(), def);
 
@@ -339,6 +429,43 @@ class EngineSecurityResponseTest {
         }
     }
 
+    private static final class EvidenceFailingHandler implements ServiceCallHandler {
+
+        @Override
+        public JsonObject execute(JsonObject params, String type, String source) {
+            JsonObject evidence = new JsonObject();
+            evidence.addProperty("raw_response", "raw provider response");
+            throw new PluginExecutionException(
+                    "openai.invalid_grading_response",
+                    "provider schema mismatch",
+                    false,
+                    evidence,
+                    null);
+        }
+    }
+
+    private static final class SquelchingHandler implements ServiceCallHandler {
+
+        @Override
+        public JsonElement execute(ServiceCall call) {
+            PluginExecutionException failure = new PluginExecutionException(
+                    "openai.transport_failure",
+                    "request timed out",
+                    true,
+                    new JsonObject(),
+                    null);
+            call.getExecutionContext().recordFailure(failure);
+            JsonObject misleadingSuccess = new JsonObject();
+            misleadingSuccess.addProperty("ok", true);
+            return misleadingSuccess;
+        }
+
+        @Override
+        public JsonObject execute(JsonObject params, String type, String source) {
+            throw new AssertionError("typed handler should receive the full ServiceCall");
+        }
+    }
+
     private static final class DenyHook implements ServiceHook {
 
         @Override
@@ -371,5 +498,24 @@ class EngineSecurityResponseTest {
         def.annotations.secured = new ServiceCallDefinition.SecuredMeta();
         def.annotations.secured.isPublic = true;
         return def;
+    }
+
+    private static final class RecordingFailureHook implements ServiceHook {
+        private boolean succeeded;
+        private boolean failed;
+
+        @Override
+        public void before(ServiceCall call) {
+        }
+
+        @Override
+        public void after(ServiceCall call, Object result) {
+            succeeded = true;
+        }
+
+        @Override
+        public void onException(ServiceCall call, Exception ex) {
+            failed = true;
+        }
     }
 }

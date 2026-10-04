@@ -61,6 +61,25 @@ public class HookManager {
         }
     }
 
+    /**
+     * Executes only lifecycle hooks that explicitly support calls without a
+     * resolved handler. This keeps handler-dependent hooks out of resolution
+     * failures while allowing Perch to record the attempted execution.
+     */
+    public void beforeHandlerResolution(ServiceCall call) throws Exception {
+        for (ServiceHook hook : snapshot()) {
+            if (!(hook instanceof PreHandlerLifecycleHook lifecycleHook)) {
+                continue;
+            }
+            try {
+                lifecycleHook.beforeHandlerResolution(call);
+            } catch (Exception e) {
+                logger.warning("Pre-handler hook failed: " + hook.getClass().getSimpleName() + " - " + e.getMessage());
+                throw e;
+            }
+        }
+    }
+
     /** Execute all after() hooks in reverse order. */
     public void after(ServiceCall call, Object result) {
         List<ServiceHook> reversed = snapshot();
@@ -69,6 +88,7 @@ public class HookManager {
             try {
                 hook.after(call, result);
             } catch (Exception e) {
+                if (e instanceof SecurityAuditException auditFailure) throw auditFailure;
                 logger.warning("Hook after() failed: " + hook.getClass().getSimpleName() + " - " + e.getMessage());
             }
         }

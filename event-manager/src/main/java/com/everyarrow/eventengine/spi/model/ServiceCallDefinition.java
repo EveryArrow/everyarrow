@@ -67,6 +67,9 @@ public class ServiceCallDefinition {
     public Annotations annotations = new Annotations();
 
     public static class Annotations {
+        /** Opaque deployment connection reference, never supplied by request parameters. */
+        public String databaseConnection;
+        public com.google.gson.JsonObject requestSchema;
         public CallMeta call;
         public PerchMeta perch;
         public DatabaseCorrelationMeta databaseCorrelation;
@@ -91,6 +94,7 @@ public class ServiceCallDefinition {
     public static class CallMeta {
         public String applicationKey;
         public boolean open;
+        public UsagePurpose usagePurpose = UsagePurpose.OPERATION;
     }
 
     public static class PerchMeta {
@@ -131,6 +135,9 @@ public class ServiceCallDefinition {
     }
 
     public static class SecuredMeta {
+        /** Registry-owned authorization scope, independent of business request fields. */
+        public String customerId;
+        public String projectId;
         public List<String> roles;
         public List<String> scopes;
         public boolean isPublic;
@@ -170,6 +177,7 @@ public class ServiceCallDefinition {
         public String destination;
         public int maxRetries = 3;
         public String selector;
+        public int concurrency = 1;
 
         // helps tests + debugging + future method-specific dispatch
         public String declaringClass;
@@ -444,6 +452,7 @@ public class ServiceCallDefinition {
 
     public boolean hasAnnotations() {
         return hasRestRoute() ||
+                annotations.requestSchema != null ||
                 hasWebhook() ||
                 hasWebSocketRoute() ||
                 hasCalendarJobs() ||
@@ -563,6 +572,10 @@ public class ServiceCallDefinition {
         }
 
         Annotations merged = new Annotations();
+        merged.databaseConnection = override.databaseConnection != null
+                ? override.databaseConnection : base.databaseConnection;
+        var requestSchema = override.requestSchema != null ? override.requestSchema : base.requestSchema;
+        merged.requestSchema = requestSchema == null ? null : requestSchema.deepCopy();
         merged.call = mergeCall(base.call, override.call);
         merged.perch = mergePerch(base.perch, override.perch);
         merged.databaseCorrelation = override.databaseCorrelation != null
@@ -600,12 +613,16 @@ public class ServiceCallDefinition {
         if (base != null) {
             merged.applicationKey = base.applicationKey;
             merged.open = base.open;
+            merged.usagePurpose = base.usagePurpose;
         }
         if (override != null) {
             if (!isBlank(override.applicationKey)) {
                 merged.applicationKey = override.applicationKey;
             }
             merged.open = override.open;
+            if (override.usagePurpose != null) {
+                merged.usagePurpose = override.usagePurpose;
+            }
         }
         return merged;
     }

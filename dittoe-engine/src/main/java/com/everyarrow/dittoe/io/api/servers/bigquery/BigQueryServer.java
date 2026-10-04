@@ -2,13 +2,28 @@ package com.everyarrow.dittoe.io.api.servers.bigquery;
 
 import org.everyarrow.dittoe.schema.Field;
 import com.everyarrow.dittoe.io.OrchestrationMetadataProvider;
+import com.everyarrow.dittoe.io.NewTargetDefinition;
+import com.everyarrow.dittoe.io.FieldNameRules;
+import com.everyarrow.dittoe.io.ObjectNameRules;
+import com.everyarrow.dittoe.io.TargetDefinitionException;
+import com.everyarrow.dittoe.io.NewTargetDefinitionProvider;
+import com.everyarrow.dittoe.io.ResourceIdentityProvider;
+import com.everyarrow.dittoe.io.QualifiedResourceFieldProvider;
+import com.everyarrow.dittoe.io.QualifiedResourceIdentity;
+import com.everyarrow.dittoe.io.ProgressResourceCatalog;
+import com.everyarrow.dittoe.io.ResourceDiscoveryProgress;
 import com.everyarrow.dittoe.io.ResourcePresentation;
 import com.everyarrow.dittoe.io.ResourcePropertyDescriptor;
+import com.everyarrow.dittoe.io.TargetPropertyDescriptor;
+import com.everyarrow.dittoe.io.TargetPropertyInputType;
+import com.everyarrow.dittoe.io.TargetResourceDefinition;
+import com.everyarrow.dittoe.io.WriteStrategy;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.bigquery.*;
 import com.everyarrow.dittoe.io.api.APIServer;
 import com.everyarrow.dittoe.io.api.servers.bigquery.reader.BigQueryReader;
 import com.everyarrow.dittoe.io.api.servers.bigquery.writer.BigQueryWriter;
+import com.everyarrow.dittoe.io.api.servers.bigquery.writer.strategy.BigQueryWriteStrategy;
 import com.everyarrow.dittoe.pipelines.execution.abstraction.ExecutionException;
 import com.everyarrow.dittoe.utility.security.SqlSafety;
 import org.everyarrow.dittoe.schema.DataType;
@@ -27,11 +42,20 @@ import static com.everyarrow.utilities.property.PropertyManagement.validatePrope
  * Abstract class representing a JDBC-based database server.
  * It provides functionality to test the connection and retrieve resources (tables and columns).
  */
-public class BigQueryServer extends APIServer implements BigQueryServerConnector, OrchestrationMetadataProvider {
+public class BigQueryServer extends APIServer implements BigQueryServerConnector, OrchestrationMetadataProvider,
+        ResourceIdentityProvider, NewTargetDefinitionProvider, QualifiedResourceFieldProvider, ProgressResourceCatalog {
     private static final ResourcePresentation RESOURCE_PRESENTATION = new ResourcePresentation(
             "Table",
             List.of(new ResourcePropertyDescriptor("dataset", "Dataset", true))
     );
+    public static final ObjectNameRules DATASET_NAME_RULES = new ObjectNameRules(
+            1, 1024, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_",
+            "Use 1–1024 letters, numbers, or underscores; hyphens are not allowed.");
+    // Dataset provisioning belongs to platform setup; wizard definitions create tables only.
+    private static final NewTargetDefinition NEW_TABLE_DEFINITION = new NewTargetDefinition(
+            "Table",
+            List.of(new TargetPropertyDescriptor("dataset", "Dataset", TargetPropertyInputType.SELECT, true, DATASET_NAME_RULES)), null, null,
+            new FieldNameRules("[\\p{L}\\p{N}\\p{Pc}\\p{Pd}\\p{M}\\p{Z}\\x09-\\x0D\\x85&%=+:\\x27<>#|]"));
     private static final Map<DataType, StandardSQLTypeName> dataTypeToStandardSQLTypeMap = new LinkedHashMap<>();
     private static final Map<StandardSQLTypeName, DataType> standardSQLTypeToDataTypeMap = new LinkedHashMap<>();
 
@@ -51,7 +75,17 @@ public class BigQueryServer extends APIServer implements BigQueryServerConnector
     }
 
     public static StandardSQLTypeName dataTypeToStandardSQLType(DataType dataType) {
-        return dataTypeToStandardSQLTypeMap.get(dataType);
+        StandardSQLTypeName result = dataTypeToStandardSQLTypeMap.get(dataType);
+        if (result == null) {
+            throw new IllegalArgumentException("BigQuery does not support target datatype: " + dataType);
+        }
+        return result;
+    }
+
+    @Override
+    public DataType targetDataType(DataType sourceType) {
+        dataTypeToStandardSQLType(sourceType);
+        return sourceType == DataType.XML ? DataType.String : sourceType;
     }
 
     public static DataType standardSQLTypeToDataType(StandardSQLTypeName standardSQLType) {
@@ -61,6 +95,154 @@ public class BigQueryServer extends APIServer implements BigQueryServerConnector
     @Override
     public ResourcePresentation getResourcePresentation() {
         return RESOURCE_PRESENTATION;
+    }
+
+    @Override
+    public List<String> resourceIdentityPropertyKeys() {
+        return List.of("dataset");
+    }
+
+    @Override
+    public Optional<NewTargetDefinition> describeNewTargetDefinition(Class<? extends WriteStrategy> writeStrategyType) {
+        return writeStrategyType != null && BigQueryWriteStrategy.class.isAssignableFrom(writeStrategyType)
+                ? Optional.of(NEW_TABLE_DEFINITION)
+                : Optional.empty();
+    }
+
+    @Override
+    public TargetResourceDefinition validateTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            TargetResourceDefinition definition) {
+        TargetResourceDefinition validated = NewTargetDefinitionProvider.super
+                .validateTargetDefinition(writeStrategyType, definition);
+        SqlSafety.requireSafeIdentifierSegment(validated.resourceName(), "BigQuery table");
+        validateTargetDataset(validated.resourceProperties());
+        return validated;
+    }
+
+    @Override
+    public List<String> discoverTargetPropertyOptions(String propertyKey) {
+        if (!"dataset".equals(propertyKey)) {
+            return NewTargetDefinitionProvider.super.discoverTargetPropertyOptions(propertyKey);
+        }
+        String project = getConnectionDetails().get("project");
+        if (project == null || project.isBlank() || bigQueryClient == null) {
+            throw new TargetDefinitionException("BigQuery connection must be initialized before listing datasets.");
+        }
+        try {
+            Set<String> datasets = new TreeSet<>();
+            for (Dataset dataset : bigQueryClient.listDatasets(project).iterateAll()) {
+                datasets.add(dataset.getDatasetId().getDataset());
+            }
+            return List.copyOf(datasets);
+        } catch (BigQueryException exception) {
+            throw new TargetDefinitionException("Could not list BigQuery datasets. Check the saved connection permissions.", exception);
+        }
+    }
+
+    @Override
+    public void validateResourcePrerequisites(Resource resource) {
+        if (resource == null || resource.getResourceProperties() == null) {
+            throw new TargetDefinitionException("BigQuery resource requires a dataset.");
+        }
+        validateExistingDataset(resource.getResourceProperties().get("dataset"));
+    }
+
+    @Override
+    public void validateResourcePrerequisites(Resource resource, boolean source) {
+        if (source) {
+            validateResourcePrerequisites(resource);
+        } else {
+            validateTargetDataset(resource.getResourceProperties());
+        }
+    }
+
+    private void validateTargetDataset(Map<String, String> properties) {
+        if (!"true".equals(properties.get("createDatasetIfMissing"))) {
+            validateExistingDataset(properties.get("dataset"));
+            return;
+        }
+        DATASET_NAME_RULES.validate(properties.get("dataset"), "Dataset");
+        String location = properties.get("datasetLocation");
+        if (location == null || !location.matches("[A-Za-z][A-Za-z0-9-]{0,62}")) {
+            throw new TargetDefinitionException("Dataset location is required; enter a valid location such as US or us-central1.");
+        }
+        try {
+            Dataset existing = bigQueryClient.getDataset(datasetId(properties));
+            requireMatchingLocation(existing, location);
+        } catch (BigQueryException exception) {
+            throw new TargetDefinitionException("Could not verify the dataset. Check connection permissions.", exception);
+        }
+    }
+
+    private DatasetId datasetId(Map<String, String> properties) {
+        String project = getConnectionDetails().get("project");
+        if (project == null || project.isBlank() || bigQueryClient == null) {
+            throw new TargetDefinitionException("BigQuery connection requires a project before preparing a dataset.");
+        }
+        return DatasetId.of(project, properties.get("dataset"));
+    }
+
+    private static void requireMatchingLocation(Dataset dataset, String location) {
+        if (dataset != null && (dataset.getLocation() == null || !location.equalsIgnoreCase(dataset.getLocation()))) {
+            throw new TargetDefinitionException("The existing dataset has a different location. Select its location before running.");
+        }
+    }
+
+    @Override
+    public void prepareTargetResource(Resource resource) {
+        Map<String, String> properties = resource.getResourceProperties();
+        if (!"true".equals(properties.get("createDatasetIfMissing"))) {
+            return;
+        }
+        validateTargetDataset(properties);
+        DatasetId id = datasetId(properties);
+        String location = properties.get("datasetLocation");
+        try {
+            if (bigQueryClient.getDataset(id) == null) {
+                try {
+                    bigQueryClient.create(DatasetInfo.newBuilder(id).setLocation(location).build());
+                } catch (BigQueryException exception) {
+                    if (exception.getCode() != 409) { throw exception; }
+                }
+            }
+            Dataset existing = bigQueryClient.getDataset(id);
+            if (existing == null) { throw new TargetDefinitionException("Dataset creation could not be verified."); }
+            requireMatchingLocation(existing, location);
+        } catch (BigQueryException exception) {
+            throw new TargetDefinitionException("Could not create the dataset. Check its location and the connection's dataset creation permission.", exception);
+        }
+    }
+
+    /** Read-only prerequisite check; defining a table never provisions a dataset. */
+    public void validateExistingDataset(String dataset) {
+        DATASET_NAME_RULES.validate(dataset, "Dataset");
+        try {
+            if (!datasetExists(dataset)) {
+                throw new TargetDefinitionException("Dataset does not exist in the configured BigQuery project. Select an existing dataset.");
+            }
+        } catch (BigQueryException exception) {
+            throw new TargetDefinitionException("Could not verify the BigQuery dataset. Check its existence and the connection permissions.", exception);
+        }
+    }
+
+    protected boolean datasetExists(String dataset) {
+        String project = getConnectionDetails().get("project");
+        if (project == null || project.isBlank() || bigQueryClient == null) {
+            throw new TargetDefinitionException("BigQuery connection must be initialized with a project before validating its dataset.");
+        }
+        return bigQueryClient.getDataset(DatasetId.of(project, dataset)) != null;
+    }
+
+    @Override
+    public Optional<TargetResourceDefinition> suggestTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            Resource sourceResource) {
+        if (describeNewTargetDefinition(writeStrategyType).isEmpty() || sourceResource == null
+                || sourceResource.getResourceName() == null || sourceResource.getResourceName().isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(new TargetResourceDefinition(sourceResource.getResourceName(), Map.of()));
     }
 
     @Override
@@ -113,6 +295,7 @@ public class BigQueryServer extends APIServer implements BigQueryServerConnector
         dataTypeToStandardSQLTypeMap.put(DataType.JSONB, StandardSQLTypeName.JSON);
         dataTypeToStandardSQLTypeMap.put(DataType.Number, StandardSQLTypeName.NUMERIC);
         dataTypeToStandardSQLTypeMap.put(DataType.Bytes, StandardSQLTypeName.BYTES);
+        dataTypeToStandardSQLTypeMap.put(DataType.XML, StandardSQLTypeName.STRING);
 
         dataTypeToStandardSQLTypeMap.forEach((key, value) -> standardSQLTypeToDataTypeMap.putIfAbsent(value, key));
     }
@@ -254,20 +437,25 @@ public class BigQueryServer extends APIServer implements BigQueryServerConnector
 
     @Override
     public List<Resource> getResources() {
+        return getResources(progress -> { });
+    }
+
+    @Override
+    public List<Resource> getResources(java.util.function.Consumer<ResourceDiscoveryProgress> progress) {
         try {
             List<Resource> resources = new LinkedList<>();
             String projectId = this.getConnectionDetails().get("project");
             BigQuery bigQuery = this.getBigQueryClient();
 
-            // Get all primary key columns for all tables in one query
-            Map<String, List<String>> allPrimaryKeyColumns = getAllPrimaryKeyColumns(projectId);
-
+            progress.accept(new ResourceDiscoveryProgress("Discovering BigQuery datasets", 0));
             for (Dataset dataset : bigQuery.listDatasets(projectId).iterateAll()) {
                 String datasetName = dataset.getDatasetId().getDataset();
 
                 int counter = 1;
                 // Iterate through all tables in the dataset
+                progress.accept(new ResourceDiscoveryProgress("Listing tables in dataset " + datasetName, resources.size()));
                 for (Table table : bigQuery.listTables(datasetName).iterateAll()) {
+                    progress.accept(new ResourceDiscoveryProgress("Reading table metadata: " + datasetName + "." + table.getTableId().getTable(), resources.size()));
                     table = bigQuery.getTable(table.getTableId());
                     Resource resource = new Resource();
                     resource.setResourceID(counter++);
@@ -283,19 +471,12 @@ public class BigQueryServer extends APIServer implements BigQueryServerConnector
                         continue;
                     }
 
-                    // Get primary key columns from the pre-loaded map
-//                    String tableKey = datasetName + "." + tableName;
-//                    List<String> primaryKeyColumns = allPrimaryKeyColumns.getOrDefault(tableKey, new ArrayList<>());
-//                    if (!primaryKeyColumns.isEmpty()) {
-//                        resource.getResourceProperties().put(BigQueryWriter.PRIMARY_KEY_COLUMNS, String.join(",", primaryKeyColumns));
-//                        resource.getResourceProperties().put(BigQueryWriter.MERGE, "true");
-//                        logger.info("Found primary key columns for table {}: {}", tableKey, primaryKeyColumns);
-//                    }
-
                     resources.add(resource);
+                    progress.accept(new ResourceDiscoveryProgress("Discovered table: " + datasetName + "." + tableName, resources.size()));
                 }
             }
 
+            progress.accept(new ResourceDiscoveryProgress("BigQuery catalog loaded", resources.size()));
             return resources;
         } catch (Exception e) {
             throw new RuntimeException("Error occurred while retrieving resources", e);
@@ -303,77 +484,38 @@ public class BigQueryServer extends APIServer implements BigQueryServerConnector
     }
 
 
-    /**
-     * Gets fields for multiple resources in an optimized manner.
-     * Groups resources by dataset to minimize API calls.
-     * All resources must have a dataset property set.
-     *
-     * @param resources List of resources to get fields for
-     * @return Map of resource name to list of fields
-     */
+    @Override
+    public Optional<List<Field>> getResourceFields(QualifiedResourceIdentity identity) {
+        if (!identity.identityProperties().keySet().equals(Set.of("dataset"))) {
+            throw new IllegalArgumentException("BigQuery identity requires exactly dataset");
+        }
+        String dataset = identity.identityProperties().get("dataset");
+        String project = getConnectionDetails().get("project");
+        if (dataset == null || dataset.isBlank() || project == null || project.isBlank()) {
+            throw new IllegalArgumentException("BigQuery project and dataset are required");
+        }
+        TableId tableId = TableId.of(project, dataset, identity.resourceName());
+        // Provider/authentication errors propagate. Only absence is an empty result.
+        Table table = getBigQueryClient().getTable(tableId);
+        if (table == null || table.getDefinition().getSchema() == null) return Optional.empty();
+        return Optional.of(List.copyOf(extractFieldsFromTable(table, identity.resourceName())));
+    }
+
     @Override
     public Map<String, List<Field>> getResourcesFields(List<Resource> resources) {
-        Map<String, List<Field>> result = new HashMap<>();
-
-        if (resources == null || resources.isEmpty()) {
-            return result;
-        }
-
-        try {
-            BigQuery bigQuery = this.getBigQueryClient();
-
-            // Group resources by dataset for efficient batch processing
-            Map<String, List<Resource>> resourcesByDataset = new HashMap<>();
-
-            for (Resource resource : resources) {
-                String tableName = resource.getResourceName();
-                if (tableName == null || tableName.isBlank()) {
-                    throw new RuntimeException("Resource name (table) cannot be null or blank");
-                }
-
-                String dataset = resource.getResourceProperties().get("dataset");
-                if (dataset == null || dataset.isBlank()) {
-                    throw new RuntimeException("Dataset property is required for resource '" + tableName + "'");
-                }
-
-                resourcesByDataset.computeIfAbsent(dataset, k -> new ArrayList<>()).add(resource);
+        Map<String, List<Field>> result = new LinkedHashMap<>();
+        if (resources == null || resources.isEmpty()) return result;
+        Set<String> names = new HashSet<>();
+        // Legacy return keys cannot represent same-named tables from different datasets.
+        for (Resource resource : resources) {
+            if (!names.add(resource.getResourceName())) {
+                throw new IllegalArgumentException("Duplicate resource names require separate qualified field lookups");
             }
-
-            // Process resources grouped by dataset
-            for (Map.Entry<String, List<Resource>> entry : resourcesByDataset.entrySet()) {
-                String dataset = entry.getKey();
-                List<Resource> datasetResources = entry.getValue();
-
-                // Build a map of table names for quick lookup
-                Map<String, Resource> tableNameToResource = new HashMap<>();
-                for (Resource resource : datasetResources) {
-                    tableNameToResource.put(resource.getResourceName(), resource);
-                }
-
-                // Fetch all tables in this dataset in one call
-                try {
-                    for (Table table : bigQuery.listTables(dataset).iterateAll()) {
-                        String tableName = table.getTableId().getTable();
-                        Resource resource = tableNameToResource.get(tableName);
-
-                        if (resource != null) {
-                            // Get full table details with schema
-                            Table fullTable = bigQuery.getTable(table.getTableId());
-                            List<Field> fields = extractFieldsFromTable(fullTable, tableName);
-                            if (fields != null) {
-                                result.put(tableName, fields);
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    this.getLogger().warn("Failed to list tables in dataset {}: {}", dataset, e.getMessage());
-                }
-            }
-
-        } catch (Exception e) {
-            this.getLogger().error("Failed to get fields for multiple resources: {}", e.getMessage());
         }
-
+        for (Resource resource : resources) {
+            getResourceFields(getQualifiedResourceIdentity(resource))
+                    .ifPresent(fields -> result.put(resource.getResourceName(), fields));
+        }
         return result;
     }
 

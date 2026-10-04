@@ -1,0 +1,336 @@
+{
+  "registry": {
+    "pluginId": "perch",
+    "database": "EveryArrow",
+    "schema": "perch",
+    "servicePrefix": "perch.telemetry",
+    "routeStyle": "none",
+    "trustBoundary": "internal-platform"
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "perch"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_group_by_name",
+      "serviceType": "perch.telemetry.get_group_by_name",
+      "description": "Internal Perch group lookup.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "create_group",
+      "serviceType": "perch.telemetry.create_group",
+      "description": "Internal Perch group creation.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "update_group",
+      "serviceType": "perch.telemetry.update_group",
+      "description": "Synchronize Perch group display metadata for a stable instrument identity.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "start_group",
+      "serviceType": "perch.telemetry.start_group",
+      "description": "Internal Perch group start lifecycle event.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "end_group",
+      "serviceType": "perch.telemetry.end_group",
+      "description": "Internal Perch group end lifecycle event.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_job_by_name",
+      "serviceType": "perch.telemetry.get_job_by_name",
+      "description": "Internal Perch job lookup.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "create_job",
+      "serviceType": "perch.telemetry.create_job",
+      "description": "Internal Perch job creation.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "update_job",
+      "serviceType": "perch.telemetry.update_job",
+      "description": "Synchronize Perch job display metadata for a stable instrument identity.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "start_job",
+      "serviceType": "perch.telemetry.start_job",
+      "description": "Internal Perch job start lifecycle event.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "end_job",
+      "serviceType": "perch.telemetry.end_job",
+      "description": "Internal Perch job end lifecycle event.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_task_by_name",
+      "serviceType": "perch.telemetry.get_task_by_name",
+      "description": "Internal Perch task lookup.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "create_task",
+      "serviceType": "perch.telemetry.create_task",
+      "description": "Internal Perch task creation.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "start_task",
+      "serviceType": "perch.telemetry.start_task",
+      "description": "Internal Perch task start lifecycle event.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "end_task",
+      "serviceType": "perch.telemetry.end_task",
+      "description": "Internal Perch task end lifecycle event.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_instrument_executions",
+      "serviceType": "perch.telemetry.get_instrument_executions",
+      "description": "Internal Perch execution lookup.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_instrument_executions_by_parent_id",
+      "serviceType": "perch.telemetry.get_instrument_executions_by_parent_id",
+      "description": "Internal Perch execution lookup by parent execution.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_instrument_executions_by_unit_parent_id",
+      "serviceType": "perch.telemetry.get_instrument_executions_by_unit_parent_id",
+      "description": "Compatibility alias for legacy Perch execution lookup by parent unit.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_instrument_unit_executions",
+      "serviceType": "perch.telemetry.get_instrument_unit_executions",
+      "description": "Compatibility alias for legacy Perch execution lookup.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_environments",
+      "serviceType": "perch.telemetry.get_environments",
+      "description": "Read-only Perch platform health probe.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_all_instrument_unit_application_names",
+      "serviceType": "perch.telemetry.get_all_instrument_unit_application_names",
+      "description": "Read application names available to Perch telemetry filters.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_all_instrument_unit_system_names",
+      "serviceType": "perch.telemetry.get_all_instrument_unit_system_names",
+      "description": "Read system names available to Perch telemetry filters.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_job_executions_count",
+      "serviceType": "perch.telemetry.get_job_executions_count",
+      "description": "Count Perch job executions for the requested filters, optionally excluding explicitly internal traffic.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_jobs_success_rate",
+      "serviceType": "perch.telemetry.get_jobs_success_rate",
+      "description": "Calculate the Perch job success rate from the same project, workload, time, and internal-traffic population used by the failure rankings.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_latest_job_executions",
+      "serviceType": "perch.telemetry.get_latest_job_executions",
+      "description": "DEPRECATED CANDIDATE: legacy flat recent-execution activity retained for Perch Logs until that consumer migrates; Operations must use get_operations_hierarchy.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_operations_hierarchy",
+      "serviceType": "perch.telemetry.get_operations_hierarchy",
+      "description": "Read one server-paginated level of the Perch Operations hierarchy with bounded exact-run history.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_project_runs",
+      "serviceType": "perch.telemetry.get_project_runs",
+      "description": "Read bounded current and retained Perch runs for one owned project.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_project_logs",
+      "serviceType": "perch.telemetry.get_project_logs",
+      "description": "Read bounded Perch messages for one owned project execution.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_project_metrics",
+      "serviceType": "perch.telemetry.get_project_metrics",
+      "description": "Calculate Perch run metrics for one owned project.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_slowest_jobs",
+      "serviceType": "perch.telemetry.get_slowest_jobs",
+      "description": "Read Perch telemetry data for get_slowest_jobs.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_fastest_jobs",
+      "serviceType": "perch.telemetry.get_fastest_jobs",
+      "description": "Read Perch telemetry data for get_fastest_jobs.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_least_executed_jobs",
+      "serviceType": "perch.telemetry.get_least_executed_jobs",
+      "description": "Read Perch telemetry data for get_least_executed_jobs.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_most_executed_jobs",
+      "serviceType": "perch.telemetry.get_most_executed_jobs",
+      "description": "Read Perch telemetry data for get_most_executed_jobs.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_jobs_with_most_errors",
+      "serviceType": "perch.telemetry.get_jobs_with_most_errors",
+      "description": "Rank failed Perch jobs from the same project, workload, time, and internal-traffic population used by the success-rate metric.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_fastest_jobs_by_average_duration",
+      "serviceType": "perch.telemetry.get_fastest_jobs_by_average_duration",
+      "description": "Read Perch telemetry data for get_fastest_jobs_by_average_duration.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_slowest_jobs_by_average_duration",
+      "serviceType": "perch.telemetry.get_slowest_jobs_by_average_duration",
+      "description": "Read Perch telemetry data for get_slowest_jobs_by_average_duration.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_job_executions_average_duration_grouped_by_date",
+      "serviceType": "perch.telemetry.get_job_executions_average_duration_grouped_by_date",
+      "description": "Read Perch telemetry data for get_job_executions_average_duration_grouped_by_date.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_job_executions_count_grouped_by_date",
+      "serviceType": "perch.telemetry.get_job_executions_count_grouped_by_date",
+      "description": "Read Perch telemetry data for get_job_executions_count_grouped_by_date.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_groups",
+      "serviceType": "perch.telemetry.get_groups",
+      "description": "Read Perch telemetry data for get_groups.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_jobs",
+      "serviceType": "perch.telemetry.get_jobs",
+      "description": "Read Perch telemetry data for get_jobs.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "perch",
+      "function": "get_tasks",
+      "serviceType": "perch.telemetry.get_tasks",
+      "description": "Read Perch telemetry data for get_tasks.",
+      "jsonType": "json"
+    }
+  ]
+}

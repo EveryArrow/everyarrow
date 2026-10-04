@@ -105,12 +105,6 @@ public class DigitalOceanServer extends FileServer {
             throw new ExecutionException("Failed to create DigitalOcean Spaces client", e);
         }
         super.init();
-        if (this.getReader() != null) {
-            this.getReader().init();
-        }
-        if (this.getWriter() != null) {
-            this.getWriter().init();
-        }
     }
 
     @Override

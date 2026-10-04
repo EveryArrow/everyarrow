@@ -139,7 +139,7 @@ public final class JsonServiceRegistryLoader {
     public static List<ServiceCallDefinition> loadRequiredFromFile(String filePath) {
         try (InputStream in = new FileInputStream(filePath);
              InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-            return readDefinitions(reader, filePath);
+            return readDefinitions(reader, filePath, true);
         } catch (java.io.FileNotFoundException e) {
             throw new IllegalStateException("Plugin JSON service registry file not found: " + filePath, e);
         } catch (IllegalStateException e) {
@@ -152,7 +152,13 @@ public final class JsonServiceRegistryLoader {
     }
 
     private static List<ServiceCallDefinition> readDefinitions(InputStreamReader reader, String sourceName) {
+        return readDefinitions(reader, sourceName, false);
+    }
+
+    private static List<ServiceCallDefinition> readDefinitions(InputStreamReader reader, String sourceName,
+            boolean requiredDocument) {
         JsonElement root = JsonParser.parseReader(reader);
+        if (requiredDocument) validateRequiredDocument(root, sourceName);
         if (root == null || root.isJsonNull()) {
             return Collections.emptyList();
         }
@@ -161,8 +167,11 @@ public final class JsonServiceRegistryLoader {
         List<DbDiscoveredService> entries;
 
         if (root.isJsonArray()) {
+            normalizeEntryMetadata(root.getAsJsonArray());
             entries = GSON.fromJson(root, LIST_TYPE);
         } else if (root.isJsonObject()) {
+            JsonElement services = root.getAsJsonObject().get("services");
+            if (services != null && services.isJsonArray()) normalizeEntryMetadata(services.getAsJsonArray());
             SchemaRegistryDocument document = GSON.fromJson(root, SchemaRegistryDocument.class);
             schema = document == null ? null : document.schema;
             entries = document == null ? null : document.services;
@@ -184,6 +193,56 @@ public final class JsonServiceRegistryLoader {
             result.add(definition);
         }
         return result;
+    }
+
+    private static void validateRequiredDocument(JsonElement root, String sourceName) {
+        JsonElement entries = root != null && root.isJsonObject() ? root.getAsJsonObject().get("services") : root;
+        if (entries == null || !entries.isJsonArray()) {
+            throw new IllegalStateException("Registry must be an array or an object with a services array: " + sourceName);
+        }
+        for (JsonElement entry : entries.getAsJsonArray()) {
+            if (!entry.isJsonObject()) {
+                throw new IllegalStateException("Every registry service must be an object: " + sourceName);
+            }
+        }
+    }
+
+    private static void normalizeEntryMetadata(com.google.gson.JsonArray entries) {
+        for (JsonElement element : entries) {
+            if (!element.isJsonObject()) continue;
+            var entry = element.getAsJsonObject();
+            validateSecurityDeclarations(entry.get("annotations"));
+            JsonElement schema = entry.remove("requestSchema");
+            if (schema == null || schema.isJsonNull()) continue;
+            if (!schema.isJsonObject()) throw new IllegalStateException("Registry requestSchema must be an object.");
+            JsonElement existing = entry.get("annotations");
+            if (existing != null && !existing.isJsonNull() && !existing.isJsonObject()) {
+                throw new IllegalStateException("Registry annotations must be an object.");
+            }
+            var annotations = existing == null || existing.isJsonNull() ? new com.google.gson.JsonObject() : existing.getAsJsonObject();
+            JsonElement annotatedSchema = annotations.get("requestSchema");
+            if (annotatedSchema != null && !annotatedSchema.isJsonNull() && !annotatedSchema.equals(schema)) {
+                throw new IllegalStateException("Conflicting registry request schemas.");
+            }
+            annotations.add("requestSchema", schema);
+            entry.add("annotations", annotations);
+        }
+    }
+
+    private static void validateSecurityDeclarations(JsonElement annotations) {
+        if (annotations == null || annotations.isJsonNull()) return;
+        if (!annotations.isJsonObject()) throw new IllegalStateException("Registry annotations must be an object.");
+        validatePublicFlag(annotations.getAsJsonObject().get("call"), "open");
+        validatePublicFlag(annotations.getAsJsonObject().get("secured"), "isPublic");
+    }
+
+    private static void validatePublicFlag(JsonElement container, String flag) {
+        if (container == null || container.isJsonNull()) return;
+        if (!container.isJsonObject()) throw new IllegalStateException("Registry security metadata must be an object.");
+        JsonElement value = container.getAsJsonObject().get(flag);
+        if (value != null && (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean())) {
+            throw new IllegalStateException("Registry security flag " + flag + " must be a JSON boolean.");
+        }
     }
 
     private static DbDiscoveredService normalize(DbDiscoveredService entry,

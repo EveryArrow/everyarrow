@@ -1,0 +1,129 @@
+---
+id: retrieve-pipeline-status-via-api
+title: Retrieve Pipeline Status
+description: How to retrieve pipeline execution status using the EveryArrow API
+sidebar_position: 6
+---
+
+# Retrieve Pipeline Status via API
+
+## Introduction
+
+This guide walks you through the process of retrieving pipeline execution status using the EveryArrow API. After starting a pipeline execution, you can monitor its progress and check the status of individual pipeline components. This guide is intended for developers who need to automate pipeline monitoring or integrate status checking into their applications.
+
+## Prerequisites
+
+Before you begin, make sure you have:
+
+- An active EveryArrow account with API access
+- API authentication credentials (API key)
+- Basic knowledge of RESTful API concepts
+- A tool for making HTTP requests (curl, Postman, or your preferred programming language)
+- An existing orchestration with running pipelines (see [Create an Orchestration](./create-orchestration-via-api), [Create a Pipeline](./create-pipeline-via-api), and [Start a Pipeline](./start-pipeline-via-api))
+
+> **Note:** All API requests in this guide use the development endpoint: `https://backend.datamover.io/development`.
+
+## Step-by-Step Instructions
+
+### 1. Retrieve Pipeline Execution DAG
+
+To retrieve the execution status of your pipeline, use the following API call:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/get_pipeline_metadata_group_dag?pipeline_group_id=your-orchestration-id" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+This endpoint retrieves the execution DAG (Directed Acyclic Graph) for the specified pipeline group. The response includes information about the dependencies among jobs and their execution statuses, which is essential for understanding the flow and execution order of jobs within a pipeline group.
+
+Optionally, you can provide an `execution_id` parameter if you want to retrieve the DAG for a specific execution instance:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/get_pipeline_metadata_group_dag?pipeline_group_id=your-orchestration-id&execution_id=your-execution-id" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+For more details, see the [Get Pipeline Metadata Group DAG API Reference](./API Reference/EveryArrow/get-query-get-pipeline-metadata-group-dag).
+
+### 2. Interpret the Response
+
+The response will contain a JSON object with the DAG structure, including:
+
+- The pipeline metadata IDs
+- Dependencies between pipelines
+- Execution status of each pipeline
+- Timestamps for start and completion
+- Any error information if applicable
+
+Here's an example of how to interpret the response:
+
+```json
+{
+  "dag": [
+    {
+      "id": "pipeline-metadata-id-1",
+      "status": "completed",
+      "startTime": "2023-06-01T12:00:00Z",
+      "endTime": "2023-06-01T12:05:30Z"
+    },
+    {
+      "id": "pipeline-metadata-id-2",
+      "status": "running",
+      "startTime": "2023-06-01T12:05:45Z",
+      "endTime": null
+    },
+    {
+      "id": "pipeline-metadata-id-3",
+      "status": "pending",
+      "startTime": null,
+      "endTime": null
+    }
+  ],
+  "dependencies": {
+    "pipeline-metadata-id-2": ["pipeline-metadata-id-1"],
+    "pipeline-metadata-id-3": ["pipeline-metadata-id-2"]
+  }
+}
+```
+
+In this example:
+
+- Pipeline 1 has completed successfully
+- Pipeline 2 is currently running and depends on Pipeline 1
+- Pipeline 3 is pending and depends on Pipeline 2
+
+## Tips
+
+- **API Authentication**: Always use the `x-api-key` header for authentication in all API requests.
+- **Polling Interval**: When monitoring pipeline status, implement a reasonable polling interval (e.g., every 30 seconds) to avoid overwhelming the API.
+- **Error Handling**: Implement robust error handling in your API integration code to manage network issues or API errors.
+- **Status Tracking**: Track the status changes of your pipelines over time to identify patterns or bottlenecks.
+- **Environment Management**: Use the appropriate API endpoint for your environment. This guide uses the development endpoint (`https://backend.datamover.io/development`), but your organization may have different endpoints for testing and production environments.
+
+## Troubleshooting
+
+### Common API Error Codes
+
+| Error Code | Description                      | Solution                                                                       |
+| ---------- | -------------------------------- | ------------------------------------------------------------------------------ |
+| 400        | Bad Request (invalid parameters) | Check your request parameters for formatting issues or missing required fields |
+| 401        | Unauthorized                     | Verify your API key is valid and properly formatted in the x-api-key header    |
+| 404        | Not Found                        | Confirm that the orchestration ID exists                                       |
+| 429        | Too Many Requests                | Implement rate limiting in your application                                    |
+| 500        | Internal Server Error            | Contact EveryArrow support if the issue persists                               |
+
+### Status Retrieval Issues
+
+If you encounter issues retrieving pipeline status:
+
+- **Orchestration ID**: Verify you're using the correct orchestration ID
+- **Execution ID**: If using an execution ID, ensure it's valid and corresponds to the correct orchestration
+- **API Endpoint**: Confirm you're using the correct API endpoint for your environment
+- **Response Parsing**: Ensure your code correctly parses the JSON response from the API
+
+## Related Resources
+
+- [Create an Orchestration via API](./create-orchestration-via-api)
+- [Create a Pipeline via API](./create-pipeline-via-api)
+- [Start a Pipeline via API](./start-pipeline-via-api)
+- [Get Pipeline Metadata Group DAG API Reference](./API Reference/EveryArrow/get-query-get-pipeline-metadata-group-dag)

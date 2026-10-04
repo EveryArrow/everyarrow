@@ -6,6 +6,14 @@ When the internal `security` plugin is staged, it installs authentication, princ
 
 When the internal `perch` plugin is staged, it registers the Perch lifecycle hook. Without it, Event Manager runs without Perch tracking.
 
+The pipeline invokes lifecycle hooks before resolving or lazily constructing a
+registered handler. A missing handler, constructor failure, or dependency
+failure therefore reaches `onException` and completes the Perch execution as a
+failure. Plugin errors are not converted into successful responses or hidden
+from the lifecycle. Transport adapters continue to return sanitized failure
+bodies with a correlation id while the internal exception remains available to
+the hook and host logs.
+
 Set `EA_PLUGIN_ROOT` to the directory containing first-level plugin directories. A deployment that requires these plugins should also set:
 
 ```text

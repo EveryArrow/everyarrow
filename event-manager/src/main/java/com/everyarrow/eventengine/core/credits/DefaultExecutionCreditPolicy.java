@@ -1,18 +1,33 @@
 package com.everyarrow.eventengine.core.credits;
 
 /**
- * V1 execution pricing used by local and cloud gates until a plan-specific
- * policy overrides it.
+ * Configurable operation and successfully written target-row rates.
+ * Transport types are reporting context, not pricing tiers.
  */
 public final class DefaultExecutionCreditPolicy implements ExecutionCreditPolicy {
     public static final long REST_SERVICE_CALL_CREDITS = 1;
     public static final long WEBHOOK_SERVICE_CALL_CREDITS = 1;
     public static final long INTERNAL_SERVICE_CALL_CREDITS = 1;
-    public static final long QUEUE_MESSAGE_CREDITS = 3;
-    public static final long SCHEDULED_JOB_CREDITS = 3;
-    public static final long WEBSOCKET_COMMAND_CREDITS = 10;
+    /** Historical API constants; the policy no longer uses transport price tiers. */
+    @Deprecated public static final long QUEUE_MESSAGE_CREDITS = 3;
+    @Deprecated public static final long SCHEDULED_JOB_CREDITS = 3;
+    @Deprecated public static final long WEBSOCKET_COMMAND_CREDITS = 10;
     public static final long MINIMUM_PIPELINE_CREDITS = 1;
     public static final long PIPELINE_ROWS_PER_CREDIT = 1_000;
+    private final long rowsPerCredit;
+    private final long operationCredits;
+
+    public DefaultExecutionCreditPolicy() {
+        this(PIPELINE_ROWS_PER_CREDIT, REST_SERVICE_CALL_CREDITS);
+    }
+
+    public DefaultExecutionCreditPolicy(long rowsPerCredit, long operationCredits) {
+        if (rowsPerCredit <= 0 || operationCredits <= 0) {
+            throw new IllegalArgumentException("Credit rates must be positive");
+        }
+        this.rowsPerCredit = rowsPerCredit;
+        this.operationCredits = operationCredits;
+    }
 
     @Override
     public long reservedCreditsFor(ExecutionCreditRequest request) {
@@ -22,15 +37,8 @@ public final class DefaultExecutionCreditPolicy implements ExecutionCreditPolicy
         if (!request.billable()) {
             return 0;
         }
-        return switch (request.executionType()) {
-            case REST_SERVICE_CALL -> REST_SERVICE_CALL_CREDITS;
-            case WEBHOOK_SERVICE_CALL -> WEBHOOK_SERVICE_CALL_CREDITS;
-            case INTERNAL_SERVICE_CALL -> INTERNAL_SERVICE_CALL_CREDITS;
-            case QUEUE_MESSAGE -> QUEUE_MESSAGE_CREDITS;
-            case SCHEDULED_JOB -> SCHEDULED_JOB_CREDITS;
-            case WEBSOCKET_COMMAND -> WEBSOCKET_COMMAND_CREDITS;
-            case PIPELINE_RUN -> MINIMUM_PIPELINE_CREDITS;
-        };
+        return request.executionType() == ExecutionType.PIPELINE_RUN
+                ? MINIMUM_PIPELINE_CREDITS : operationCredits;
     }
 
     @Override
@@ -38,8 +46,6 @@ public final class DefaultExecutionCreditPolicy implements ExecutionCreditPolicy
         if (rowsRead < 0 || rowsWritten < 0) {
             throw new IllegalArgumentException("row counts must be non-negative");
         }
-        long billableRows = Math.max(rowsRead, rowsWritten);
-        long roundedCredits = (billableRows + PIPELINE_ROWS_PER_CREDIT - 1) / PIPELINE_ROWS_PER_CREDIT;
-        return Math.max(MINIMUM_PIPELINE_CREDITS, roundedCredits);
+        return rowsWritten / rowsPerCredit + (rowsWritten % rowsPerCredit == 0 ? 0 : 1);
     }
 }

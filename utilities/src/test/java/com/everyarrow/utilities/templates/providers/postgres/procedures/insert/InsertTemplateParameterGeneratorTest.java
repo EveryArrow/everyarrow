@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InsertTemplateParameterGeneratorTest {
 
@@ -36,9 +37,24 @@ class InsertTemplateParameterGeneratorTest {
         assertEquals("\"campaign\"", substitutions.get("TABLE_IDENTIFIER"));
         assertEquals("\"name\", \"created_at\"", substitutions.get("COLUMN_NAMES"));
         assertEquals(
-                "x.\"name\", COALESCE(x.\"created_at\", (now())::timestamptz)",
+                "x.\"name\", CASE WHEN supplied.value::jsonb ? 'created_at' "
+                        + "THEN x.\"created_at\" ELSE (now())::timestamptz END",
                 substitutions.get("COLUMN_SELECT_VALUES"));
         assertEquals("\"name\" text, \"created_at\" timestamptz", substitutions.get("COLUMN_TYPES"));
+    }
+
+    @Test
+    void defaultPresenceCheckQuotesJsonKeysSeparatelyFromIdentifiers() throws Exception {
+        Map<String, String> substitutions = InsertTemplateParameterGenerator.generateSubstitutions(
+                "items", List.of("owner's value"), Map.of("owner's value", "text"),
+                Map.of("owner's value", "'default'::text"), Set.of(), Set.of());
+        assertEquals("CASE WHEN supplied.value::jsonb ? 'owner''s value' "
+                        + "THEN x.\"owner's value\" ELSE ('default'::text)::text END",
+                substitutions.get("COLUMN_SELECT_VALUES"));
+        String sql = new com.everyarrow.utilities.templates.TemplateProcessor.Builder()
+                .addText(Template.getTemplate()).addScalars(substitutions).build().resolve();
+        assertTrue(sql.contains("json_array_elements(v_rows) AS supplied(value)"));
+        assertTrue(sql.contains("CROSS JOIN LATERAL json_to_record(supplied.value) AS x("));
     }
 
     @Test

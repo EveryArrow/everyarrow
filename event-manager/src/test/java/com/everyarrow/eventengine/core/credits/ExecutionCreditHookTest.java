@@ -24,18 +24,21 @@ class ExecutionCreditHookTest {
     }
 
     @Test
-    void reservesFixedCreditsByServiceCallSource() {
+    void transportDoesNotChooseTheOperationRate() {
         assertReservedCredits(ServiceCallSource.REST, 1);
-        assertReservedCredits(ServiceCallSource.QUEUE, 3);
-        assertReservedCredits(ServiceCallSource.SCHEDULE, 3);
-        assertReservedCredits(ServiceCallSource.WEBSOCKET, 10);
+        assertReservedCredits(ServiceCallSource.QUEUE, 1);
+        assertReservedCredits(ServiceCallSource.SCHEDULE, 1);
+        assertReservedCredits(ServiceCallSource.WEBSOCKET, 1);
     }
 
     @Test
     void skipsSecurityInternalCalls() {
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate);
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate);
         ServiceCall call = serviceCall(ServiceCallSource.INTERNAL);
+        var security = new com.everyarrow.eventengine.core.services.runtime.SecurityContext();
+        security.setAuthenticated(true);
+        call.setSecurityContext(security);
         call.putMetadata(SecurityHook.INTERNAL_SECURITY_CALL_METADATA, true);
 
         hook.before(call);
@@ -50,9 +53,12 @@ class ExecutionCreditHookTest {
     @Test
     void skipsPerchInternalCalls() {
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate);
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate);
         ServiceCall call = serviceCall(ServiceCallSource.INTERNAL);
-        call.putMetadata(InternalCallMetadata.PERCH_LIFECYCLE_CALL, "true");
+        var security = new com.everyarrow.eventengine.core.services.runtime.SecurityContext();
+        security.setAuthenticated(true);
+        call.setSecurityContext(security);
+        call.putMetadata(InternalCallMetadata.PERCH_LIFECYCLE_CALL, true);
 
         hook.before(call);
 
@@ -64,25 +70,30 @@ class ExecutionCreditHookTest {
     }
 
     @Test
-    void skipsPlatformLicenseCreditUsageHealthAndAttestationCalls() {
-        assertSkippedByServiceType("platform.health", ExecutionCreditExclusionReason.HEALTH_CHECK);
-        assertSkippedByServiceType("platform.readiness", ExecutionCreditExclusionReason.READINESS_CHECK);
-        assertSkippedByServiceType("license.check", ExecutionCreditExclusionReason.LICENSE_CHECK);
-        assertSkippedByServiceType("finance.credit.balance", ExecutionCreditExclusionReason.CREDIT_OR_USAGE_CALL);
-        assertSkippedByServiceType("finance.usage.summary", ExecutionCreditExclusionReason.CREDIT_OR_USAGE_CALL);
-        assertSkippedByServiceType(ExecutionCreditServiceContract.STATUS,
-                ExecutionCreditExclusionReason.CREDIT_OR_USAGE_CALL);
-        assertSkippedByServiceType(ExecutionCreditServiceContract.USAGE_SUMMARY,
-                ExecutionCreditExclusionReason.CREDIT_OR_USAGE_CALL);
-        assertSkippedByServiceType(ExecutionCreditServiceContract.LICENSE_IMPORT,
-                ExecutionCreditExclusionReason.LICENSE_CHECK);
-        assertSkippedByServiceType("runtime.attestation.verify", ExecutionCreditExclusionReason.ATTESTATION_CALL);
+    void namesAndUntrustedFlagsDoNotExemptAnOperation() {
+        for (String type : List.of("platform.health", "license.check", "credit.usage", "runtime.attestation")) {
+            ServiceCall call = serviceCall(ServiceCallSource.REST);
+            call.setType(type);
+            call.putMetadata(InternalCallMetadata.PERCH_LIFECYCLE_CALL, true);
+            call.putMetadata(SecurityHook.INTERNAL_SECURITY_CALL_METADATA, "true");
+            assertTrue(TestCreditSupport.resolver(Environment.getInstance()).requestFor(call).billable());
+        }
+    }
+
+    @Test
+    void registryPurposeKeepsAuthoringAndDispatchFree() {
+        for (var purpose : List.of(com.everyarrow.eventengine.spi.model.UsagePurpose.AUTHORING,
+                com.everyarrow.eventengine.spi.model.UsagePurpose.DELEGATED_EXECUTION)) {
+            ServiceCall call = serviceCall(ServiceCallSource.QUEUE);
+            call.getExecutionContext().bindUsagePurpose(purpose);
+            assertFalse(TestCreditSupport.resolver(Environment.getInstance()).requestFor(call).billable());
+        }
     }
 
     @Test
     void successFinalizesSucceeded() {
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate);
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate);
         ServiceCall call = serviceCall(ServiceCallSource.REST);
 
         hook.before(call);
@@ -97,7 +108,7 @@ class ExecutionCreditHookTest {
     @Test
     void handlerFailureFinalizesFailed() {
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate);
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate);
         ServiceCall call = serviceCall(ServiceCallSource.REST);
 
         hook.before(call);
@@ -116,7 +127,7 @@ class ExecutionCreditHookTest {
         Environment.put(ExecutionCreditHook.LICENSE_ID_CONFIG, "00000000-0000-0000-0000-000000000501");
         Environment.put(ExecutionCreditHook.INSTALLATION_ID_CONFIG, "installation-env");
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate, Environment.getInstance());
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate, Environment.getInstance());
 
         hook.before(serviceCall(ServiceCallSource.REST));
 
@@ -127,28 +138,44 @@ class ExecutionCreditHookTest {
     }
 
     @Test
-    void requestParamsOverrideExecutionCreditEnvironment() {
+    void requestParamsAndMetadataCannotSelectBillingIdentity() {
         Environment.put(ExecutionCreditHook.CUSTOMER_ID_CONFIG, "customer-env");
         Environment.put(ExecutionCreditHook.LICENSE_ID_CONFIG, "00000000-0000-0000-0000-000000000501");
         Environment.put(ExecutionCreditHook.INSTALLATION_ID_CONFIG, "installation-env");
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate, Environment.getInstance());
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate, Environment.getInstance());
         ServiceCall call = serviceCall(ServiceCallSource.REST);
         call.getParams().addProperty("customer_id", "customer-param");
         call.getParams().addProperty("license_id", "00000000-0000-0000-0000-000000000502");
         call.getParams().addProperty("installation_id", "installation-param");
+        call.putMetadata("credit.customerId", "customer-metadata");
+        call.putMetadata("customer_id", "customer-metadata");
+        call.putMetadata("license.id", "license-metadata");
+        call.putMetadata("license_id", "license-metadata");
 
         hook.before(call);
 
         ExecutionCreditRequest request = gate.requests.get(0);
-        assertEquals("customer-param", request.customerId());
-        assertEquals("00000000-0000-0000-0000-000000000502", request.licenseId());
-        assertEquals("installation-param", request.installationId());
+        assertEquals("customer-env", request.customerId());
+        assertEquals("00000000-0000-0000-0000-000000000501", request.licenseId());
+        assertEquals("installation-env", request.installationId());
+    }
+
+    @Test
+    void resolvedSecurityCustomerTakesPrecedenceOverRuntimeDefault() {
+        Environment.put(ExecutionCreditHook.CUSTOMER_ID_CONFIG, "customer-env");
+        ServiceCall call = serviceCall(ServiceCallSource.REST);
+        var security = new com.everyarrow.eventengine.core.services.runtime.SecurityContext();
+        security.setCustomerId("authenticated-customer");
+        security.setAuthenticated(true);
+        call.setSecurityContext(security);
+        assertEquals("authenticated-customer",
+                TestCreditSupport.resolver(Environment.getInstance()).contextFor(call).customerId());
     }
 
     private void assertReservedCredits(ServiceCallSource source, long expectedCredits) {
         CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate);
+        ExecutionCreditHook hook = com.everyarrow.eventengine.core.credits.TestCreditSupport.hook(gate);
         ServiceCall call = serviceCall(source);
 
         hook.before(call);
@@ -157,20 +184,6 @@ class ExecutionCreditHookTest {
         assertEquals(expectedCredits, reservation.creditsReserved());
         assertEquals(expectedCredits, call.getMetadata(ExecutionCreditHook.METADATA_CREDITS_RESERVED));
         assertEquals(ExecutionType.fromServiceCallSource(source), reservation.request().executionType());
-    }
-
-    private void assertSkippedByServiceType(String serviceType, ExecutionCreditExclusionReason expectedReason) {
-        CapturingGate gate = new CapturingGate();
-        ExecutionCreditHook hook = new ExecutionCreditHook(gate);
-        ServiceCall call = serviceCall(ServiceCallSource.REST);
-        call.setType(serviceType);
-
-        hook.before(call);
-
-        CreditReservation reservation = reservation(call);
-        assertEquals(0, reservation.creditsReserved());
-        assertFalse(reservation.request().billable());
-        assertTrue(reservation.request().exclusionReasons().contains(expectedReason));
     }
 
     private ServiceCall serviceCall(ServiceCallSource source) {

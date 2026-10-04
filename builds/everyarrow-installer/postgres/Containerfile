@@ -1,0 +1,18 @@
+ARG POSTGRES_BASE_IMAGE
+FROM ${POSTGRES_BASE_IMAGE}
+
+USER root
+
+# The upstream entrypoint calls gosu. Alpine's native su-exec has the same
+# user-spec/command interface without embedding the vulnerable Go runtime.
+RUN set -eux; \
+    apk add --no-cache bash su-exec; \
+    test -x /bin/bash; \
+    test -x /sbin/su-exec; \
+    rm -f /usr/local/bin/gosu /usr/local/bin/su-exec
+
+# Keep deletion and compatibility-link creation in separate image layers so
+# scanners and runtimes both observe the inherited Go binary as removed.
+RUN set -eux; \
+    ln -s /sbin/su-exec /usr/local/bin/gosu; \
+    ln -s /sbin/su-exec /usr/local/bin/su-exec

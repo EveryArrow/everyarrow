@@ -1,0 +1,690 @@
+{
+  "registry": {
+    "pluginId": "everyarrow-console",
+    "database": "EveryArrow",
+    "schema": "pipeline",
+    "servicePrefix": "dittoe_swarm.pipeline",
+    "routeStyle": "kebab",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexColumns": false
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "pipeline"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "delete_pipeline_metadata_group_schedule",
+      "serviceType": "dittoe_swarm.pipeline.delete_pipeline_metadata_group_schedule",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-group-schedule/{id}",
+      "description": "Delete the schedule with the given ID",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "schedule_pipeline_metadata_group",
+      "serviceType": "dittoe_swarm.pipeline.schedule_pipeline_metadata_group",
+      "httpMethod": "POST",
+      "routePath": "/schedule-pipeline-metadata-group",
+      "description": "Insert into the table based on the frequency type",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_groups_schedules",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_groups_schedules",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-groups-schedules",
+      "description": "Auto-discovered Postgres function",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata",
+      "description": "requesting_user_id uuid := cast(params->'claims'->>'sub' as uuid);",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "update_pipeline_metadata_group_schedule",
+      "serviceType": "dittoe_swarm.pipeline.update_pipeline_metadata_group_schedule",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-group-schedule",
+      "description": "Update the table directly, overriding existing fields with null if not provided",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_metadata_group",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_metadata_group",
+      "httpMethod": "GET",
+      "routePath": "/pipeline-metadata-group",
+      "description": "mode: none | names_only | full",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "fetch_and_lock_ready_pipelines",
+      "serviceType": "dittoe_swarm.pipeline.fetch_and_lock_ready_pipelines",
+      "httpMethod": "POST",
+      "routePath": "/fetch-and-lock-ready-pipelines",
+      "description": "JSON overload to query and lock ready pipelines",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "update_pipeline_status",
+      "serviceType": "dittoe_swarm.pipeline.update_pipeline_status",
+      "httpMethod": "POST",
+      "routePath": "/update-pipeline-status",
+      "description": "JSON overload to update pipeline execution status",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "get_pipeline_group_status",
+      "serviceType": "dittoe_swarm.pipeline.get_pipeline_group_status",
+      "httpMethod": "GET",
+      "routePath": "/get-pipeline-group-status",
+      "description": "JSON overload to query overall group status",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      }
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_dependency_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_dependency_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata_dependency",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-dependency-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_dependency_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_dependency_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_dependency_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata_dependency",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-dependency-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_dependency_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_dependency_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_dependency_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata_dependency",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-dependency-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_dependency_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_dependency_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_dependency_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata_dependency",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-dependency-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_dependency_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata_group",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_group_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata_group",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-group-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_group_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata_group",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-group-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_group_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata_group",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_group_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_mapping_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_mapping_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata_group_mapping",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-mapping-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_group_mapping_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_mapping_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_mapping_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata_group_mapping",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-group-mapping-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_group_mapping_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_mapping_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_mapping_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata_group_mapping",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-group-mapping-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_group_mapping_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_mapping_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_mapping_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata_group_mapping",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-mapping-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_group_mapping_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_notifications_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_notifications_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata_group_notifications",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-notifications-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_group_notifications_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_notifications_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_notifications_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata_group_notifications",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-group-notifications-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_group_notifications_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_notifications_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_notifications_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata_group_notifications",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-group-notifications-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_group_notifications_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_notifications_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_notifications_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata_group_notifications",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-notifications-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_group_notifications_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_schedule_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_schedule_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata_group_schedule",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-schedule-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_group_schedule_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_schedule_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_schedule_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata_group_schedule",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-group-schedule-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_group_schedule_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_schedule_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_schedule_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata_group_schedule",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-group-schedule-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_group_schedule_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_group_schedule_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_group_schedule_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata_group_schedule",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-group-schedule-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_group_schedule_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_status_insert",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_status_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "pipeline_metadata_status",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-status-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for pipeline_metadata_status_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_status_update",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_status_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "pipeline_metadata_status",
+      "httpMethod": "PATCH",
+      "routePath": "/pipeline-metadata-status-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for pipeline_metadata_status_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_status_delete",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_status_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "pipeline_metadata_status",
+      "httpMethod": "DELETE",
+      "routePath": "/pipeline-metadata-status-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for pipeline_metadata_status_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "pipeline",
+      "function": "pipeline_metadata_status_select_one",
+      "serviceType": "dittoe_swarm.pipeline.pipeline_metadata_status_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "pipeline_metadata_status",
+      "httpMethod": "POST",
+      "routePath": "/pipeline-metadata-status-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for pipeline_metadata_status_select_one.",
+      "jsonType": "json"
+    }
+  ]
+}

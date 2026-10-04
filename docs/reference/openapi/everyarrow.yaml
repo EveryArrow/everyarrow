@@ -1,0 +1,4063 @@
+openapi: 3.0.0
+info:
+  title: EveryArrow Datamover Service Call API Documentation
+  version: 1.0.0
+  description: Documentation for EveryArrow service calls
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: API Key authentication. Clients must include a valid API key in
+        the `x-api-key` header of each request.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JSON Web Token (JWT) authentication. Clients must provide a bearer
+        token in the `Authorization` header.
+paths:
+  /event/update_pipeline_metadata_dependencies:
+    get:
+      summary: Update Pipeline Metadata Dependencies
+      description: This service call updates the dependencies of a pipeline's metadata.
+        It allows users to specify which pipeline metadata items the current item
+        depends on and handle execution behaviors based on errors.
+      operationId: event_update_pipeline_metadata_dependencies
+      parameters:
+      - name: group_id
+        in: query
+        required: true
+        description: The unique identifier for the pipeline metadata group.
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier for the pipeline metadata being updated.
+        schema:
+          type: string
+          format: uuid
+      - name: depends_on_ids
+        in: query
+        required: false
+        description: An array of unique identifiers for other pipeline metadata that
+          this item depends on.
+        schema:
+          type: array
+          format: uuid
+          items:
+            type: string
+      - name: run_on_errors
+        in: query
+        required: false
+        description: An array indicating if the run should continue in the event of
+          errors, corresponding to each of the dependencies listed.
+        schema:
+          type: array
+          items:
+            type: string
+      - name: event_application
+        in: query
+        required: false
+        description: The application triggering the event. This is added automatically
+          and not received directly from the client.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successfully updated pipeline metadata dependencies.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+        '400':
+          description: Bad Request - Invalid input parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - Specified pipeline metadata or group not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/delete_pipeline_metadata_mapping:
+    get:
+      summary: Delete Pipeline Metadata Mapping
+      description: The delete_pipeline_metadata_mapping service call allows for the
+        removal of a metadata mapping associated with a specific pipeline. This operation
+        targets a particular group and pipeline metadata entry for deletion based
+        on given identifiers. It ensures that any existing mappings that may affect
+        the operation or fetch calls are cleaned up. Successful execution results
+        in a confirmation that the mapping has been deleted, while failures will provide
+        error messages to help troubleshoot issues.
+      operationId: event_delete_pipeline_metadata_mapping
+      parameters:
+      - name: group_id
+        in: query
+        required: true
+        description: The unique identifier of the group associated with the pipeline
+          metadata mapping.
+        schema:
+          type: string
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier of the pipeline metadata mapping to be
+          deleted.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successfully deleted the pipeline metadata mapping.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+        '400':
+          description: Service Call Error - Operation failed due to server error or
+            other issues.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found - The specified pipeline metadata mapping was not
+            found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/delete_orchestration:
+    post:
+      summary: Delete Orchestration
+      description: This service call deletes an orchestration specified by the provided
+        parameters. It must be authenticated and requires appropriate permissions
+        assigned to the user. On successful deletion, a success response is returned,
+        indicating the orchestration was removed from the system. It logs the operation
+        details and errors if any issues arise during the deletion process.
+      operationId: event_delete_orchestration
+      parameters: []
+      responses:
+        '200':
+          description: The orchestration was successfully deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+        '400':
+          description: Request made with an invalid identifier or submission failure.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Orchestration not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      requestBody:
+        description: The unique identifier of the orchestration to be deleted.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/add_pipeline_metadata_mapping:
+    get:
+      summary: Add Pipeline Metadata Mapping
+      description: This API endpoint allows you to add a mapping for pipeline metadata.
+        It requires specific parameters including a group ID and an ID for the mapping
+        to complete the operation. The response provides the status of the operation
+        and details about the mapping if successful.
+      operationId: event_add_pipeline_metadata_mapping
+      parameters:
+      - name: group_id
+        in: query
+        required: true
+        description: The unique identifier for the group associated with the pipeline
+          metadata.
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier for the pipeline metadata mapping to be
+          added.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success. The pipeline metadata mapping was successfully added.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+        '400':
+          description: Bad Request. The request was invalid or missing required parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error_message:
+                    type: string
+                required:
+                - success
+                - error_message
+        '404':
+          description: Not Found. The specified resource was not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error_message:
+                    type: string
+                required:
+                - success
+                - error_message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/create_orchestration:
+    get:
+      summary: Create an orchestration
+      description: This endpoint creates an orchestration in the system, linking several
+        pieces of metadata defined in the pipeline. The orchestration will be processed
+        and recorded in the associated services to manage their execution schedule
+        effectively. This call requires certain parameters like the orchestration
+        name and associated pipeline metadata IDs.
+      operationId: event_create_orchestration
+      parameters:
+      - name: name
+        in: query
+        required: true
+        description: The name of the orchestration being created.
+        schema:
+          type: string
+      - name: pipeline_metadata_ids
+        in: query
+        required: true
+        description: A list of pipeline metadata IDs that the orchestration links
+          together.
+        schema:
+          type: array
+          items:
+            type: string
+      - name: event_application
+        in: query
+        required: false
+        description: The event application to be used for the orchestration, defaults
+          to 'tap' if not specified.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successfully created the orchestration and returned its details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orchestration_id:
+                    type: string
+                  status:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - orchestration_id
+                - status
+                - message
+        '400':
+          description: Bad Request - The request could not be understood by the server
+            due to malformed syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                - error
+                - details
+        '404':
+          description: Not Found - The specified pipeline metadata IDs do not exist
+            or are not accessible.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                - error
+                - details
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_metadata_names:
+    get:
+      summary: Get Pipeline Metadata Names
+      description: This endpoint retrieves the names of the pipeline metadata from
+        the system. It fetches the associated metadata for all the pipelines available
+        to the given customer ID and returns it in a structured format. This API is
+        crucial for clients who need to access a list of pipelines to choose from
+        for further operations or monitoring.
+      operationId: get_query_get_pipeline_metadata_names
+      responses:
+        '200':
+          description: Successful retrieval of pipeline metadata names.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pipeline_name:
+                    type: string
+                  pipeline_id:
+                    type: string
+                required:
+                - pipeline_name
+                - pipeline_id
+        '400':
+          description: Bad Request - Invalid input parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - No pipeline metadata names found for the provided
+            customer.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/delete_pipeline_metadata:
+    get:
+      summary: Delete Pipeline Metadata
+      description: This API endpoint allows the deletion of pipeline metadata corresponding
+        to a specified pipeline_metadata_id. It ensures that the pipeline metadata
+        belongs to the requesting customer and confirms the deletion by checking the
+        number of affected rows. If the operation is successful, it returns a success
+        message; otherwise, it raises an exception indicating failure.
+      operationId: event_delete_pipeline_metadata
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier of the pipeline metadata to be deleted.
+        schema:
+          type: string
+          format: uuid
+      - name: customer_id
+        in: query
+        required: true
+        description: The customer ID that owns the pipeline metadata. This is added
+          automatically and is not passed from the client; however, it must correspond
+          to the authorized user's context.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful deletion of pipeline metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                - success
+        '400':
+          description: Bad request, indicating that the pipeline metadata ID is invalid
+            or missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found, indicating that the pipeline metadata corresponding
+            to the specified ID does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/update_pipeline_metadata:
+    post:
+      summary: Update Pipeline Metadata
+      description: Updates the metadata associated with a specific pipeline, identified
+        by its unique ID. The metadata includes various properties such as mappings,
+        behaviors, and resource configuration for both source and target systems.
+        Upon a successful update, a success response is returned. If the specified
+        pipeline metadata cannot be found, an error is raised indicating the failure.
+      operationId: event_update_pipeline_metadata
+      parameters: []
+      responses:
+        '200':
+          description: Successful update of pipeline metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                - success
+        '400':
+          description: Bad Request - The provided data is invalid or the pipeline
+            metadata ID is not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - The specified pipeline metadata could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        description: The unique identifier of the pipeline metadata to update (UUID
+          format).
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/create_pipeline_metadata:
+    post:
+      summary: Create Pipeline Metadata
+      description: This service call creates pipeline metadata in the system. It takes
+        the metadata details including source and target resources, and behaviors
+        associated with the pipeline. It ensures that the provided pipeline name is
+        unique for the specific customer before creating the metadata entry in the
+        database. It also tracks usage by calling a feature usage logging function
+        after successful creation.
+      operationId: event_create_pipeline_metadata
+      parameters: []
+      responses:
+        '200':
+          description: Successfully created pipeline metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                required:
+                - id
+        '400':
+          description: Bad Request, validation errors or duplicates found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: The resource was not found, or creation was not successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        description: JSON object containing the pipeline metadata details.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_metadata_group_dag:
+    get:
+      summary: Retrieve the execution DAG (Directed Acyclic Graph) of a specified
+        pipeline metadata group.
+      description: This endpoint retrieves the execution DAG for a specified pipeline
+        group. The service will use the provided identifiers to gather necessary metadata
+        and execution details from the database. This information includes dependencies
+        among jobs and their execution statuses, which can be essential for understanding
+        the flow and execution order of jobs within a pipeline group.
+      operationId: get_query_get_pipeline_metadata_group_dag
+      parameters:
+      - name: pipeline_group_id
+        in: query
+        required: true
+        description: The unique identifier of the pipeline group whose DAG is being
+          requested.
+        schema:
+          type: string
+          format: uuid
+      - name: execution_id
+        in: query
+        required: false
+        description: Optional identifier of a specific execution instance; if provided,
+          the DAG will reflect this execution context.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful retrieval of the pipeline metadata group DAG.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dag:
+                    type: array
+                    items:
+                      type: object
+                  dependencies:
+                    type: object
+                    format: uuid
+                required:
+                - dag
+                - dependencies
+        '400':
+          description: Bad request due to invalid parameters or missing required fields.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found when no DAG exists for the specified pipeline group
+            ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_user_roles:
+    get:
+      summary: Retrieve user roles for a specific service call
+      description: This endpoint allows clients to retrieve the roles assigned to
+        a specific user within the system. It is primarily used to determine permissions
+        and access rights associated with the user in the context of various operations.
+      operationId: get_query_get_user_roles
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier for the service call requesting the user
+          roles.
+        schema:
+          type: integer
+      - name: query_application
+        in: query
+        required: false
+        description: The application name under which the query is being executed.
+          This value is added automatically and is not passed directly by the client.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successfully retrieved user roles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                  message:
+                    type: string
+                required:
+                - user_id
+                - roles
+                - message
+        '400':
+          description: Bad request - Invalid parameters provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: User not found - No roles found for the specified user ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_instrument_unit_executions:
+    get:
+      summary: Retrieve instrument unit executions based on parameters.
+      description: This API call retrieves recent executions of instrument units,
+        providing operational insights into their activities. It allows clients to
+        specify particular parameters to filter the data returned, thus enabling focused
+        retrieval of execution records based on their interests or requirements. The
+        response will contain a list of instrument unit executions along with relevant
+        metadata regarding each execution.
+      operationId: get_query_get_instrument_unit_executions
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier for the service call.
+        schema:
+          type: string
+          format: uuid
+      - name: query_application
+        in: query
+        required: true
+        description: The application context in which the query is executed.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful retrieval of instrument unit executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execution_id:
+                    type: string
+                    format: uuid
+                  unit_name:
+                    type: string
+                  execution_start_time:
+                    type: string
+                    format: date-time
+                  execution_end_time:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+                  error_message:
+                    type: string
+                required:
+                - execution_id
+                - unit_name
+                - execution_start_time
+                - execution_end_time
+                - status
+        '400':
+          description: 'Bad Request - Invalid parameters: The provided parameters
+            do not match the expected format or constraints.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found - No executions found for the given parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_orchestrations_metrics:
+    get:
+      summary: Retrieve orchestration metrics
+      description: This endpoint retrieves metrics related to orchestrations for a
+        specific customer, including information about orchestration IDs, names, next
+        execution dates, and associated pipeline metrics. The metrics include details
+        such as pipeline IDs, names, associated resource names, job IDs, and execution
+        statistics.
+      operationId: get_query_get_orchestrations_metrics
+      parameters:
+      - name: customer_id
+        in: query
+        required: true
+        description: The UUID of the customer requesting the orchestration metrics.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successfully retrieved orchestration metrics.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orchestration_id:
+                    type: string
+                    format: uuid
+                  orchestration_name:
+                    type: string
+                  next_execution_date:
+                    type: string
+                    format: date-time
+                  pipelines_metrics:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - orchestration_id
+                - orchestration_name
+                - next_execution_date
+        '400':
+          description: Bad request due to missing or invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: No orchestration metrics found for the given customer.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_metadata:
+    get:
+      summary: Retrieve a pipeline metadata
+      description: This API retrieves detailed metadata for a specified pipeline.
+        The metadata contains information about the source and target servers as well
+        as any additional properties related to the pipeline.
+      operationId: get_query_get_pipeline_metadata
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier of the pipeline metadata to retrieve.
+        schema:
+          type: string
+          format: uuid
+      - name: customer_id
+        in: query
+        required: true
+        description: The unique identifier of the customer associated with the pipeline
+          metadata.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response containing the pipeline metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  pipeline_metadata:
+                    type: object
+                  source_supported_server_id:
+                    type: integer
+                  target_supported_server_id:
+                    type: integer
+                required:
+                - id
+                - pipeline_metadata
+                - source_supported_server_id
+                - target_supported_server_id
+        '404':
+          description: PipelineMetadata not found for the specified ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '400':
+          description: Bad request, possibly due to missing or invalid parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_server_strategies:
+    get:
+      summary: Retrieve Server Strategies
+      description: The `get_server_strategies` API call retrieves the strategies associated
+        with a specific server. This information is crucial for understanding how
+        the server can be utilized within the system, including the types of operations
+        available, default behaviors, and configurations that might affect performance
+        or capability. This endpoint is useful for developers and system administrators
+        looking to optimize server usage and integrate server capabilities into their
+        applications.
+      operationId: get_query_get_server_strategies
+      parameters:
+      - name: console_id
+        in: query
+        required: true
+        description: The identifier of the console from which the request is made.
+          This is necessary for logging and validation purposes.
+        schema:
+          type: integer
+      - name: supported_server_id
+        in: query
+        required: true
+        description: The ID of the supported server whose strategies are being retrieved.
+          This is required to filter the strategies correctly according to the specific
+          server.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful retrieval of server strategies.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  supported_server_id:
+                    type: integer
+                  name:
+                    type: string
+                  path:
+                    type: string
+                  type:
+                    type: string
+                  is_default:
+                    type: boolean
+                required:
+                - id
+                - supported_server_id
+                - name
+                - path
+                - type
+                - is_default
+        '400':
+          description: Bad Request - Invalid parameters provided in the request.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - The requested server strategies could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  /event/start_pipeline_metadata_group:
+    get:
+      summary: Start Pipeline Metadata Group
+      description: This API endpoint is used to start a pipeline metadata group based
+        on the provided pipelineMetadataGroupId. It initiates the processing of the
+        metadata group associated with the specified ID. Upon successful processing,
+        it provides details about the execution status and relevant metadata. It is
+        designed to be called when there is a need to trigger the execution of a pipeline
+        with the specified group of metadata configurations.
+      operationId: event_start_pipeline_metadata_group
+      parameters:
+      - name: pipelineMetadataGroupId
+        in: query
+        required: true
+        description: The ID of the pipeline metadata group to start.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful execution of the pipeline metadata group.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                required:
+                - success
+                - message
+                - data
+        '400':
+          description: Invalid request parameters or missing required fields.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  code:
+                    type: integer
+                required:
+                - error
+                - code
+        '404':
+          description: Pipeline metadata group not found with the provided ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/update_customer_server:
+    get:
+      summary: Update Customer Server
+      description: This service call updates the configuration of an existing customer
+        server in the system. It takes a JSON object with details about the server
+        to be updated, such as its name and connection properties. The connection
+        properties can include various fields such as host, user, database, and credentials.
+        This service call requires that the server already exists in the database,
+        identified by its ID.
+      operationId: event_update_customer_server
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier of the customer server that needs to be
+          updated.
+        schema:
+          type: integer
+      - name: name
+        in: query
+        required: true
+        description: The name of the customer server to be updated.
+        schema:
+          type: string
+      - name: connection_properties
+        in: query
+        required: true
+        description: A JSON object containing specific connection configurations for
+          the customer server, including any necessary credentials.
+        schema:
+          type: object
+      - name: supported_server_id
+        in: query
+        required: true
+        description: The identifier for the supported server type that this customer
+          server belongs to.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successfully updated the customer server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  connection_properties:
+                    type: object
+                  supported_server_id:
+                    type: integer
+                required:
+                - id
+                - name
+                - connection_properties
+                - supported_server_id
+        '400':
+          description: Bad Request - Invalid input data for updating the customer
+            server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - The specified customer server does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/delete_customer_server:
+    get:
+      summary: Delete Customer Server
+      description: This service call is responsible for deleting a customer server
+        from the system. It requires that the server ID be provided to identify which
+        customer server should be deleted. The request requires authentication, and
+        upon successful deletion, a success message is returned.
+      operationId: event_delete_customer_server
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier of the customer server to delete.
+        schema:
+          type: integer
+      - name: event_application
+        in: query
+        required: true
+        description: The name of the application requesting the deletion.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful deletion of the customer server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error:
+                    type: string
+                required:
+                - success
+                - error
+        '404':
+          description: The customer server with the specified ID was not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_customer_servers:
+    get:
+      summary: Retrieve a list of servers associated with a customer.
+      description: The `get_customer_servers` service call allows users to retrieve
+        a list of servers that are associated with a specific customer based on the
+        provided `customer_id`. This service is protected by authentication and is
+        designed to provide information about customer-specific servers, including
+        their connection properties and names. The response includes details about
+        each server, ensuring that sensitive information is appropriately handled
+        and protected.
+      operationId: get_query_get_customer_servers
+      parameters:
+      - name: customer_id
+        in: query
+        required: true
+        description: The unique identifier for the customer whose servers are to be
+          retrieved.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful retrieval of customer server information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: uuid
+                  name:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  connection_properties:
+                    type: object
+                required:
+                - id
+                - name
+                - created_at
+                - updated_at
+                - connection_properties
+        '400':
+          description: Bad Request - The request is invalid or missing required parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+        '404':
+          description: Not Found - No servers found for the given customer ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /event/create_customer_server:
+    post:
+      summary: Create a customer server
+      description: The `create_customer_server` endpoint allows users to create a
+        new customer server with specific connection properties and settings. It accepts
+        a JSON object as input containing server details, including the name, connection
+        properties, and supported server information. The endpoint will process the
+        request and return appropriate success or error messages based on the outcome
+        of the operation.
+      operationId: event_create_customer_server
+      parameters: []
+      responses:
+        '200':
+          description: Successful response indicating the creation of the server with
+            details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  connection_properties:
+                    type: object
+                  supported_server_id:
+                    type: integer
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                required:
+                - id
+                - name
+                - connection_properties
+                - supported_server_id
+                - created_at
+                - updated_at
+        '400':
+          description: Bad request response when the input parameters are invalid
+            or missing.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not found response when the supported server ID does not match
+            any existing server records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      requestBody:
+        description: The name of the customer server being created.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_supported_servers_with_properties:
+    get:
+      summary: Retrieve supported servers along with their properties.
+      description: This endpoint allows you to retrieve a list of supported servers
+        along with their associated properties. The response includes the servers
+        that are available for a particular console and includes necessary details
+        such as server name and any relevant connection properties. This function
+        is important for configuring and managing console operations with various
+        server types.
+      operationId: get_query_get_supported_servers_with_properties
+      parameters:
+      - name: console_id
+        in: query
+        required: true
+        description: The ID of the console for which the supported servers are being
+          requested.
+        schema:
+          type: string
+      - name: filter_console_hidden
+        in: query
+        required: false
+        description: Filter out hidden servers.
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: A list of supported servers with properties
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: uuid
+                  name:
+                    type: string
+                  icon:
+                    type: string
+                  type:
+                    type: string
+                  connection_properties:
+                    type: object
+                  is_protected:
+                    type: boolean
+                required:
+                - id
+                - name
+                - icon
+                - type
+                - connection_properties
+                - is_protected
+        '400':
+          description: Bad Request. The console_id parameter is missing or invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found. No servers are found for the given console.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+  /query/get_pipeline_metadata_group:
+    get:
+      summary: Retrieve Pipeline Metadata Group
+      description: This service call retrieves the metadata of a specified pipeline
+        metadata group, including its details and optionally the associated pipeline
+        metadata if requested. The results include the group's ID, name, description,
+        and information about whether it was created by the system, as well as any
+        dependencies and associated pipeline metadata if the appropriate flag is set.
+      operationId: get_query_get_pipeline_metadata_group
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique identifier of the pipeline metadata group.
+        schema:
+          type: string
+          format: uuid
+      - name: include_pipeline_metadata
+        in: query
+        required: false
+        description: Flag to indicate whether to include associated pipeline metadata
+          details in the response. Defaults to false.
+        schema:
+          type: boolean
+      - name: customer_id
+        in: query
+        required: true
+        description: The unique identifier of the customer associated with the request.
+          This is automatically added to each request.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response with pipeline metadata group details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  is_created_by_system:
+                    type: boolean
+                  pipelineMetadataList:
+                    type: array
+                    items:
+                      type: object
+                  dependencies:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - id
+                - name
+                - description
+                - is_created_by_system
+        '400':
+          description: Bad request if parameters are invalid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not found if the specified pipeline metadata group does not
+            exist
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/preview:
+    get:
+      summary: Get Preview of Data
+      description: This API returns a preview of data based on the provided service
+        call parameters. It fetches metadata and relevant information pertaining to
+        various processing instances and presents sample data up to 100 records. This
+        API supports query applications and automatically handles authentication for
+        authorized users. If the user lacks proper permissions or the service call
+        fails, appropriate error messages will be returned.
+      operationId: get_query_preview
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: Unique identifier for the service call.
+        schema:
+          type: string
+          format: uuid
+      - name: query_application
+        in: query
+        required: true
+        description: The application querying the data.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response containing preview data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  data_field_1:
+                    type: string
+                  data_field_2:
+                    type: string
+                required:
+                - id
+                - data_field_1
+                - data_field_2
+        '400':
+          description: Bad request. Invalid or missing parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found. The requested resource could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_metadatas:
+    get:
+      summary: Retrieve the pipeline metadatas
+      description: This API endpoint retrieves metadata about various pipelines associated
+        with a customer. The metadata includes information about the source and target
+        resources for each pipeline, their types, and connection details. If the provided
+        customer ID is not found, an empty array will be returned immediately.
+      operationId: get_query_get_pipeline_metadatas
+      parameters:
+      - name: customer_id
+        in: query
+        required: true
+        description: The UUID of the customer for whom pipeline metadata should be
+          retrieved.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: A list of pipeline metadata objects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    name:
+                      type: string
+                    created_at:
+                      type: string
+                      format: date-time
+                    updated_at:
+                      type: string
+                      format: date-time
+                    pipeline_metadata:
+                      type: object
+                  required:
+                  - id
+                  - name
+                  - created_at
+                  - updated_at
+                  - pipeline_metadata
+        '400':
+          description: Invalid customer_id provided in the request.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                  required:
+                  - error
+        '404':
+          description: No pipelines found for the provided customer_id.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    message:
+                      type: string
+                  required:
+                  - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_group_execution_dag:
+    get:
+      summary: Retrieve the execution DAG of a pipeline group.
+      description: This service call retrieves the Directed Acyclic Graph (DAG) representing
+        the execution flow of a specified pipeline group. It allows users to visualize
+        the execution dependencies and sequence of tasks within the group based on
+        the provided group ID, group name, and optionally an execution ID. The response
+        includes detailed information about the DAG structure, facilitating the monitoring
+        and management of pipeline executions.
+      operationId: get_query_get_pipeline_group_execution_dag
+      parameters:
+      - name: groupId
+        in: query
+        required: true
+        description: Unique identifier for the pipeline group whose execution DAG
+          is to be retrieved.
+        schema:
+          type: string
+          format: uuid
+      - name: groupName
+        in: query
+        required: true
+        description: Name of the pipeline group whose execution DAG is to be retrieved.
+        schema:
+          type: string
+      - name: executionId
+        in: query
+        required: false
+        description: Optional parameter representing the execution ID to further filter
+          the DAG if needed.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successfully retrieved the pipeline group execution DAG.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dag:
+                    type: object
+                  start_time:
+                    type: string
+                    format: date-time
+                  execution_id:
+                    type: string
+                    format: uuid
+                required:
+                - dag
+                - start_time
+                - execution_id
+        '400':
+          description: Invalid request parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Pipeline group not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_group_instrument_unit_executions:
+    get:
+      summary: Get Pipeline Group Instrument Unit Executions
+      description: This API retrieves the executions of instrument units associated
+        with a specified pipeline group. It allows the caller to obtain the most recent
+        execution data for all instrument units tied to a given group, enhancing visibility
+        into the operational status and performance metrics of the pipeline's components.
+      operationId: get_query_get_pipeline_group_instrument_unit_executions
+      parameters:
+      - name: name
+        in: query
+        required: true
+        description: The name of the pipeline group to retrieve instrument unit executions
+          for.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful retrieval of instrument unit executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  startTime:
+                    type: string
+                    format: date-time
+                  endTime:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+                  executionCount:
+                    type: integer
+                required:
+                - id
+                - startTime
+                - status
+        '400':
+          description: Bad request due to invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: No executions found for the specified pipeline group.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_job_executions_average_duration_grouped_by_date:
+    get:
+      summary: Get the average duration of job executions grouped by date.
+      description: This service call retrieves the average duration of job executions,
+        grouped by date. The data can be further filtered by a specified time range
+        (start time and end time) to limit the results to a particular period. This
+        is useful for observing trends in job performance over specific time frames.
+      operationId: get_query_get_job_executions_average_duration_grouped_by_date
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start time for filtering job executions, formatted as ISO
+          8601 datetime.
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end time for filtering job executions, formatted as ISO 8601
+          datetime.
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: Filter the job executions specifically for this environment (e.g.,
+          Development, Testing).
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: Filter the job executions for a specific system name involved.
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: Filter the job executions for a specific application name.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response containing an array of grouped average
+            duration by date.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    date:
+                      type: string
+                      format: date-time
+                    average_duration:
+                      type: integer
+                  required:
+                  - date
+                  - average_duration
+        '400':
+          description: Bad request due to invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: No job executions found for the specified parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_job_executions_count_grouped_by_date:
+    get:
+      summary: Fetches the count of job executions grouped by date
+      description: This API retrieves the total count of job executions grouped by
+        date over a specified date range. The response includes the count of executions
+        for each date between the defined start and end times. This service is useful
+        for analyzing job performance over time, allowing users to track trends or
+        identify issues in job execution frequency. The results can be filtered by
+        environment and system name as specified in the request parameters.
+      operationId: get_query_get_job_executions_count_grouped_by_date
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: Start time for the query in ISO 8601 format (e.g., '2025-04-02T07:00:00.000Z').
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: End time for the query in ISO 8601 format (e.g., '2025-05-03T06:59:59.999Z').
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment in which the jobs are executed (e.g., 'Dev Talha').
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system for which job executions are being queried
+          (e.g., 'Pipelines').
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application for which job executions are being
+          queried (e.g., 'Datamover').
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response with job execution counts grouped by date.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date:
+                    type: string
+                    format: date-time
+                  execution_count:
+                    type: integer
+                required:
+                - date
+                - execution_count
+        '400':
+          description: Bad request due to invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: No data found for the specified date range.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_jobs_with_most_errors:
+    get:
+      summary: Retrieve Jobs with Most Errors
+      description: This endpoint retrieves a list of jobs that have experienced the
+        most errors within a specified time range. The data is filtered by the provided
+        start and end time. Users can analyze job performance by identifying which
+        jobs require attention due to high error rates. The response includes a count
+        of errors associated with each job.
+      operationId: get_query_get_jobs_with_most_errors
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start of the time window for querying job errors, in ISO
+          8601 format.
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end of the time window for querying job errors, in ISO 8601
+          format.
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment where the jobs are running, such as Dev, Test,
+          or Prod.
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The system name associated with the jobs.
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application under which the jobs are categorized.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response containing the list of jobs with the most
+            errors.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                  job_name:
+                    type: string
+                  error_count:
+                    type: integer
+                required:
+                - job_id
+                - job_name
+                - error_count
+        '400':
+          description: Bad Request - invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - no jobs found in the given time frame.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_fastest_jobs_by_average_duration:
+    get:
+      summary: Retrieves the fastest jobs based on their average duration
+      description: This service call fetches the jobs that have the fastest average
+        execution duration over a specified time period. The client must provide a
+        range defined by a start and end time to determine the period for which the
+        average duration is calculated. The results are filtered by job executions
+        that occurred within that period.
+      operationId: get_query_get_fastest_jobs_by_average_duration
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start time for filtering job executions, must be in ISO 8601
+          format.
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end time for filtering job executions, must be in ISO 8601
+          format.
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment in which the jobs are being executed. This can
+          be 'Dev', 'Prod', etc.
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system for which jobs are being queried.
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application for which jobs are being queried.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A list of fastest jobs by average duration
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_name:
+                    type: string
+                  average_duration:
+                    type: integer
+                  executions_count:
+                    type: integer
+                required:
+                - job_name
+                - average_duration
+                - executions_count
+        '400':
+          description: Invalid input parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: No jobs found for the given criteria
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_slowest_jobs_by_average_duration:
+    get:
+      summary: Retrieve the slowest jobs by average duration
+      description: This service call retrieves the jobs in the system that have the
+        slowest average execution duration within a specified time range. Clients
+        can filter jobs by the application name and system names. The output will
+        be a list of jobs sorted by their average duration, helping users to identify
+        performance bottlenecks.
+      operationId: get_query_get_slowest_jobs_by_average_duration
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start time for filtering job executions, in ISO 8601 format
+          (e.g., 2025-02-16T19:00:00.000Z).
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end time for filtering job executions, in ISO 8601 format
+          (e.g., 2025-03-17T18:59:59.999Z).
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment in which the jobs were run (e.g., Dev, Prod).
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system where the job runs.
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application that the jobs belong to.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A list of jobs sorted by average duration.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  job_name:
+                    type: string
+                  average_duration:
+                    type: integer
+                  execution_count:
+                    type: integer
+                required:
+                - job_id
+                - job_name
+                - average_duration
+                - execution_count
+        '400':
+          description: Invalid input parameters. Check the formatting of start_time
+            and end_time.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: No jobs found for the given parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_most_executed_jobs:
+    get:
+      summary: Retrieve Most Executed Jobs
+      description: This endpoint allows retrieving a list of the most executed jobs
+        within a specified time range. The job executions are filtered based on the
+        start and end time provided in the request parameters. This is useful for
+        analyzing job performance and frequency of executions over time.
+      operationId: get_query_get_most_executed_jobs
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: 'The start time for filtering jobs (inclusive). Format: ISO 8601
+          (UTC).'
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: 'The end time for filtering jobs (inclusive). Format: ISO 8601
+          (UTC).'
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment for which the job executions are retrieved (e.g.,
+          'Dev', 'Production').
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application related to the job executions.
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system related to the job executions.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful retrieval of most executed jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_name:
+                    type: string
+                  execution_count:
+                    type: integer
+                  first_execution_time:
+                    type: string
+                    format: date-time
+                  last_execution_time:
+                    type: string
+                    format: date-time
+                required:
+                - job_name
+                - execution_count
+                - first_execution_time
+                - last_execution_time
+        '400':
+          description: Bad Request - Invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - No jobs found for the given parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_least_executed_jobs:
+    get:
+      summary: Retrieve least executed jobs
+      description: This endpoint retrieves the jobs that have been executed the least
+        amount of times within a specified time frame. It takes parameters such as
+        a start and end time to filter the results accordingly. The service utilizes
+        various filters to refine the data being queried, such as environment or application
+        name. This allows clients to receive insights on jobs that may need attention
+        or optimization due to limited usage.
+      operationId: get_query_get_least_executed_jobs
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The starting time to filter jobs' execution records (ISO 8601
+          format).
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The ending time to filter jobs' execution records (ISO 8601 format).
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment to filter jobs (e.g., Dev, Prod).
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application to filter jobs (if applicable).
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system to filter jobs (if applicable).
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A successful response containing a list of least executed jobs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  job_name:
+                    type: string
+                  execution_count:
+                    type: integer
+                  last_executed:
+                    type: string
+                    format: date-time
+                required:
+                - job_id
+                - job_name
+                - execution_count
+                - last_executed
+        '400':
+          description: Bad Request. Returned if the start_time or end_time are missing
+            or in an invalid format.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found. Returned if no jobs are found within the specified
+            criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_fastest_jobs:
+    get:
+      summary: Retrieve the fastest jobs based on execution time.
+      description: This API endpoint retrieves the list of the fastest jobs executed
+        within a specified time range, allowing users to analyze job performance and
+        efficiency. The results will include job identifiers and their corresponding
+        execution durations.
+      operationId: get_query_get_fastest_jobs
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start time for filtering jobs in ISO 8601 format (e.g., 2025-04-02T07:00:00.000Z).
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end time for filtering jobs in ISO 8601 format (e.g., 2025-05-03T06:59:59.999Z).
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment in which the jobs were executed (optional).
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application for filtering jobs (optional).
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system for filtering jobs (optional).
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A list of the fastest jobs retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  execution_time:
+                    type: integer
+                    format: time
+                required:
+                - job_id
+                - execution_time
+        '400':
+          description: Invalid request parameters or malformed query.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_message:
+                    type: string
+                required:
+                - error_message
+        '404':
+          description: No jobs found for the specified filtering criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_slowest_jobs:
+    get:
+      summary: Retrieve Slowest Jobs
+      description: This API endpoint retrieves a list of jobs that are categorized
+        as the slowest based on execution time within a specified time range. This
+        can help in identifying performance bottlenecks within the system. Users can
+        filter the results using the start and end time parameters. Note that the
+        endpoint is authenticated, and only authorized users will have access to this
+        data.
+      operationId: get_query_get_slowest_jobs
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start time for filtering jobs in ISO 8601 format (e.g. 2025-04-02T07:00:00.000Z).
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end time for filtering jobs in ISO 8601 format (e.g. 2025-05-03T06:59:59.999Z).
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment in which the jobs were executed (e.g. Production,
+          Development).
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system on which the jobs ran (if applicable).
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application associated with the jobs (if applicable).
+        schema:
+          type: string
+      responses:
+        '200':
+          description: A list of the slowest jobs completed between the specified
+            start and end time.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                  job_name:
+                    type: string
+                  execution_time:
+                    type: integer
+                  start_time:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                required:
+                - job_id
+                - job_name
+                - execution_time
+                - start_time
+                - end_time
+        '400':
+          description: Invalid request parameters (e.g. invalid date format).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: No slow jobs found for the provided criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_latest_job_executions:
+    get:
+      summary: Retrieve the latest job executions
+      description: This endpoint retrieves the most recent job executions based on
+        provided date filters. The client must supply the start and end date parameters
+        to filter the job executions accordingly. The service uses authentication
+        to protect access to this resource, ensuring that only authorized users can
+        execute the query.
+      operationId: get_query_get_latest_job_executions
+      parameters:
+      - name: start_date
+        in: query
+        required: true
+        description: The start date for the filter range in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      - name: end_date
+        in: query
+        required: true
+        description: The end date for the filter range in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: A list of the latest job executions within the specified date
+            range.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  execution_timestamp:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+                  duration:
+                    type: integer
+                    format: time
+                required:
+                - job_id
+                - execution_timestamp
+                - status
+                - duration
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_message:
+                    type: string
+                required:
+                - error_message
+        '404':
+          description: No job executions found for the specified criteria.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_message:
+                    type: string
+                required:
+                - error_message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_job_executions_count:
+    get:
+      summary: Get Job Executions Count
+      description: This service call retrieves the count of job executions based on
+        specified date range. The data will include the total executions that occurred
+        between the provided start_date and end_date, filtered by the given parameters.
+        The service is essential for monitoring job executions and providing insights
+        into job performance over specified periods.
+      operationId: get_query_get_job_executions_count
+      parameters:
+      - name: start_date
+        in: query
+        required: true
+        description: The start date and time for the job executions (ISO 8601 format).
+        schema:
+          type: string
+          format: date-time
+      - name: end_date
+        in: query
+        required: true
+        description: The end date and time for the job executions (ISO 8601 format).
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Successful response containing the job executions count.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_executions_count:
+                    type: integer
+                required:
+                - job_executions_count
+        '400':
+          description: Bad Request - The request parameters are invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - The specified job or executions could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_jobs_success_rate:
+    get:
+      summary: Get jobs success rate
+      description: This endpoint retrieves the success rate of jobs executed within
+        a specified date range. It provides insights into the performance of jobs,
+        which can be crucial for monitoring and improving operational efficiency.
+      operationId: get_query_get_jobs_success_rate
+      parameters:
+      - name: start_date
+        in: query
+        required: true
+        description: The start date for the range within which to calculate the jobs
+          success rate.
+        schema:
+          type: string
+          format: date-time
+      - name: end_date
+        in: query
+        required: true
+        description: The end date for the range within which to calculate the jobs
+          success rate.
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: A successful response containing the jobs success rate data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success_rate:
+                    type: string
+                required:
+                - success_rate
+        '400':
+          description: Bad request error due to malformed parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not found error in case there's no data for the given date
+            range.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_all_instrument_unit_system_names:
+    get:
+      summary: Retrieve all instrument unit system names
+      description: This endpoint retrieves a list of all instrument unit system names
+        available in the system. It processes a service call and returns the data
+        in JSON format. The service call is authenticated and returns an error message
+        if any issue arises during the processing.
+      operationId: get_query_get_all_instrument_unit_system_names
+      responses:
+        '200':
+          description: A successful response that returns the list of instrument unit
+            system names.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  system_names:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - system_names
+        '400':
+          description: Bad Request - Invalid input provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - No instrument unit system names found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_all_instrument_unit_application_names:
+    get:
+      summary: Retrieve All Instrument Unit Application Names
+      description: This API retrieves a list of all instrument unit application names
+        from the system. It gathers information about available applications that
+        can be utilized in connection with instrument units, specifically tailored
+        for the customer's workspace. It is used to ensure that the console retrieves
+        the most current application names relevant to the instrument units used by
+        the customer.
+      operationId: get_query_get_all_instrument_unit_application_names
+      responses:
+        '200':
+          description: Successfully retrieved instrument unit application names.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  application_name:
+                    type: string
+                required:
+                - application_name
+        '400':
+          description: Bad request, possibly due to invalid parameters or headers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: No instrument unit application names found or relevant data
+            is not available.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_instrument_executions_by_parent_id:
+    get:
+      summary: Get Executions by Parent ID
+      description: This endpoint retrieves a list of instrument executions associated
+        with a specified parent ID. It's designed for fetching execution records for
+        analysis or monitoring purposes.
+      operationId: get_query_get_instrument_executions_by_parent_id
+      parameters:
+      - name: parent_id
+        in: query
+        required: true
+        description: The ID of the parent record for which to fetch instrument executions.
+        schema:
+          type: string
+      - name: start_time
+        in: query
+        required: false
+        description: Optional parameter to filter executions starting from this time
+          (inclusive). Must be in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: false
+        description: Optional parameter to filter executions up to this time (exclusive).
+          Must be in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: A successful response containing a list of instrument executions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  parent_id:
+                    type: string
+                  start_time:
+                    type: string
+                    format: date-time
+                  end_time:
+                    type: string
+                    format: date-time
+                  status:
+                    type: string
+                  execution_duration:
+                    type: integer
+                  error_message:
+                    type: string
+                required:
+                - id
+                - parent_id
+                - start_time
+                - end_time
+                - status
+        '400':
+          description: Bad Request - Invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - No executions found for the provided parent ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_tasks:
+    get:
+      summary: Retrieve Tasks
+      description: This service call retrieves the list of tasks associated with a
+        specific job. It processes the parameters provided to filter the tasks based
+        on specified criteria such as start and end time. The service is intended
+        for authenticated users and integrates with the EveryArrow Console Service
+        Layer.
+      operationId: get_query_get_tasks
+      parameters:
+      - name: job_id
+        in: query
+        required: true
+        description: The ID of the job for which tasks are being retrieved.
+        schema:
+          type: string
+      - name: start_time
+        in: query
+        required: false
+        description: The start time for filtering the retrieval of tasks in ISO 8601
+          format (e.g., YYYY-MM-DDTHH:MM:SSZ).
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: false
+        description: The end time for filtering the retrieval of tasks in ISO 8601
+          format (e.g., YYYY-MM-DDTHH:MM:SSZ).
+        schema:
+          type: string
+          format: date-time
+      - name: environment
+        in: query
+        required: false
+        description: The environment to which the tasks belong (e.g., 'Dev', 'Prod').
+        schema:
+          type: string
+      - name: application_name
+        in: query
+        required: false
+        description: The name of the application related to the tasks being queried.
+        schema:
+          type: string
+      - name: system_name
+        in: query
+        required: false
+        description: The name of the system associated with the tasks.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful retrieval of tasks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task_id:
+                    type: string
+                  job_id:
+                    type: string
+                  task_name:
+                    type: string
+                  status:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                required:
+                - task_id
+                - job_id
+                - task_name
+                - status
+                - created_at
+                - updated_at
+        '400':
+          description: Bad Request - Invalid parameters provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found - No tasks found for specified job ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_jobs:
+    get:
+      summary: Retrieve Jobs
+      description: This service call retrieves job metrics based on specified time
+        range. It allows users to gather information regarding job execution within
+        the specified start and end time. The jobs retrieved can be filtered for various
+        metrics for analysis purposes.
+      operationId: get_query_get_jobs
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start time for the job metric retrieval in UTC (ISO 8601
+          format).
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end time for the job metric retrieval in UTC (ISO 8601 format).
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Successful retrieval of job metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  job_name:
+                    type: string
+                  execution_count:
+                    type: integer
+                  average_duration:
+                    type: integer
+                required:
+                - job_id
+                - job_name
+                - execution_count
+                - average_duration
+        '400':
+          description: Bad Request. Invalid parameter values supplied.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_message:
+                    type: string
+                required:
+                - error_message
+        '404':
+          description: No jobs found for the given query parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_groups:
+    get:
+      summary: Retrieve Groups
+      description: The `get_groups` service call retrieves a list of groups from the
+        system. This endpoint is used to fetch groups based on specific filter criteria,
+        allowing clients to work with group data effectively. It supports various
+        time-based parameters to filter the results based on the desired time range.
+      operationId: get_query_get_groups
+      parameters:
+      - name: start_time
+        in: query
+        required: true
+        description: The start of the time range for the query in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        required: true
+        description: The end of the time range for the query in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      - name: query_application
+        in: query
+        required: false
+        description: The application querying this data, used for filtering results
+          based on the querying application.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response containing the list of groups.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                required:
+                - id
+                - name
+                - description
+                - created_at
+                - updated_at
+        '400':
+          description: Bad request. The request could not be understood by the server
+            due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found. The requested resource could not be found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_environments:
+    get:
+      summary: Retrieve Environments
+      description: This service call retrieves a list of environments available in
+        the system. It interfaces with the Perch API to aggregate data on environments
+        based on the provided authentication context. The user must have the appropriate
+        access rights to execute this call. The service returns a structured list
+        of environments available for the customer, which can be leveraged in subsequent
+        operations such as selecting a server or executing tasks in specific environments.
+      operationId: get_query_get_environments
+      responses:
+        '200':
+          description: Successful response containing the list of environments.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  description:
+                    type: string
+                required:
+                - id
+                - name
+        '400':
+          description: Bad request due to missing or invalid parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: No environments found corresponding to the request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_users:
+    get:
+      summary: Retrieve Users Information
+      description: This endpoint retrieves user information for the specified console.
+        The call requires authentication and automatically includes necessary context
+        such as console and auth provider IDs. The response will contain an array
+        of user objects associated with the given console.
+      operationId: get_query_get_users
+      parameters:
+      - name: console_id
+        in: query
+        required: true
+        description: The ID of the console for which the users are to be retrieved.
+        schema:
+          type: integer
+      - name: query_application
+        in: query
+        required: true
+        description: The application for which the users are to be retrieved (e.g.,
+          core).
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successfully retrieved user information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  user_id:
+                    type: string
+                  console_id:
+                    type: integer
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_update_date:
+                    type: string
+                    format: date-time
+                  cmd:
+                    type: object
+                required:
+                - id
+                - user_id
+                - console_id
+                - created_date
+        '400':
+          description: "Bad Request \u2014 Invalid input parameters."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: "Not Found \u2014 No users found for the given console ID."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_roles:
+    get:
+      summary: Retrieve the list of roles associated with the specified console context.
+      description: This service call retrieves the list of roles available to the
+        specified console user context. It supports authorization to ensure that the
+        roles returned are specific to the authenticated user and the console they
+        are operating within. The service performs checks to ensure the requested
+        roles are accessible based on the user's permissions and the console configuration.
+      operationId: get_query_get_roles
+      parameters:
+      - name: console_id
+        in: query
+        required: true
+        description: The unique identifier of the console.
+        schema:
+          type: string
+          format: uuid
+      - name: auth_provider_id
+        in: query
+        required: true
+        description: The unique identifier of the authentication provider used for
+          the user session.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response with the roles data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  role_id:
+                    type: string
+                    format: uuid
+                  role_name:
+                    type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - role_id
+                - role_name
+        '400':
+          description: Bad Request - Invalid input parameters or insufficient privileges.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found - Roles not found for specified console or user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/update_pipeline_metadata_group_schedule:
+    get:
+      summary: Update Pipeline Metadata Group Schedule
+      description: This service updates the schedule for a given pipeline metadata
+        group, modifying its frequency, start time, and other scheduling parameters.
+        If the specified schedule does not exist, an error is raised. Upon successful
+        execution, the service returns a success response.
+      operationId: get_query_update_pipeline_metadata_group_schedule
+      parameters:
+      - name: pipelineMetadataGroupId
+        in: query
+        required: true
+        description: The unique identifier for the pipeline metadata group to be updated.
+        schema:
+          type: string
+          format: uuid
+      - name: frequency
+        in: query
+        required: true
+        description: The frequency of the schedule update (e.g., DAILY, WEEKLY).
+        schema:
+          type: string
+      - name: startAt
+        in: query
+        required: true
+        description: The start time for the updated schedule in ISO 8601 format.
+        schema:
+          type: string
+          format: date-time
+      - name: scheduleId
+        in: query
+        required: true
+        description: The unique identifier for the schedule to be updated.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful response indicating that the schedule was updated
+            successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                - success
+        '400':
+          description: Bad Request response indicating that the request was invalid
+            or missing required parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found response indicating that the specified schedule ID
+            does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/schedule_pipeline_metadata_group:
+    post:
+      summary: Schedule Pipeline Metadata Group
+      description: This service call schedules a pipeline metadata group by inserting
+        a new schedule into the pipeline_metadata_group_schedule table. It accepts
+        parameters related to scheduling, such as the frequency, start time, and metadata
+        group ID, and returns the ID of the newly created schedule.
+      operationId: post_query_schedule_pipeline_metadata_group
+      parameters: []
+      responses:
+        '200':
+          description: Successful schedule creation, returning the id of the newly
+            created schedule.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '400':
+          description: Bad Request. The input parameters were invalid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Not Found. The specified group ID does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        description: The UUID of the pipeline metadata group to schedule.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_pipeline_metadata_group_schedules:
+    get:
+      summary: Retrieve Pipeline Metadata Group Schedules
+      description: This service call retrieves the schedules associated with a specific
+        pipeline metadata group for a given customer. It involves querying the database
+        for all schedules linked to the specified pipeline metadata group identified
+        by its unique ID. The response returns a JSON array containing the schedule
+        details including frequency, start time, end time, and other relevant information.
+      operationId: get_query_get_pipeline_metadata_group_schedules
+      parameters:
+      - name: id
+        in: query
+        required: true
+        description: The unique ID of the pipeline metadata group.
+        schema:
+          type: string
+          format: uuid
+      - name: customer_id
+        in: query
+        required: true
+        description: The customer ID associated with the pipeline metadata group.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful retrieval of group schedules.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: uuid
+                  pmdg_id:
+                    type: string
+                    format: uuid
+                  frequency:
+                    type: string
+                  start_at:
+                    type: string
+                    format: date-time
+                  end_at:
+                    type: string
+                    format: date-time
+                  days_of_week:
+                    type: string
+                  day_of_month:
+                    type: integer
+                  month:
+                    type: integer
+                  status:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  created_by_id:
+                    type: string
+                    format: uuid
+                  updated_by_id:
+                    type: string
+                    format: uuid
+                required:
+                - id
+                - pmdg_id
+                - frequency
+                - start_at
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Pipeline metadata group schedules not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/get_server_resources:
+    get:
+      summary: Retrieve server resources
+      description: This API retrieves resources available on a specified server. The
+        request must provide the server details such as name and connection properties.
+        It returns a list of resources present on that server.
+      operationId: get_query_get_server_resources
+      parameters:
+      - name: server
+        in: query
+        required: true
+        description: Details of the server to retrieve resources from.
+        schema:
+          type: object
+      responses:
+        '200':
+          description: A list of resources retrieved from the server
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  resourceType:
+                    type: string
+                  status:
+                    type: string
+                required:
+                - id
+                - resourceType
+                - status
+        '400':
+          description: Bad Request - Invalid server details provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: Not Found - Server not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+  /query/create_pipeline_metadata_group:
+    post:
+      summary: Creates a new pipeline metadata group
+      description: This API endpoint allows clients to create a new pipeline metadata
+        group in the system. The group will include metadata for pipelines that are
+        defined in the request payload. This operation also handles the creation of
+        associated jobs and notifications for the group, ensuring the pipelines can
+        be efficiently managed and orchestrated.
+      operationId: post_query_create_pipeline_metadata_group
+      parameters: []
+      responses:
+        '200':
+          description: Pipeline metadata group created successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                required:
+                - id
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: Pipeline metadata group not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        description: The name of the pipeline metadata group.
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []
+  /query/test_connection:
+    get:
+      summary: Test Database Connection
+      description: The `test_connection` service call tests the connection to a specified
+        database server Based on the provided parameters. It accepts the connection
+        details of the database and attempts to establish a connection. If successful,
+        it returns a success message; otherwise, an appropriate error is returned.
+      operationId: get_query_test_connection
+      parameters:
+      - name: server
+        in: query
+        required: true
+        description: An object containing the details of the server to connect to.
+        schema:
+          type: object
+      responses:
+        '200':
+          description: Connection successful.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                - success
+                - message
+        '400':
+          description: Bad Request - Invalid server details.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error:
+                    type: string
+                required:
+                - success
+                - error
+        '404':
+          description: Not Found - Unable to connect.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  error:
+                    type: string
+                required:
+                - success
+                - error
+  /query/get_pipeline_metadata_groups:
+    get:
+      summary: Retrieve Pipeline Metadata Groups
+      description: This endpoint retrieves pipeline metadata groups for a specified
+        customer. It allows clients to specify whether to include detailed pipeline
+        metadata along with the groups. If metadata is requested, detailed information
+        about each pipeline included in the groups will be returned, including their
+        dependencies if applicable.
+      operationId: get_query_get_pipeline_metadata_groups
+      parameters:
+      - name: include_pipeline_metadata
+        in: query
+        required: false
+        description: Flag to indicate whether to include detailed pipeline metadata
+          in the response.
+        schema:
+          type: boolean
+      - name: customer_id
+        in: query
+        required: true
+        description: The unique identifier of the customer for whom the pipeline metadata
+          groups are being requested.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful retrieval of pipeline metadata groups.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                  is_created_by_system:
+                    type: boolean
+                  pipelineMetadataList:
+                    type: array
+                    items:
+                      type: object
+                  dependencies:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - id
+                - name
+                - created_at
+                - is_created_by_system
+        '400':
+          description: Invalid request parameters. Ensure all required fields are
+            provided and valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '404':
+          description: No pipeline metadata groups found for the specified customer.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      security:
+      - ApiKeyAuth: []
+      - BearerAuth: []

@@ -93,6 +93,8 @@ public final class JettyRestUtils {
         addAllowedHeader(headers, "X-API-Key");
         addAllowedHeader(headers, "X-EveryArrow-Api-Key");
         addAllowedHeader(headers, "X-EveryArrow-Authorization");
+        addAllowedHeader(headers, "X-EveryArrow-Impersonation");
+        addAllowedHeader(headers, "X-EveryArrow-Impersonation-Request");
         addAllowedHeader(headers, "X-EveryArrow-Customer-Id");
         addAllowedHeader(headers, "ea_perch_job_group_execution_instance_id");
         addAllowedHeader(headers, "ea_perch_job_execution_instance_id");

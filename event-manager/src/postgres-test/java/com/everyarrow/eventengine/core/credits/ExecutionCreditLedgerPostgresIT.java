@@ -9,9 +9,18 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Savepoint;
+import java.sql.SQLException;
 import java.util.UUID;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -133,6 +142,167 @@ class ExecutionCreditLedgerPostgresIT {
             } finally {
                 connection.rollback();
             }
+        }
+    }
+
+    @Test
+    void settlementIsScopedBoundedAndIdempotent() throws Exception {
+        try (Connection connection = ledgerConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                UUID licenseId = UUID.randomUUID();
+                insertTrialLicense(connection, licenseId, "customer-a", "installation-a", 10);
+                JsonObject request = reservationParams(licenseId, 5);
+                request.addProperty("customerId", "customer-b");
+                assertFalse(executeFinanceFunction(connection, "execution_credit_reserve", request)
+                        .get("allowed").getAsBoolean());
+                request.addProperty("customerId", "customer-a");
+                request.addProperty("installationId", "installation-b");
+                assertFalse(executeFinanceFunction(connection, "execution_credit_reserve", request)
+                        .get("allowed").getAsBoolean());
+                request.addProperty("installationId", "installation-a");
+                JsonObject reservation = executeFinanceFunction(connection, "execution_credit_reserve", request);
+                assertTrue(reservation.get("allowed").getAsBoolean());
+                JsonObject settlement = settlementParams(reservation, 3);
+
+                settlement.addProperty("customerId", "customer-b");
+                assertRejected(connection, settlement, "42501");
+                settlement.addProperty("customerId", "customer-a");
+                settlement.addProperty("installationId", "installation-b");
+                assertRejected(connection, settlement, "42501");
+                settlement.addProperty("installationId", "installation-a");
+                settlement.addProperty("creditsCharged", 6);
+                assertRejected(connection, settlement, "22023");
+                assertLicenseCredits(connection, licenseId, 5, 0);
+                settlement.addProperty("creditsCharged", 3);
+                JsonObject first = executeFinanceFunction(connection, "execution_credit_finalize", settlement);
+                JsonObject replay = executeFinanceFunction(connection, "execution_credit_finalize", settlement);
+                assertEquals(first.get("usageEventId"), replay.get("usageEventId"));
+                assertLicenseCredits(connection, licenseId, 0, 3);
+                settlement.addProperty("creditsCharged", 4);
+                assertRejected(connection, settlement, "22023");
+                assertLicenseCredits(connection, licenseId, 0, 3);
+                assertUsageCount(connection, licenseId, 1);
+            } finally {
+                connection.rollback();
+            }
+        }
+    }
+
+    @Test
+    void concurrentReservationsCannotOverspendAndConcurrentFinalizationChargesOnce() throws Exception {
+        UUID licenseId = UUID.randomUUID();
+        try (Connection connection = ledgerConnection()) {
+            // Committed fixture is required for independent connections. Never use a customer database.
+            insertTrialLicense(connection, licenseId, "customer-a", "installation-a", 1);
+            try {
+                JsonObject request = reservationParams(licenseId, 1);
+                List<JsonObject> decisions = race("execution_credit_reserve", request);
+                assertEquals(1, decisions.stream().filter(d -> d.get("allowed").getAsBoolean()).count());
+                assertLicenseCredits(connection, licenseId, 1, 0);
+                JsonObject reservation = decisions.stream().filter(d -> d.get("allowed").getAsBoolean())
+                        .findFirst().orElseThrow();
+                List<JsonObject> settlements = race("execution_credit_finalize", settlementParams(reservation, 1));
+                assertEquals(settlements.get(0).get("usageEventId"), settlements.get(1).get("usageEventId"));
+                assertLicenseCredits(connection, licenseId, 0, 1);
+                assertUsageCount(connection, licenseId, 1);
+            } finally {
+                deleteFixture(connection, licenseId);
+            }
+        }
+    }
+
+    private List<JsonObject> race(String function, JsonObject params) throws Exception {
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Callable<JsonObject> work = () -> {
+                try (Connection connection = ledgerConnection()) {
+                    ready.countDown();
+                    if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Start timed out");
+                    return executeFinanceFunction(connection, function, params);
+                }
+            };
+            var first = executor.submit(work);
+            var second = executor.submit(work);
+            try {
+                assertTrue(ready.await(10, TimeUnit.SECONDS), "Both ledger connections must be ready");
+            } finally {
+                start.countDown();
+            }
+            return List.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS));
+        }
+    }
+
+    private Connection ledgerConnection() throws Exception {
+        Connection connection = DriverManager.getConnection(requireProperty("credit.ledger.jdbcUrl"),
+                requireProperty("credit.ledger.dbUser"), requireProperty("credit.ledger.dbPassword"));
+        try (var statement = connection.createStatement()) {
+            statement.execute("SET statement_timeout = '10s'");
+            statement.execute("SET lock_timeout = '5s'");
+        }
+        return connection;
+    }
+
+    private JsonObject reservationParams(UUID licenseId, long credits) {
+        JsonObject params = new JsonObject();
+        params.addProperty("licenseId", licenseId.toString());
+        params.addProperty("customerId", "customer-a");
+        params.addProperty("installationId", "installation-a");
+        params.addProperty("executionType", "REST_SERVICE_CALL");
+        params.addProperty("creditsRequired", credits);
+        return params;
+    }
+
+    private JsonObject settlementParams(JsonObject reservation, long credits) {
+        JsonObject params = new JsonObject();
+        params.add("reservationId", reservation.get("reservationId"));
+        params.addProperty("customerId", "customer-a");
+        params.addProperty("installationId", "installation-a");
+        params.addProperty("outcome", "SUCCEEDED");
+        params.addProperty("creditsCharged", credits);
+        return params;
+    }
+
+    private void assertRejected(Connection connection, JsonObject params, String sqlState) throws Exception {
+        Savepoint savepoint = connection.setSavepoint();
+        try {
+            IllegalStateException failure = assertThrows(IllegalStateException.class,
+                    () -> executeFinanceFunction(connection, "execution_credit_finalize", params));
+            assertEquals(sqlState, ((SQLException) failure.getCause()).getSQLState());
+        } finally {
+            connection.rollback(savepoint);
+            connection.releaseSavepoint(savepoint);
+        }
+    }
+
+    private void assertUsageCount(Connection connection, UUID licenseId, long expected) throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "select count(*) from finance.execution_usage_event where license_id = ?::uuid")) {
+            statement.setString(1, licenseId.toString());
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(expected, result.getLong(1));
+            }
+        }
+    }
+
+    private void deleteFixture(Connection connection, UUID licenseId) throws Exception {
+        connection.setAutoCommit(false);
+        try {
+            for (String sql : List.of(
+                    "delete from finance.execution_usage_event where license_id = ?::uuid",
+                    "delete from finance.execution_credit_reservation where license_id = ?::uuid",
+                    "delete from finance.execution_license where id = ?::uuid")) {
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setString(1, licenseId.toString());
+                    statement.executeUpdate();
+                }
+            }
+            connection.commit();
+        } catch (Exception ex) {
+            connection.rollback();
+            throw ex;
         }
     }
 

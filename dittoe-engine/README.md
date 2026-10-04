@@ -8,6 +8,14 @@ and runtime behaviors implemented in this module. The PMD owns the source,
 target, field mappings, behaviors, and connection properties; the engine owns
 execution.
 
+Connectors may implement `QualifiedResourceFieldProvider` for direct, read-only
+field discovery by exact qualified identity. BigQuery implements this with one
+table metadata lookup scoped to the configured project and requested dataset.
+Absent resources return an empty optional; provider/authentication failures propagate.
+Callers without this capability continue using catalog discovery. Legacy batch
+field maps cannot represent duplicate bare table names across schemas/datasets;
+BigQuery and PostgreSQL reject such batches rather than overwrite results.
+
 ## License
 
 DITTOE Engine is source-available under the Business Source License 1.1.

@@ -1,0 +1,997 @@
+openapi: 3.0.0
+info:
+  title: EveryArrow Console Service Call API Documentation
+  version: 1.0.0
+  description: Documentation for EveryArrow service calls
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description:
+        API Key authentication. Clients must include a valid API key in
+        the `x-api-key` header of each request.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description:
+        JSON Web Token (JWT) authentication. Clients must provide a bearer
+        token in the `Authorization` header.
+paths:
+  /query/create_console_user_role:
+    get:
+      summary: Create Console User Role
+      description:
+        This service call creates a role assignment for a console user.
+        It inserts a new record into the 'console_user_role' table with the specified
+        role ID and console user ID. If the insertion is successful, it returns a
+        success message; otherwise, it raises an exception indicating that the role
+        could not be created.
+      operationId: get_query_create_console_user_role
+      parameters:
+        - name: role_id
+          in: query
+          required: true
+          description: The ID of the role to be assigned to the console user.
+          schema:
+            type: integer
+        - name: console_user_id
+          in: query
+          required: true
+          description: The ID of the console user to whom the role will be assigned.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Role assigned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "400":
+          description:
+            Bad Request - The request was malformed, or the parameters
+            are not valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - The specified console user or role does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/delete_console_user_role:
+    get:
+      summary: Delete a console user role
+      description:
+        This service call deletes a specific role of a console user from
+        the console_user_role table in the database. If the deletion is successful,
+        a success message is returned. If the specified console user role does not
+        exist, an appropriate error message is raised.
+      operationId: get_query_delete_console_user_role
+      parameters:
+        - name: console_user_id
+          in: query
+          required: true
+          description:
+            The unique identifier of the console user whose role is to be
+            deleted.
+          schema:
+            type: integer
+        - name: role_id
+          in: query
+          required: true
+          description:
+            The unique identifier of the role assigned to the console user,
+            which is to be deleted.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Indicates that the role deletion was successful.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "400":
+          description:
+            Indicates that the specified user role could not be found or
+            deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_user_roles:
+    get:
+      summary: Retrieve user roles for a specific service call
+      description:
+        This endpoint allows clients to retrieve the roles assigned to
+        a specific user within the system. It is primarily used to determine permissions
+        and access rights associated with the user in the context of various operations.
+      operationId: get_query_get_user_roles
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description:
+            The unique identifier for the service call requesting the user
+            roles.
+          schema:
+            type: integer
+        - name: query_application
+          in: query
+          required: false
+          description:
+            The application name under which the query is being executed.
+            This value is added automatically and is not passed directly by the client.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successfully retrieved user roles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                  message:
+                    type: string
+                required:
+                  - user_id
+                  - roles
+                  - message
+        "400":
+          description: Bad request - Invalid parameters provided
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: User not found - No roles found for the specified user ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_user_tier_feature_usage:
+    get:
+      summary: Get User Tier Feature Usage
+      description:
+        This API endpoint retrieves the feature usage statistics for a
+        user's assigned tier. It exposes data such as how many features have been
+        used by the user and their associated costs. This is primarily aimed at managing
+        and analyzing customer tier utilization effectively.
+      operationId: get_query_get_user_tier_feature_usage
+      parameters:
+        - name: console_id
+          in: query
+          required: true
+          description: Identifier for the console instance where the request is made.
+          schema:
+            type: integer
+        - name: auth_provider_id
+          in: query
+          required: true
+          description:
+            ID to recognize the authentication provider used to authenticate
+            the user requesting the data.
+          schema:
+            type: string
+        - name: query_application
+          in: query
+          required: true
+          description: The application identifier from which the request is originating.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful retrieval of user tier feature usage data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tier_feature_usages:
+                    type: array
+                    items:
+                      type: object
+                  total_usage:
+                    type: integer
+                  total_cost:
+                    type: string
+                required:
+                  - tier_feature_usages
+                  - total_usage
+                  - total_cost
+        "400":
+          description: Bad request, possible invalid parameters provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description:
+            User tier feature data not found, either the user or the tier
+            does not exist.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /event/complete_onboarding:
+    get:
+      summary: Complete Onboarding
+      description:
+        The Complete Onboarding service call is responsible for processing
+        onboarding data for new users or clients by accepting required parameters
+        such as company name, contact number, and job title. Upon receiving the request,
+        it validates the input, processes the onboarding data, and generates the necessary
+        records in the system, ensuring all required fields are filled. This service
+        is protected with authentication to prevent unauthorized access.
+      operationId: get_query_complete_onboarding
+      parameters:
+        - name: company_name
+          in: query
+          required: true
+          description: The name of the company being onboarded.
+          schema:
+            type: string
+        - name: contact_number
+          in: query
+          required: true
+          description: The contact number for the client or company being onboarded.
+          schema:
+            type: string
+        - name: job_title
+          in: query
+          required: true
+          description: The job title of the person completing the onboarding process.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful onboarding completion.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - status
+                  - message
+        "400":
+          description: Bad Request - Invalid input parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - No matching records for the provided inputs.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_templates:
+    get:
+      summary: Fetch Code Templates
+      description:
+        This endpoint retrieves all available code templates from the database
+        in JSON format. The retrieved templates are aggregated and returned as a JSON
+        array. Each template contains various properties including its ID, name, associated
+        code, and metadata regarding its creation and modification.
+      operationId: get_query_get_templates
+      parameters:
+        - name: application
+          in: query
+          required: true
+          description: The application context for which templates are being fetched.
+          schema:
+            type: string
+        - name: user_id
+          in: query
+          required: true
+          description:
+            The ID of the user making the request, used to filter templates
+            that are accessible for this user.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response with an array of code templates.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  code:
+                    type: string
+                  created_by_id:
+                    type: string
+                    format: uuid
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_updated_by_id:
+                    type: string
+                    format: uuid
+                  last_updated_date:
+                    type: string
+                    format: date-time
+                  required_fields:
+                    type: array
+                    items:
+                      type: object
+                required:
+                  - id
+                  - name
+                  - code
+                  - created_by_id
+                  - created_date
+        "400":
+          description: Bad Request, incomplete or invalid input.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: No templates found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_consoles:
+    get:
+      summary: Retrieve a list of consoles associated with the requested user ID.
+      description:
+        This API endpoint allows clients to retrieve a list of consoles
+        that a user has access to. The user is identified through the `auth_provider_id`,
+        which is part of the request parameters. The response will include console
+        details such as console name, URL, and status based on the association with
+        the requesting user.
+      operationId: get_query_get_consoles
+      parameters:
+        - name: auth_provider_id
+          in: query
+          required: true
+          description:
+            The unique identifier for the authentication provider associated
+            with the requesting user.
+          schema:
+            type: string
+            format: uuid
+        - name: query_application
+          in: query
+          required: true
+          description:
+            The name of the application making the query. This can be used
+            for filtering or logging purposes.
+          schema:
+            type: string
+      responses:
+        "200":
+          description:
+            A successful response containing a list of consoles available
+            to the user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    format: uuid
+                  console_name:
+                    type: string
+                  console_url:
+                    type: string
+                  is_active:
+                    type: boolean
+                required:
+                  - id
+                  - console_name
+                  - console_url
+                  - is_active
+        "400":
+          description:
+            Bad Request - The request is missing a required parameter or
+            has an invalid parameter.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description:
+            Not Found - No consoles are associated with the provided user
+            ID.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_console_zone_object:
+    get:
+      summary: Retrieve console zone objects
+      description:
+        This endpoint retrieves console zone objects associated with a
+        specific console using the console's ID. It pulls data from the database based
+        on the provided parameters and returns them in a JSON format. The console
+        zone objects are filtered based on the console ID and other hidden parameters.
+      operationId: get_query_get_console_zone_object
+      parameters:
+        - name: console_zone_object_type_id
+          in: query
+          required: true
+          description: The ID representing the type of the console zone object to retrieve.
+          schema:
+            type: integer
+        - name: query_application
+          in: query
+          required: false
+          description: The application associated with the query.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successfully retrieved console zone objects.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  description:
+                    type: string
+                  console_zone_object_type_id:
+                    type: integer
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - name
+                  - console_zone_object_type_id
+        "400":
+          description: Bad Request - Invalid or missing parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: Not Found - No console zone objects found for given parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_users:
+    get:
+      summary: Retrieve Users Information
+      description:
+        This endpoint retrieves user information for the specified console.
+        The call requires authentication and automatically includes necessary context
+        such as console and auth provider IDs. The response will contain an array
+        of user objects associated with the given console.
+      operationId: get_query_get_users
+      parameters:
+        - name: console_id
+          in: query
+          required: true
+          description: The ID of the console for which the users are to be retrieved.
+          schema:
+            type: integer
+        - name: query_application
+          in: query
+          required: true
+          description:
+            The application for which the users are to be retrieved (e.g.,
+            core).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successfully retrieved user information.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  user_id:
+                    type: string
+                  console_id:
+                    type: integer
+                  created_date:
+                    type: string
+                    format: date-time
+                  last_update_date:
+                    type: string
+                    format: date-time
+                  cmd:
+                    type: object
+                required:
+                  - id
+                  - user_id
+                  - console_id
+                  - created_date
+        "400":
+          description: "Bad Request \u2014 Invalid input parameters."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: "Not Found \u2014 No users found for the given console ID."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                required:
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_roles:
+    get:
+      summary: Retrieve the list of roles associated with the specified console context.
+      description:
+        This service call retrieves the list of roles available to the
+        specified console user context. It supports authorization to ensure that the
+        roles returned are specific to the authenticated user and the console they
+        are operating within. The service performs checks to ensure the requested
+        roles are accessible based on the user's permissions and the console configuration.
+      operationId: get_query_get_roles
+      parameters:
+        - name: console_id
+          in: query
+          required: true
+          description: The unique identifier of the console.
+          schema:
+            type: string
+            format: uuid
+        - name: auth_provider_id
+          in: query
+          required: true
+          description:
+            The unique identifier of the authentication provider used for
+            the user session.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Successful response with the roles data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  role_id:
+                    type: string
+                    format: uuid
+                  role_name:
+                    type: string
+                  permissions:
+                    type: array
+                    items:
+                      type: object
+                required:
+                  - role_id
+                  - role_name
+        "400":
+          description: Bad Request - Invalid input parameters or insufficient privileges.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Not Found - Roles not found for specified console or user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_user_cmd:
+    get:
+      summary: Retrieve Command for a User
+      description:
+        This endpoint retrieves the command associated with a user for
+        a specific console. The command is fetched from the database based on the
+        authorized user's ID and the console ID provided. It only returns the command
+        JSON structure for the user if the user exists in the console system.
+      operationId: get_query_get_user_cmd
+      parameters:
+        - name: console_id
+          in: query
+          required: true
+          description: ID of the console for which the command is to be retrieved.
+          schema:
+            type: integer
+        - name: auth_provider_id
+          in: query
+          required: true
+          description: ID of the user in the authentication provider system.
+          schema:
+            type: string
+        - name: query_application
+          in: query
+          required: false
+          description: The name of the application querying for the command.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Command retrieved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cmd:
+                    type: object
+                required:
+                  - cmd
+        "400":
+          description: Bad Request due to missing required parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+        "404":
+          description: The specified user or console was not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                  - error
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/has_customer_onboarded:
+    get:
+      summary: Check if a customer has been onboarded
+      description:
+        "The `has_customer_onboarded` endpoint is used to determine whether
+        a specific customer has completed the onboarding process. This service call
+        provides information regarding customer onboarding status. It does not take
+        direct customer identifiers in the request, as those details are automatically
+        populated by the system. The endpoint is protected and requires authentication. "
+      operationId: get_query_has_customer_onboarded
+      parameters:
+        - name: query_application
+          in: query
+          required: true
+          description: The application making the query.
+          schema:
+            type: string
+        - name: auth_provider_id
+          in: query
+          required: true
+          description:
+            The unique identifier for the authentication provider used by
+            the request.
+          schema:
+            type: string
+            format: uuid
+        - name: console_id
+          in: query
+          required: true
+          description: The unique identifier of the console making the request.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successfully retrieved onboarding status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  onboarded:
+                    type: boolean
+                  message:
+                    type: string
+                required:
+                  - onboarded
+                  - message
+        "400":
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+        "404":
+          description: Customer not found or not onboarded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - error
+                  - message
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+  /query/get_console:
+    get:
+      summary: Retrieve Console
+      description:
+        This endpoint retrieves console information based on the provided
+        parameters. If a `slug` is provided, it searches for the console using the
+        slug; otherwise, it uses the `console_id` to fetch the corresponding console
+        data. The response includes details such as console name, URL, and other associated
+        metadata.
+      operationId: get_query_get_console
+      parameters:
+        - name: slug
+          in: query
+          required: false
+          description:
+            A unique slug identifier for the console. Useful for retrieving
+            the console if this identifier is known.
+          schema:
+            type: string
+        - name: console_id
+          in: query
+          required: true
+          description: The unique identifier for the console to retrieve.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful retrieval of console data.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  console_name:
+                    type: string
+                  console_url:
+                    type: string
+                  slug:
+                    type: string
+                  cmd:
+                    type: object
+                  ui_repository_url:
+                    type: string
+                  created_date:
+                    type: string
+                    format: date-time
+                  updated_date:
+                    type: string
+                    format: date-time
+                required:
+                  - id
+                  - console_name
+                  - console_url
+                  - slug
+        "400":
+          description:
+            Bad request due to invalid parameters. Ensure that console_id
+            is provided and valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error_message:
+                    type: string
+                  status:
+                    type: string
+                required:
+                  - error_message
+                  - status
+        "404":
+          description: Console not found for the given slug or console_id.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  status:
+                    type: string
+                required:
+                  - message
+                  - status

@@ -19,6 +19,9 @@ public @interface ServiceCallName {
 
     boolean open() default false;
 
+    com.everyarrow.eventengine.spi.model.UsagePurpose usagePurpose()
+            default com.everyarrow.eventengine.spi.model.UsagePurpose.OPERATION;
+
     String perchApplicationName() default "";
 
     String perchSystemName() default "";

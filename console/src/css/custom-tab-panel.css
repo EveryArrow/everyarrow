@@ -1,0 +1,9 @@
+#tabpanel-container > [role='tablist'] {
+  display: flex;
+  width: 100%;
+}
+
+#tabpanel-container > [role='tablist'] > [role='tab'] {
+  flex-grow: 1;
+  max-width: 100%;
+}

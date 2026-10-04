@@ -2,7 +2,15 @@ package com.everyarrow.dittoe.io.database.servers.postgresql;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 import com.everyarrow.dittoe.io.OrchestrationMetadataProvider;
+import com.everyarrow.dittoe.io.NewTargetDefinition;
+import com.everyarrow.dittoe.io.FieldNameRules;
+import com.everyarrow.dittoe.io.NewTargetDefinitionProvider;
+import com.everyarrow.dittoe.io.TargetPropertyDescriptor;
+import com.everyarrow.dittoe.io.TargetPropertyInputType;
+import com.everyarrow.dittoe.io.TargetResourceDefinition;
+import com.everyarrow.dittoe.io.WriteStrategy;
 import com.everyarrow.dittoe.io.database.servers.jdbc.JDBCServer;
+import com.everyarrow.dittoe.io.database.servers.jdbc.writer.strategy.InsertStrategy;
 import com.everyarrow.dittoe.io.database.servers.postgresql.reader.PostgreSQLReader;
 import com.everyarrow.dittoe.io.database.servers.postgresql.writer.PostgreSQLWriter;
 import com.everyarrow.dittoe.io.database.servers.postgresql.writer.strategy.UpsertOnConflictStrategy;
@@ -20,7 +28,11 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
-public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadataProvider {
+public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadataProvider, NewTargetDefinitionProvider {
+    private static final NewTargetDefinition NEW_TABLE_DEFINITION = new NewTargetDefinition(
+            "Table",
+            List.of(new TargetPropertyDescriptor("schema", "Schema", TargetPropertyInputType.TEXT, true)), null, null,
+            new FieldNameRules("[^\\x00]"));
     /**
      * Constant for property key "schema".
      */
@@ -92,6 +104,27 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
         try (PreparedStatement statement = connection.prepareStatement(query.toString())) {
             statement.execute();
         }
+    }
+
+    @Override
+    public Optional<NewTargetDefinition> describeNewTargetDefinition(Class<? extends WriteStrategy> writeStrategyType) {
+        if (writeStrategyType == null) {
+            return Optional.empty();
+        }
+        boolean createsMissingTables = InsertStrategy.class.isAssignableFrom(writeStrategyType)
+                || UpsertOnConflictStrategy.class.isAssignableFrom(writeStrategyType);
+        return createsMissingTables ? Optional.of(NEW_TABLE_DEFINITION) : Optional.empty();
+    }
+
+    @Override
+    public Optional<TargetResourceDefinition> suggestTargetDefinition(
+            Class<? extends WriteStrategy> writeStrategyType,
+            Resource sourceResource) {
+        if (describeNewTargetDefinition(writeStrategyType).isEmpty() || sourceResource == null
+                || sourceResource.getResourceName() == null || sourceResource.getResourceName().isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(new TargetResourceDefinition(sourceResource.getResourceName(), Map.of()));
     }
 
     @Override
@@ -309,6 +342,8 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
                         c.column_name,
                         c.data_type,
                         c.is_nullable,
+                        (c.is_identity = 'YES' OR c.is_generated <> 'NEVER'
+                          OR COALESCE(c.column_default LIKE 'nextval(%', false)) AS database_owned,
                         t.table_type,
                         COALESCE(pk.columns, '') AS primary_keys,
                         COALESCE(fk.columns, '') AS foreign_keys,
@@ -343,7 +378,7 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
                     boolean isNullable = resultSet.getString("is_nullable").equalsIgnoreCase("YES");
 
                     // Create or update resource for the table
-                    String resourceKey = tableSchema + tableName;
+                    String resourceKey = tableSchema + "." + tableName;
                     Resource resource = resources.computeIfAbsent(resourceKey, k -> {
                         Resource newResource = new Resource();
                         newResource.setResourceName(tableName);
@@ -359,9 +394,15 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
                         newResource.getResourceProperties().put(
                                 "resourceType", readMetadataString(resultSet, "table_type"));
                         newResource.getResourceProperties().put("constraintMetadata", "jdbc");
+                        newResource.getResourceProperties().put("databaseOwnedColumns", "");
                         return newResource;
                     });
 
+                    if (resultSet.getBoolean("database_owned")) {
+                        String owned = resource.getResourceProperties().get("databaseOwnedColumns");
+                        resource.getResourceProperties().put("databaseOwnedColumns",
+                                owned.isEmpty() ? columnName : owned + "," + columnName);
+                    }
                     // Add field (column) information to the resource with actual data type
                     resource.getFields().add(new Field(
                             columnName,
@@ -393,6 +434,12 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
         if (resources == null || resources.isEmpty()) {
             return result;
         }
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Resource resource : resources) {
+            if (!names.add(resource.getResourceName())) {
+                throw new IllegalArgumentException("Duplicate resource names require separate qualified field lookups");
+            }
+        }
 
         try (Connection connection = this.getConnection()) {
             // Group resources by schema for efficient batch processing
@@ -423,7 +470,8 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
                     tableNameToResource.put(resource.getResourceName(), resource);
                 }
 
-                // Query all columns for all tables in this schema in one query
+                // Restrict metadata IO to selected tables; values remain JDBC parameters.
+                List<String> requestedTables = new ArrayList<>(tableNameToResource.keySet());
                 String query = """
                         SELECT
                             table_name,
@@ -433,11 +481,15 @@ public class PostgreSQLServer extends JDBCServer implements OrchestrationMetadat
                             ordinal_position
                         FROM information_schema.columns
                         WHERE table_schema = ?
+                          AND table_name IN (%s)
                         ORDER BY table_name, ordinal_position
-                        """;
+                        """.formatted(String.join(",", java.util.Collections.nCopies(requestedTables.size(), "?")));
 
                 try (PreparedStatement stmt = connection.prepareStatement(query)) {
                     stmt.setString(1, schema);
+                    for (int index = 0; index < requestedTables.size(); index++) {
+                        stmt.setString(index + 2, requestedTables.get(index));
+                    }
 
                     try (ResultSet rs = stmt.executeQuery()) {
                         String currentTableName = null;

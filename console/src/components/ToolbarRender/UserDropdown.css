@@ -1,0 +1,166 @@
+.user-menu {
+  position: relative;
+}
+
+.user-menu-trigger {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 4px 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.user-menu-trigger:hover,
+.user-menu-trigger:focus-visible,
+.user-menu-trigger[aria-expanded='true'] {
+  background: rgb(255 255 255 / 10%);
+  outline: none;
+}
+
+.user-menu-avatar {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #edf8fb;
+  color: #163047;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user-menu-trigger-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.user-menu-chevron {
+  font-size: 18px;
+  transition: transform 150ms ease;
+}
+
+.user-menu-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.user-menu-popover {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 300px;
+  overflow: hidden;
+  border: 1px solid #dce3eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+}
+
+.user-menu-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #e7ebf0;
+  background: #f8fafc;
+}
+
+.user-menu-avatar-large {
+  width: 38px;
+  height: 38px;
+  background: #dff4f8;
+  font-size: 15px;
+}
+
+.user-menu-identity-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-menu-identity-copy strong,
+.user-menu-identity-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu-identity-copy strong {
+  font-size: 14px;
+}
+
+.user-menu-identity-copy span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.user-menu-actions {
+  padding: 6px;
+}
+
+.user-menu-action {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #25354a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-menu-action:hover,
+.user-menu-action:focus-visible {
+  background: #f1f5f9;
+  outline: none;
+}
+
+.user-menu-action > svg {
+  flex: 0 0 auto;
+  color: #52657a;
+  font-size: 21px;
+}
+
+.user-menu-action > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-menu-action strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-menu-action small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.user-menu-signout:hover,
+.user-menu-signout:focus-visible {
+  background: #fff1f2;
+  color: #b42318;
+}
+
+.user-menu-signout:hover > svg,
+.user-menu-signout:focus-visible > svg {
+  color: #b42318;
+}

@@ -19,6 +19,29 @@ import java.util.List;
 import java.util.Map;
 
 public class InsertProvider extends TemplateProvider {
+    public static String generateWithParents(MetadataUtils.TableMetadata metadata, String tableName,
+            com.everyarrow.utilities.templates.providers.postgres.procedures.SoftDeletePolicy policy,
+            List<com.everyarrow.utilities.templates.providers.postgres.procedures.ParentReferencePolicy> parents)
+            throws TemplateProcessingException {
+        if (policy != null) policy.validate(metadata);
+        var substitutions = InsertTemplateParameterGenerator.generateSubstitutions(tableName, metadata.getAllColumns(),
+                metadata.getColumnTypes(), metadata.getColumnDefaults(), metadata.getGeneratedColumns(),
+                metadata.getIdentityColumns(), policy == null ? null : policy.deletedColumn(),
+                policy == null ? null : policy.deletedAtColumn());
+        substitutions.put("PARENT_VALIDATION",
+                com.everyarrow.utilities.templates.providers.postgres.procedures.ParentReferencePolicy.checks(tableName, parents));
+        return new TemplateProcessor.Builder().addText(Template.getTemplate()).addScalars(substitutions).build().resolve();
+    }
+
+    /** Generates inserts with an explicitly configured active lifecycle state. */
+    public static String generateActiveInsert(MetadataUtils.TableMetadata metadata, String tableName,
+                                               String deletedColumn, String deletedAtColumn) throws TemplateProcessingException {
+        new com.everyarrow.utilities.templates.providers.postgres.procedures.SoftDeletePolicy(deletedColumn, deletedAtColumn).validate(metadata);
+        var substitutions = InsertTemplateParameterGenerator.generateSubstitutions(tableName, metadata.getAllColumns(),
+                metadata.getColumnTypes(), metadata.getColumnDefaults(), metadata.getGeneratedColumns(),
+                metadata.getIdentityColumns(), deletedColumn, deletedAtColumn);
+        return new TemplateProcessor.Builder().addText(Template.getTemplate()).addScalars(substitutions).build().resolve();
+    }
 
     public InsertProvider(String templateText, PromptProvider promptProvider,
                     Connection conn, String schema, String tableName) throws TemplateProcessingException {

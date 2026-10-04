@@ -470,6 +470,10 @@
 
     <!-- Project Dependencies (versions are inherited from dependencyManagement) -->
     <dependencies>
+        <dependency>
+            <groupId>com.everyarrow</groupId><artifactId>installation-authorization</artifactId><version>1.0</version>
+        </dependency>
+
         <!-- Database Drivers -->
         <dependency>
             <groupId>org.mariadb.jdbc</groupId>
@@ -706,6 +710,12 @@
 
         <!-- Testing and JSON Utilities -->
         <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.11.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
             <scope>test</scope>
@@ -750,6 +760,26 @@
                     <include>LICENSE-NOTICE.md</include>
                 </includes>
             </resource>
+
+            <!-- Stable module paths survive shading alongside independently licensed modules. -->
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF/everyarrow/dittoe-engine</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>LICENSE-NOTICE.md</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF/everyarrow/dittoe-engine/repository</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSES.md</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
         </resources>
         <testResources>
             <testResource>
@@ -761,6 +791,28 @@
             </testResource>
         </testResources>
         <plugins>
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>2.9.1</version>
+                <executions>
+                    <execution>
+                        <id>package-dependency-inventory</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>makeBom</goal></goals>
+                        <configuration>
+                            <schemaVersion>1.6</schemaVersion>
+                            <includeTestScope>false</includeTestScope>
+                            <includeProvidedScope>false</includeProvidedScope>
+                            <includeSystemScope>false</includeSystemScope>
+                            <includeLicenseText>true</includeLicenseText>
+                            <outputFormat>json</outputFormat>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/dittoe-engine</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <!-- Maven Compiler Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -788,6 +840,19 @@
                     </ignoredUnusedDeclaredDependencies>
                 </configuration>
                 <executions>
+                    <execution>
+                        <id>preserve-dependency-notices</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>unpack-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <includeTypes>jar</includeTypes>
+                            <includes>**/*LICENSE*,**/*license*,**/*NOTICE*,**/*notice*,**/*COPYING*,**/*copying*,**/*COPYRIGHT*,**/*copyright*,**/*AUTHORS*,**/*authors*</includes>
+                            <useRepositoryLayout>true</useRepositoryLayout>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/dittoe-engine/third-party</outputDirectory>
+                        </configuration>
+                    </execution>
+
                     <execution>
                         <id>copy-mariadb-driver</id>
                         <phase>package</phase>

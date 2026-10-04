@@ -46,7 +46,7 @@ public class EngineEndpointValidationPostgresIT {
             }
         }
 
-        engine = new Engine();
+        engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         engine.initialize();
         System.out.println("Engine initialized for validation test.");
     }

@@ -22,6 +22,7 @@ public final class StartUpHelper {
     /** Phase 1: create + initialize (scan services, build registry). */
     public static Engine createAndInitializeEngine() throws Exception {
         loadEnvironment();
+        ManagedConfigurationBootstrap.load();
         startEmbeddedBrokerIfConfigured();
         return initializedEngine();
     }

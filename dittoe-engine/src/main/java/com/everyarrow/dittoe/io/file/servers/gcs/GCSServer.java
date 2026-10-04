@@ -101,13 +101,7 @@ public class GCSServer extends FileServer {
         }
         // Perform parent initialization.
         super.init();
-        // Initialize reader and writer.
-        if (this.getReader() != null) {
-            this.getReader().init();
-        }
-        if (this.getWriter() != null) {
-            this.getWriter().init();
-        }
+        // PipelineMetadataUtils initializes execution components after the connection.
     }
 
     static String validateEndpointOverride(Map<String, String> properties) throws ExecutionException {

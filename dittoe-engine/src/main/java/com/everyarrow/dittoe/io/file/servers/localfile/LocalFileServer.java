@@ -2,6 +2,7 @@ package com.everyarrow.dittoe.io.file.servers.localfile;
 
 import com.everyarrow.dittoe.io.OrchestrationMetadataProvider;
 import com.everyarrow.dittoe.io.ResourcePresentation;
+import com.everyarrow.dittoe.io.ResourceIdentityProvider;
 import com.everyarrow.dittoe.io.Writer;
 import com.everyarrow.dittoe.io.file.FileServer;
 import com.everyarrow.dittoe.io.file.servers.localfile.reader.LocalFileReader;
@@ -27,7 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class LocalFileServer extends FileServer implements OrchestrationMetadataProvider {
+public class LocalFileServer extends FileServer implements OrchestrationMetadataProvider, ResourceIdentityProvider {
     private static final ResourcePresentation RESOURCE_PRESENTATION = new ResourcePresentation("File", List.of());
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -43,6 +44,11 @@ public class LocalFileServer extends FileServer implements OrchestrationMetadata
     @Override
     public ResourcePresentation getResourcePresentation() {
         return RESOURCE_PRESENTATION;
+    }
+
+    @Override
+    public List<String> resourceIdentityPropertyKeys() {
+        return List.of();
     }
 
     public File downloadFile(String fileName, Path destinationPath) throws ExecutionException {
@@ -115,7 +121,19 @@ public class LocalFileServer extends FileServer implements OrchestrationMetadata
 
     @Override
     public void testConnection() {
-        // nothing to test
+        String configuredPath = getConnectionDetails().get("path");
+        if (configuredPath == null || configuredPath.isBlank()) {
+            throw new IllegalStateException("Local file connection requires a base directory.");
+        }
+        Path directory = SafePathResolver.resolveAllowedPath(configuredPath, "local file connection directory");
+        if (!Files.isDirectory(directory) || !Files.isReadable(directory)) {
+            throw new IllegalStateException("Local file connection directory is missing or unreadable.");
+        }
+        try (var entries = Files.newDirectoryStream(directory)) {
+            entries.iterator().hasNext();
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException("Local file connection directory cannot be accessed.");
+        }
     }
 
     @Override

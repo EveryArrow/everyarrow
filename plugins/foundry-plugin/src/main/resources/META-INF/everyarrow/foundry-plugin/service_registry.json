@@ -1,0 +1,326 @@
+{
+  "registry": {
+    "database": "EveryArrow",
+    "schema": "connector",
+    "servicePrefix": "connector",
+    "routeStyle": "kebab",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexColumns": false
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "connector"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "customer_server_insert",
+      "serviceType": "connector.customer_server_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "customer_server",
+      "httpMethod": "POST",
+      "routePath": "/customer-server-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated insert helper for customer_server_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "customer_server_update",
+      "serviceType": "connector.customer_server_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "customer_server",
+      "httpMethod": "PATCH",
+      "routePath": "/customer-server-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated update helper for customer_server_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "customer_server_delete",
+      "serviceType": "connector.customer_server_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "customer_server",
+      "httpMethod": "DELETE",
+      "routePath": "/customer-server-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated delete helper for customer_server_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "customer_server_select_one",
+      "serviceType": "connector.customer_server_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "customer_server",
+      "httpMethod": "POST",
+      "routePath": "/customer-server-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated select-one helper for customer_server_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "server_strategies_insert",
+      "serviceType": "connector.server_strategies_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "server_strategies",
+      "httpMethod": "POST",
+      "routePath": "/server-strategies-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated insert helper for server_strategies_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "server_strategies_update",
+      "serviceType": "connector.server_strategies_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "server_strategies",
+      "httpMethod": "PATCH",
+      "routePath": "/server-strategies-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated update helper for server_strategies_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "server_strategies_delete",
+      "serviceType": "connector.server_strategies_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "server_strategies",
+      "httpMethod": "DELETE",
+      "routePath": "/server-strategies-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated delete helper for server_strategies_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "server_strategies_select_one",
+      "serviceType": "connector.server_strategies_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "server_strategies",
+      "httpMethod": "POST",
+      "routePath": "/server-strategies-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated select-one helper for server_strategies_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_server_properties_insert",
+      "serviceType": "connector.supported_server_properties_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "supported_server_properties",
+      "httpMethod": "POST",
+      "routePath": "/supported-server-properties-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated insert helper for supported_server_properties_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_server_properties_update",
+      "serviceType": "connector.supported_server_properties_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "supported_server_properties",
+      "httpMethod": "PATCH",
+      "routePath": "/supported-server-properties-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated update helper for supported_server_properties_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_server_properties_delete",
+      "serviceType": "connector.supported_server_properties_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "supported_server_properties",
+      "httpMethod": "DELETE",
+      "routePath": "/supported-server-properties-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated delete helper for supported_server_properties_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_server_properties_select_one",
+      "serviceType": "connector.supported_server_properties_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "supported_server_properties",
+      "httpMethod": "POST",
+      "routePath": "/supported-server-properties-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated select-one helper for supported_server_properties_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_servers_insert",
+      "serviceType": "connector.supported_servers_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "supported_servers",
+      "httpMethod": "POST",
+      "routePath": "/supported-servers-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated insert helper for supported_servers_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_servers_update",
+      "serviceType": "connector.supported_servers_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "supported_servers",
+      "httpMethod": "PATCH",
+      "routePath": "/supported-servers-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated update helper for supported_servers_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_servers_delete",
+      "serviceType": "connector.supported_servers_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "supported_servers",
+      "httpMethod": "DELETE",
+      "routePath": "/supported-servers-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated delete helper for supported_servers_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "connector",
+      "function": "supported_servers_select_one",
+      "serviceType": "connector.supported_servers_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "supported_servers",
+      "httpMethod": "POST",
+      "routePath": "/supported-servers-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "GENERATED_DB"
+        }
+      },
+      "description": "Generated select-one helper for supported_servers_select_one.",
+      "jsonType": "json"
+    }
+  ]
+}

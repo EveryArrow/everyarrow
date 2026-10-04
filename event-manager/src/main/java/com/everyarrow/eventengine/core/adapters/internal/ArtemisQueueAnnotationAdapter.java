@@ -29,6 +29,10 @@ public class ArtemisQueueAnnotationAdapter implements AnnotationAdapter {
         meta.destination = sub.destination();
         meta.maxRetries = sub.maxRetries();
         meta.selector = trimToNull(sub.selector());
+        if (sub.concurrency() < 1 || sub.concurrency() > 64) {
+            throw new IllegalArgumentException("Artemis queue concurrency must be between 1 and 64");
+        }
+        meta.concurrency = sub.concurrency();
 
         // helpful for debugging / future dispatch selection
         meta.methodName = method.getName();

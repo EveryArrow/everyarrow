@@ -25,13 +25,13 @@ class DefaultExecutionCreditPolicyTest {
     }
 
     @Test
-    void pricesFixedCostExecutions() {
+    void pricesOperationsIndependentlyOfTransport() {
         assertEquals(1, reservedCreditsFor(ExecutionType.REST_SERVICE_CALL));
         assertEquals(1, reservedCreditsFor(ExecutionType.WEBHOOK_SERVICE_CALL));
         assertEquals(1, reservedCreditsFor(ExecutionType.INTERNAL_SERVICE_CALL));
-        assertEquals(3, reservedCreditsFor(ExecutionType.QUEUE_MESSAGE));
-        assertEquals(3, reservedCreditsFor(ExecutionType.SCHEDULED_JOB));
-        assertEquals(10, reservedCreditsFor(ExecutionType.WEBSOCKET_COMMAND));
+        assertEquals(1, reservedCreditsFor(ExecutionType.QUEUE_MESSAGE));
+        assertEquals(1, reservedCreditsFor(ExecutionType.SCHEDULED_JOB));
+        assertEquals(1, reservedCreditsFor(ExecutionType.WEBSOCKET_COMMAND));
         assertEquals(1, reservedCreditsFor(ExecutionType.PIPELINE_RUN));
     }
 
@@ -51,17 +51,27 @@ class DefaultExecutionCreditPolicyTest {
 
     @Test
     void calculatesPipelineCreditsByThousandRows() {
-        assertEquals(1, policy.pipelineCredits(0, 0));
-        assertEquals(1, policy.pipelineCredits(1, 0));
-        assertEquals(1, policy.pipelineCredits(999, 0));
-        assertEquals(1, policy.pipelineCredits(1_000, 0));
-        assertEquals(2, policy.pipelineCredits(1_001, 0));
+        assertEquals(0, policy.pipelineCredits(0, 0));
+        assertEquals(0, policy.pipelineCredits(1, 0));
+        assertEquals(0, policy.pipelineCredits(999, 0));
+        assertEquals(0, policy.pipelineCredits(1_000, 0));
+        assertEquals(0, policy.pipelineCredits(1_001, 0));
         assertEquals(2, policy.pipelineCredits(5, 1_001));
     }
 
     @Test
-    void keepsFuturePersistenceInFinanceSchema() {
-        assertEquals("everyarrow_development", ExecutionCreditDataModel.DATABASE_NAME);
+    void usesConfiguredRatesAndLargeRowCounts() {
+        var configured = new DefaultExecutionCreditPolicy(250, 7);
+        assertEquals(2, configured.pipelineCredits(1_000_000, 251));
+        assertEquals(7, configured.reservedCreditsFor(ExecutionCreditRequest.billable(
+                ExecutionType.QUEUE_MESSAGE, "customer.operation", "customer", "license", "installation")));
+        assertEquals(Long.MAX_VALUE, new DefaultExecutionCreditPolicy(1, 1).pipelineCredits(0, Long.MAX_VALUE));
+        assertThrows(IllegalArgumentException.class, () -> new DefaultExecutionCreditPolicy(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new DefaultExecutionCreditPolicy(1, 0));
+    }
+
+    @Test
+    void keepsPersistenceInFinanceSchema() {
         assertEquals("finance", ExecutionCreditDataModel.SCHEMA_NAME);
     }
 

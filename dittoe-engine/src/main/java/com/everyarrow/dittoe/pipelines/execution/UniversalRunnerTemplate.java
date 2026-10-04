@@ -38,6 +38,7 @@ public final class UniversalRunnerTemplate extends PipelineRunner {
     private DataInsertionObserver dataInsertionObserver;
     private DataReadObserver dataReadObserver;
     private PipelineExecutionStats stats;
+    private final java.util.function.Consumer<String> installationAdmission;
 
     /**
      * Constructor.
@@ -50,6 +51,13 @@ public final class UniversalRunnerTemplate extends PipelineRunner {
      * Constructor with stats tracking.
      */
     public UniversalRunnerTemplate(PipelineMetadata pipelineMetadata, PipelineExecutionStats stats) {
+        this(pipelineMetadata, stats,
+                scope -> com.everyarrow.installation.InstallationAuthorization.fromEnvironment().require(scope));
+    }
+
+    UniversalRunnerTemplate(PipelineMetadata pipelineMetadata, PipelineExecutionStats stats,
+                            java.util.function.Consumer<String> installationAdmission) {
+        this.installationAdmission = java.util.Objects.requireNonNull(installationAdmission);
         this.pipelineMetadata = pipelineMetadata;
         this.stats = stats;
         MetadataRepositoryAPI.setPipelineMetadata(this.pipelineMetadata);
@@ -181,6 +189,7 @@ public final class UniversalRunnerTemplate extends PipelineRunner {
      */
     @Override
     public void run() throws ExecutionException {
+        installationAdmission.accept("dittoe");
         Exception exception = null;
         long totalStartTime = System.currentTimeMillis();
         try {

@@ -139,7 +139,11 @@ public class SelectStrategy extends JDBCReadStrategy {
      * @return The value read from the ResultSet.
      * @throws SQLException Thrown in case of any SQL exception.
      */
-    private static Object getValue(ResultSet resultSet, String fieldName, DataType dataType) throws SQLException {
+    static Object getValue(ResultSet resultSet, String fieldName, DataType dataType) throws SQLException {
+        if (dataType == DataType.XML) {
+            // Preserve XML text, not a driver-specific SQLXML object's identity.
+            return resultSet.getString(fieldName);
+        }
         if (dataType.equals(DataType.Decimal)) {
             String value = resultSet.getString(fieldName);
             if (value != null && (value.startsWith("$") || value.contains(","))) {

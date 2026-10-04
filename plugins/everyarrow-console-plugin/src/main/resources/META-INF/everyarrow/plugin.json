@@ -1,0 +1,32 @@
+{
+  "plugin": {
+    "id": "everyarrow-console",
+    "version": "1.0.0",
+    "classScanningEnabled": false,
+    "backgroundClass": "com.everyarrow.eventengine.plugins.console.EveryArrowConsolePlugin",
+    "health": {
+      "requiredServices": [
+        "security.access_control.resolve_principal",
+        "perch.telemetry.create_group",
+        "perch.telemetry.start_group",
+        "perch.telemetry.end_group",
+        "perch.telemetry.create_job",
+        "perch.telemetry.start_job",
+        "perch.telemetry.end_job",
+        "perch.telemetry.create_task",
+        "perch.telemetry.start_task",
+        "perch.telemetry.end_task",
+        "perch.telemetry.get_instrument_executions"
+      ],
+      "requiredConfig": [
+        "EA_EVENT_MANAGER_SERVICE_API_KEY",
+        "EA_PERCH_RUNTIME_ENV",
+        "JMS_BROKER_URL"
+      ]
+    },
+    "registryResources": [
+      "META-INF/everyarrow/everyarrow-console/everyarrow-console.json",
+      "META-INF/everyarrow/everyarrow-console/everyarrow-pipeline.json"
+    ]
+  }
+}

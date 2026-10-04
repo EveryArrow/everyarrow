@@ -1,0 +1,707 @@
+{
+  "registry": {
+    "pluginId": "everyarrow-console",
+    "database": "EveryArrow",
+    "schema": "console",
+    "servicePrefix": "everyarrow.console",
+    "routeStyle": "kebab",
+    "autoGenerate": {
+      "insert": true,
+      "update": true,
+      "delete": true,
+      "selectOne": true,
+      "selectByForeignKeys": true,
+      "selectByIndexColumns": false
+    }
+  },
+  "schema": {
+    "database": "EveryArrow",
+    "name": "console"
+  },
+  "services": [
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "code_template_insert",
+      "serviceType": "everyarrow.console.code_template_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "code_template",
+      "httpMethod": "POST",
+      "routePath": "/code-template-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for code_template_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "code_template_update",
+      "serviceType": "everyarrow.console.code_template_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "code_template",
+      "httpMethod": "PATCH",
+      "routePath": "/code-template-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for code_template_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "code_template_delete",
+      "serviceType": "everyarrow.console.code_template_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "code_template",
+      "httpMethod": "DELETE",
+      "routePath": "/code-template-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for code_template_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "code_template_select_one",
+      "serviceType": "everyarrow.console.code_template_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "code_template",
+      "httpMethod": "POST",
+      "routePath": "/code-template-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for code_template_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_insert",
+      "serviceType": "everyarrow.console.console_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "console",
+      "httpMethod": "POST",
+      "routePath": "/console-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for console_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_update",
+      "serviceType": "everyarrow.console.console_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "console",
+      "httpMethod": "PATCH",
+      "routePath": "/console-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for console_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_delete",
+      "serviceType": "everyarrow.console.console_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "console",
+      "httpMethod": "DELETE",
+      "routePath": "/console-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for console_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_select_one",
+      "serviceType": "everyarrow.console.console_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "console",
+      "httpMethod": "POST",
+      "routePath": "/console-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for console_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_route_insert",
+      "serviceType": "everyarrow.console.console_route_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "console_route",
+      "httpMethod": "POST",
+      "routePath": "/console-route-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for console_route_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_route_update",
+      "serviceType": "everyarrow.console.console_route_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "console_route",
+      "httpMethod": "PATCH",
+      "routePath": "/console-route-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for console_route_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_route_delete",
+      "serviceType": "everyarrow.console.console_route_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "console_route",
+      "httpMethod": "DELETE",
+      "routePath": "/console-route-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for console_route_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_route_select_one",
+      "serviceType": "everyarrow.console.console_route_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "console_route",
+      "httpMethod": "POST",
+      "routePath": "/console-route-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for console_route_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_user_insert",
+      "serviceType": "everyarrow.console.console_user_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "console_user",
+      "httpMethod": "POST",
+      "routePath": "/console-user-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for console_user_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_user_update",
+      "serviceType": "everyarrow.console.console_user_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "console_user",
+      "httpMethod": "PATCH",
+      "routePath": "/console-user-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for console_user_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_user_delete",
+      "serviceType": "everyarrow.console.console_user_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "console_user",
+      "httpMethod": "DELETE",
+      "routePath": "/console-user-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for console_user_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_user_select_one",
+      "serviceType": "everyarrow.console.console_user_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "console_user",
+      "httpMethod": "POST",
+      "routePath": "/console-user-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for console_user_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_zone_insert",
+      "serviceType": "everyarrow.console.console_zone_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "console_zone",
+      "httpMethod": "POST",
+      "routePath": "/console-zone-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for console_zone_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_zone_update",
+      "serviceType": "everyarrow.console.console_zone_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "console_zone",
+      "httpMethod": "PATCH",
+      "routePath": "/console-zone-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for console_zone_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_zone_delete",
+      "serviceType": "everyarrow.console.console_zone_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "console_zone",
+      "httpMethod": "DELETE",
+      "routePath": "/console-zone-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for console_zone_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "console_zone_select_one",
+      "serviceType": "everyarrow.console.console_zone_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "console_zone",
+      "httpMethod": "POST",
+      "routePath": "/console-zone-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for console_zone_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "ea_application_insert",
+      "serviceType": "everyarrow.console.ea_application_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "ea_application",
+      "httpMethod": "POST",
+      "routePath": "/ea-application-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for ea_application_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "ea_application_update",
+      "serviceType": "everyarrow.console.ea_application_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "ea_application",
+      "httpMethod": "PATCH",
+      "routePath": "/ea-application-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for ea_application_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "ea_application_delete",
+      "serviceType": "everyarrow.console.ea_application_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "ea_application",
+      "httpMethod": "DELETE",
+      "routePath": "/ea-application-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for ea_application_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "ea_application_select_one",
+      "serviceType": "everyarrow.console.ea_application_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "ea_application",
+      "httpMethod": "POST",
+      "routePath": "/ea-application-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for ea_application_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "wizard_insert",
+      "serviceType": "everyarrow.console.wizard_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "wizard",
+      "httpMethod": "POST",
+      "routePath": "/wizard-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for wizard_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "wizard_update",
+      "serviceType": "everyarrow.console.wizard_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "wizard",
+      "httpMethod": "PATCH",
+      "routePath": "/wizard-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for wizard_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "wizard_delete",
+      "serviceType": "everyarrow.console.wizard_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "wizard",
+      "httpMethod": "DELETE",
+      "routePath": "/wizard-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for wizard_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "wizard_select_one",
+      "serviceType": "everyarrow.console.wizard_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "wizard",
+      "httpMethod": "POST",
+      "routePath": "/wizard-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for wizard_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_insert",
+      "serviceType": "everyarrow.console.zone_item_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "zone_item",
+      "httpMethod": "POST",
+      "routePath": "/zone-item-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for zone_item_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_update",
+      "serviceType": "everyarrow.console.zone_item_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "zone_item",
+      "httpMethod": "PATCH",
+      "routePath": "/zone-item-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for zone_item_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_delete",
+      "serviceType": "everyarrow.console.zone_item_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "zone_item",
+      "httpMethod": "DELETE",
+      "routePath": "/zone-item-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for zone_item_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_select_one",
+      "serviceType": "everyarrow.console.zone_item_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "zone_item",
+      "httpMethod": "POST",
+      "routePath": "/zone-item-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for zone_item_select_one.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_capability_requirement_insert",
+      "serviceType": "everyarrow.console.zone_item_capability_requirement_insert",
+      "generated": true,
+      "generatedFunctionType": "insert",
+      "table": "zone_item_capability_requirement",
+      "httpMethod": "POST",
+      "routePath": "/zone-item-capability-requirement-insert",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated insert helper for zone_item_capability_requirement_insert.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_capability_requirement_update",
+      "serviceType": "everyarrow.console.zone_item_capability_requirement_update",
+      "generated": true,
+      "generatedFunctionType": "update",
+      "table": "zone_item_capability_requirement",
+      "httpMethod": "PATCH",
+      "routePath": "/zone-item-capability-requirement-update",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated update helper for zone_item_capability_requirement_update.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_capability_requirement_delete",
+      "serviceType": "everyarrow.console.zone_item_capability_requirement_delete",
+      "generated": true,
+      "generatedFunctionType": "delete",
+      "table": "zone_item_capability_requirement",
+      "httpMethod": "DELETE",
+      "routePath": "/zone-item-capability-requirement-delete",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated delete helper for zone_item_capability_requirement_delete.",
+      "jsonType": "json"
+    },
+    {
+      "database": "EveryArrow",
+      "schema": "console",
+      "function": "zone_item_capability_requirement_select_one",
+      "serviceType": "everyarrow.console.zone_item_capability_requirement_select_one",
+      "generated": true,
+      "generatedFunctionType": "select_one",
+      "table": "zone_item_capability_requirement",
+      "httpMethod": "POST",
+      "routePath": "/zone-item-capability-requirement-select-one",
+      "annotations": {
+        "call": {
+          "usagePurpose": "AUTHORING",
+          "applicationKey": "EVERYARROW_CONSOLE"
+        }
+      },
+      "description": "Generated select-one helper for zone_item_capability_requirement_select_one.",
+      "jsonType": "json"
+    }
+  ]
+}

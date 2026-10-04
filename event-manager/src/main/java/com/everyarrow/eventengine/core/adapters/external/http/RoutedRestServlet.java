@@ -74,7 +74,8 @@ public class RoutedRestServlet extends HttpServlet {
         logger.debug("[REST] routed {} {} → serviceType={}", method, path, serviceType);
 
         try {
-            var call = ServiceCallFactory.fromRest(req, serviceType, match.pathParams());
+            var call = ServiceCallFactory.fromRest(req, serviceType, match.pathParams(),
+                    def.getAnnotations() == null ? null : def.getAnnotations().requestSchema);
 
             logger.debug("[REST] executing call type={} paramKeys={}", call.getType(), paramKeys(call.getParams()));
 
@@ -96,6 +97,8 @@ public class RoutedRestServlet extends HttpServlet {
 
         } catch (RequestBodyTooLargeException ex) {
             writeError(resp, 413, "Request body too large");
+        } catch (ServiceCallFactory.InvalidQueryParameterException ex) {
+            writeError(resp, 400, "Invalid query parameter");
         } catch (ServiceCallFactory.InvalidJsonBodyException ex) {
             writeError(resp, 400, "Invalid JSON request body");
         } catch (Exception ex) {

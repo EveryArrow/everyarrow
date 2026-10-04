@@ -43,7 +43,7 @@ class WebhookServletTest {
     @Test
     void protectedWebhookWithoutCredentialsReturnsUnauthorized() throws Exception {
         Environment.put("EA_WEBHOOK_SHARED_SECRET", "webhook-secret");
-        Engine engine = new Engine();
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine();
         registerWebhook(engine.getRegistry(), "/webhooks/protected/demo", "tests.webhook.protected", false);
         engine.getRegistry().register("tests.webhook.protected", new EchoHandler(),
                 engine.getRegistry().getDefinition("tests.webhook.protected"));

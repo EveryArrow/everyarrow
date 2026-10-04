@@ -51,9 +51,6 @@ public class CopyStrategy extends JDBCWriteStrategy {
             // Execute the tasks through our ExecutorService
             ExecutorService.execute(tasks);
 
-            // Notify observers with only successfully written rows (total - errors)
-            long successfulRowCount = totalRowCount - this.getErrorRowCount();
-            this.getWriter().notifyDataInsertionObservers(successfulRowCount);
         } catch (java.util.concurrent.ExecutionException e) {
             throw new ExecutionException("Could not write data", e);
         } catch (InterruptedException e) {
@@ -159,12 +156,14 @@ public class CopyStrategy extends JDBCWriteStrategy {
             }
         }
 
+        long rowsWritten = 0;
         if (!data.isEmpty()) {
             CopyManager copyManager = new CopyManager(connection.unwrap(PgConnection.class));
-            copyManager.copyIn(query, new StringReader(data.toString()));
+            rowsWritten = copyManager.copyIn(query, new StringReader(data.toString()));
         }
 
         connection.commit();
+        this.getWriter().notifyDataInsertionObservers(rowsWritten);
     }
 
     public void handleBatchFailure(DataStoreInterface dataStore, List<SourceToTargetMapping> sourceToTargetMappings,

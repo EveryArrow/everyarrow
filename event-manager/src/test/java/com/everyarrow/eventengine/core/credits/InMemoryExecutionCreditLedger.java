@@ -27,7 +27,7 @@ final class InMemoryExecutionCreditLedger implements ExecutionCreditDbGateway.Db
                               String function,
                               String jsonType,
                               JsonObject params) {
-        if (!ExecutionCreditDataModel.DATABASE_NAME.equals(database)
+        if (database != null
                 || !ExecutionCreditDataModel.SCHEMA_NAME.equals(schema)
                 || !"jsonb".equals(jsonType)) {
             throw new IllegalArgumentException("Unexpected execution-credit database contract");

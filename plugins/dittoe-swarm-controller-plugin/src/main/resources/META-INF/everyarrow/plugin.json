@@ -1,0 +1,136 @@
+{
+  "plugin": {
+    "id": "dittoe-swarm-controller",
+    "version": "1.0.0",
+    "backgroundClass": "com.everyarrow.eventengine.plugins.swarm.DittoeSwarmControllerPlugin",
+    "requires": [
+      "security",
+      "perch"
+    ],
+    "health": {
+      "requiredServices": [
+        "dittoe_swarm.pipeline.get_pipeline_metadata_group",
+        "dittoe_swarm.pipeline.get_pipeline_metadata",
+        "security.access_control.api_key_create",
+        "security.access_control.api_key_delete",
+        "perch.telemetry.create_group",
+        "perch.telemetry.start_group",
+        "perch.telemetry.end_group",
+        "perch.telemetry.create_job",
+        "perch.telemetry.start_job",
+        "perch.telemetry.end_job",
+        "perch.telemetry.create_task",
+        "perch.telemetry.start_task",
+        "perch.telemetry.end_task",
+        "perch.telemetry.get_group_by_name",
+        "perch.telemetry.get_job_by_name",
+        "perch.telemetry.get_task_by_name",
+        "perch.telemetry.get_instrument_executions"
+      ],
+      "requiredConfig": [
+        "EA_EVENT_MANAGER_SERVICE_API_KEY",
+        "EA_PERCH_RUNTIME_ENV",
+        "JMS_BROKER_URL",
+        "SWARM_RUNNER_PROVIDER",
+        "CONSOLE_ID",
+        "PERCH_CONSOLE_ID",
+        "EFS_MOUNT_PATH"
+      ]
+    }
+  },
+  "services": [
+    {
+      "serviceType": "swarm.runtime.providers",
+      "handlerClass": "com.everyarrow.eventengine.plugins.swarm.processors.RunnerProviderDiscoveryProcessor",
+      "source": "plugin:dittoe-swarm-controller",
+      "category": "SwarmController",
+      "description": "Returns configured DITTOE runner providers without exposing deployment secrets.",
+      "annotations": {
+        "call": {
+          "applicationKey": "dittoe-swarm-controller",
+          "open": false
+        }
+      }
+    },
+    {
+      "serviceType": "dittoe_swarm_api_event_dispatch",
+      "handlerClass": "com.everyarrow.eventengine.plugins.swarm.processors.DittoeSwarmApiEventProcessor",
+      "source": "plugin:dittoe-swarm-controller",
+      "category": "DittoeSwarmApi",
+      "description": "Legacy console compatibility route for POST /everyarrow-console-service-1.0/event",
+      "annotations": {
+        "restRoute": {
+          "method": "POST",
+          "path": "/everyarrow-console-service-1.0/event"
+        },
+        "call": {
+          "applicationKey": "dittoe-swarm-controller",
+          "open": false
+        }
+      }
+    },
+    {
+      "serviceType": "dittoe_swarm_api_query_dispatch",
+      "handlerClass": "com.everyarrow.eventengine.plugins.swarm.processors.DittoeSwarmApiQueryProcessor",
+      "source": "plugin:dittoe-swarm-controller",
+      "category": "DittoeSwarmApi",
+      "description": "Legacy console compatibility route for POST /everyarrow-console-service-1.0/query",
+      "annotations": {
+        "restRoute": {
+          "method": "POST",
+          "path": "/everyarrow-console-service-1.0/query"
+        },
+        "call": {
+          "applicationKey": "dittoe-swarm-controller",
+          "open": false
+        }
+      }
+    },
+    {
+      "serviceType": "swarm.command.dispatch",
+      "handlerClass": "com.everyarrow.eventengine.plugins.swarm.processors.SwarmCommandProcessor",
+      "source": "plugin:dittoe-swarm-controller",
+      "category": "SwarmController",
+      "description": "Queue command handler \u2014 dispatches runner_status, execute_group, cancel_pipeline, suspend_runner",
+      "annotations": {
+        "artemisQueueSubscription": {
+          "destination": "swarm.controller.commands",
+          "maxRetries": 3
+        }
+      }
+    },
+    {
+      "serviceType": "swarm.schedule.evaluate",
+      "handlerClass": "com.everyarrow.eventengine.plugins.swarm.processors.SwarmScheduleProcessor",
+      "source": "plugin:dittoe-swarm-controller",
+      "category": "SwarmController",
+      "description": "Cron schedule evaluator \u2014 checks for due pipeline groups and dispatches execution",
+      "annotations": {
+        "calendarJob": {
+          "cron": "0 * * * * ?",
+          "timezone": "UTC",
+          "id": "swarm-schedule-evaluator"
+        }
+      }
+    },
+    {
+      "serviceType": "swarm.provision.launch_group",
+      "handlerClass": "com.everyarrow.eventengine.plugins.swarm.processors.SwarmProvisioningProcessor",
+      "targetMethodName": "execute",
+      "source": "plugin:dittoe-swarm-controller",
+      "category": "SwarmController",
+      "description": "EC2 instance launcher - provisions runner instances from a pipeline group DAG",
+      "annotations": {
+        "call": {
+          "applicationKey": "dittoe-swarm-controller",
+          "open": false
+        },
+        "perch": {
+          "applicationName": "DITTOE",
+          "systemName": "EveryArrow",
+          "description": "Provisions runner instances from a pipeline group DAG."
+        }
+      }
+    }
+  ]
+}

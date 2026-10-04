@@ -41,7 +41,7 @@ class ExecutionLicenseActivationEndToEndTest {
         InMemoryExecutionCreditLedger ledger = new InMemoryExecutionCreditLedger();
         ExecutionCreditDbGateway gateway = ledger.gateway();
         DbExecutionCreditGate gate = new DbExecutionCreditGate(new DefaultExecutionCreditPolicy(), gateway);
-        Engine engine = new Engine(pluginRoot.toFile(), gate);
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile(), gate);
         registerCreditHandler(engine, gateway);
         registerOpenRestHandler(engine, "contract.rest.execute");
 
@@ -111,11 +111,11 @@ class ExecutionLicenseActivationEndToEndTest {
 
     private void registerCreditHandler(Engine engine, ExecutionCreditDbGateway gateway) {
         Environment environment = Environment.getInstance();
-        ExecutionCreditContextResolver contextResolver = new ExecutionCreditContextResolver(environment);
+        ExecutionCreditContextResolver contextResolver = com.everyarrow.eventengine.core.credits.TestCreditSupport.resolver(environment);
         ExecutionCreditStatusHandler handler = new ExecutionCreditStatusHandler(
                 new ExecutionCreditStatusService(environment, gateway, contextResolver),
                 new ExecutionLicenseImportService(
-                        new ExecutionLicenseTokenVerifier(environment),
+                        com.everyarrow.eventengine.core.credits.TestCreditSupport.verifier(environment),
                         gateway,
                         contextResolver));
         for (ServiceCallDefinition definition

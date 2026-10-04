@@ -13,6 +13,12 @@ package com.everyarrow.eventengine.core.services.runtime;
  */
 public final class InternalCallMetadata {
 
+    /** Set only by trusted read-only platform readiness probes, never transport parameters. */
+    public static final String INSTALLATION_HEALTH_PROBE = "installation.internalHealthProbe";
+
+    public static final String INSTALLATION_ADMITTED = "installation.admitted";
+    public static final String INSTALLATION_COMPLETION_CALL = "installation.internalCompletion";
+
     public static final String PERCH_LIFECYCLE_CALL = "perch.internalCall";
 
     private InternalCallMetadata() {

@@ -16,6 +16,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class BigQueryWriterSchemaTest {
 
     @Test
+    void preservesXmlTextAsStringForExistingSavedPipelines() {
+        Field source = new Field("instructions", DataType.XML, true);
+        Field target = new Field("instructions", DataType.XML, true);
+        Schema schema = BigQueryWriter.buildCompatibleLoadSchema(
+                List.of(target), List.of(new SourceToTargetMapping(source, target)), null);
+        assertEquals(LegacySQLTypeName.STRING, schema.getFields().get("instructions").getType());
+        String xml = "<root attribute=\"value\"><child/> &amp; text</root>";
+        assertEquals(xml, BigQueryWriter.convertValue(xml, DataType.XML));
+        assertEquals(DataType.XML, source.getDataType());
+    }
+
+    @Test
     void relaxesMappedFieldsWhenTheSourceIsNullable() {
         Field source = new Field("fileextension", DataType.String, true);
         Field target = new Field("FileExtension", DataType.String, false);

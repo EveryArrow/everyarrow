@@ -54,7 +54,70 @@ You may obtain a copy of the License at:
                     <include>LICENSE</include>
                 </includes>
             </resource>
+
+            <!-- Stable module paths survive shading alongside independently licensed modules. -->
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF/everyarrow/dittoe-schema</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSE</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF/everyarrow/dittoe-schema/repository</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>LICENSES.md</include>
+                    <include>NOTICE</include>
+                </includes>
+            </resource>
         </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>2.9.1</version>
+                <executions>
+                    <execution>
+                        <id>package-dependency-inventory</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>makeBom</goal></goals>
+                        <configuration>
+                            <schemaVersion>1.6</schemaVersion>
+                            <includeTestScope>false</includeTestScope>
+                            <includeProvidedScope>false</includeProvidedScope>
+                            <includeSystemScope>false</includeSystemScope>
+                            <includeLicenseText>true</includeLicenseText>
+                            <outputFormat>json</outputFormat>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/dittoe-schema</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>preserve-dependency-notices</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>unpack-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <includeTypes>jar</includeTypes>
+                            <includes>**/*LICENSE*,**/*license*,**/*NOTICE*,**/*notice*,**/*COPYING*,**/*copying*,**/*COPYRIGHT*,**/*copyright*,**/*AUTHORS*,**/*authors*</includes>
+                            <useRepositoryLayout>true</useRepositoryLayout>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/dittoe-schema/third-party</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+        </plugins>
     </build>
     <properties>
         <maven.compiler.source>21</maven.compiler.source>

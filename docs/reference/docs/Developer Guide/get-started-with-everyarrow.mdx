@@ -1,0 +1,421 @@
+---
+id: everyarrow-wizard-guide
+title: Get Started With EveryArrow
+description: Complete guide to setting up and using the EveryArrow API for data movement operations
+sidebar_position: 1
+---
+
+# Get Started With EveryArrow API Guide
+
+This guide walks you through the complete process of setting up and using the EveryArrow API for data movement operations. It demonstrates how to transfer data between different servers by creating pipelines and orchestrating them using API calls. Follow these steps in order to successfully set up your data movement process.
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+- Valid API credentials (API Key or JWT Bearer token)
+- Access to the EveryArrow API endpoints
+- Necessary permissions to create and manage servers, pipelines, and orchestrations
+
+## Authentication
+
+All EveryArrow API endpoints require authentication using one of the following methods:
+
+### API Key Authentication
+```http
+x-api-key: YOUR_API_KEY
+```
+
+### Bearer Token Authentication
+```http
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+## Step 1: Get List of Supported Servers
+
+Before creating a server, you need to get a list of supported server types and their IDs.
+
+**Endpoint:** `GET /query/list_supported_servers`
+
+### Example Request
+
+```bash
+curl -X GET "https://api.everyarrow.com/query/list_supported_servers" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+### Example Response
+
+```json
+{
+  "supported_servers": [
+    {
+      "id": 22,
+      "name": "Microsoft SQL Server",
+      "type": "MSSQLServer"
+    },
+    {
+      "id": 15,
+      "name": "MySQL",
+      "type": "MySQL"
+    },
+    {
+      "id": 18,
+      "name": "PostgreSQL",
+      "type": "PostgreSQL"
+    }
+  ]
+}
+```
+
+> **Note:** Take note of the `id` for the server type you want to use, as you'll need it when creating a server.
+
+## Step 2: Creating a Source Server
+
+After identifying the supported server type ID, create a source server from which you'll be moving data.
+
+**Endpoint:** `POST /event/create_server`
+
+### Required Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `name` | string | A unique name for the source server |
+| `connection_properties` | object | Connection parameters specific to the server type |
+| `supported_server_id` | integer | ID of the supported server type from the previous step |
+| `console_id` | string | ID of the EveryArrow console |
+
+### Example Request
+
+```bash
+curl -X POST "https://api.everyarrow.com/event/create_server" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Adventure Works MSSQL",
+    "connection_properties": {
+      "host": "54.166.243.209",
+      "port": "1433",
+      "database": "AdventureWorks",
+      "user": "adventureworks_user",
+      "password": "",
+      "encrypted": "true",
+      "trustServerCertificate": "true",
+      "databaseType": "MSSQLServer"
+    },
+    "supported_server_id": 22,
+    "console_id": "43"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "success": true,
+  "server_id": "12345678-abcd-1234-efgh-1234567890ab",
+  "message": "Server created successfully"
+}
+```
+
+> **Note:** Store the `server_id` returned in the response as you'll need it in subsequent steps.
+
+## Step 3: List Available Servers
+
+After creating your source server, verify it's available by listing all servers.
+
+**Endpoint:** `GET /query/list_servers`
+
+### Optional Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `server_type` | string | Filter servers by type |
+| `limit` | integer | Maximum number of servers to return |
+| `offset` | integer | Number of servers to skip for pagination |
+
+### Example Request
+
+```bash
+curl -X GET "https://api.everyarrow.com/query/list_servers" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+### Example Response
+
+```json
+{
+  "servers": [
+    {
+      "server_id": "12345678-abcd-1234-efgh-1234567890ab",
+      "server_name": "source-mysql-server",
+      "server_type": "mysql",
+      "created_at": "2025-08-07T09:30:00Z",
+      "status": "active"
+    }
+  ],
+  "total_count": 1
+}
+```
+
+## Step 4: List Source Server Resources
+
+Now that you've confirmed your source server is available, list the resources (tables, collections, buckets, etc.) available on that server.
+
+**Endpoint:** `GET /query/list_server_resources`
+
+### Required Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `server_id` | string | The ID of the server to list resources from |
+
+### Example Request
+
+```bash
+curl -X GET "https://api.everyarrow.com/query/list_server_resources?server_id=12345678-abcd-1234-efgh-1234567890ab" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+### Example Response
+
+```json
+{
+  "resources": [
+    {
+      "resource_id": "res-001",
+      "resource_name": "customers",
+      "resource_type": "table",
+      "schema": {
+        "columns": [
+          {"name": "id", "type": "int", "primary_key": true},
+          {"name": "name", "type": "varchar"},
+          {"name": "email", "type": "varchar"}
+        ]
+      }
+    },
+    {
+      "resource_id": "res-002",
+      "resource_name": "orders",
+      "resource_type": "table",
+      "schema": {
+        "columns": [
+          {"name": "order_id", "type": "int", "primary_key": true},
+          {"name": "customer_id", "type": "int"},
+          {"name": "order_date", "type": "datetime"}
+        ]
+      }
+    }
+  ]
+}
+```
+
+> **Note:** Take note of the `resource_id` values for the resources you want to transfer, as you'll need them for mapping later.
+
+## Step 5: Create a Target Server
+
+Next, create a target server where you want to move your data.
+
+**Endpoint:** `POST /event/create_server`
+
+### Required Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `name` | string | A unique name for the target server |
+| `connection_properties` | object | Connection parameters specific to the server type |
+| `supported_server_id` | integer | ID of the supported server type from the previous step |
+| `console_id` | string | ID of the EveryArrow console |
+
+### Example Request
+
+```bash
+curl -X POST "https://api.everyarrow.com/event/create_server" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "target-postgresql-server",
+    "connection_properties": {
+      "host": "target-db.example.com",
+      "port": "5432",
+      "database": "target_database",
+      "user": "db_user",
+      "password": "db_password",
+      "databaseType": "PostgreSQL"
+    },
+    "supported_server_id": 19,
+    "console_id": "43"
+  }'
+```
+
+### Example Response
+
+```json
+{
+  "success": true,
+  "server_id": "98765432-zyxw-9876-vutr-9876543210zy",
+  "message": "Server created successfully"
+}
+```
+
+## Step 6: List Servers Again
+
+Verify that both your source and target servers are now available.
+
+**Endpoint:** `GET /query/list_servers`
+
+### Example Request
+
+```bash
+curl -X GET "https://api.everyarrow.com/query/list_servers" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+### Example Response
+
+```json
+{
+  "servers": [
+    {
+      "server_id": "12345678-abcd-1234-efgh-1234567890ab",
+      "server_name": "source-mysql-server",
+      "server_type": "mysql",
+      "created_at": "2025-08-07T09:30:00Z",
+      "status": "active"
+    },
+    {
+      "server_id": "98765432-zyxw-9876-vutr-9876543210zy",
+      "server_name": "target-postgresql-server",
+      "server_type": "postgresql",
+      "created_at": "2025-08-07T09:45:00Z",
+      "status": "active"
+    }
+  ],
+  "total_count": 2
+}
+```
+
+## Step 7: List Target Server Resources
+
+Now, list the resources available on your target server to understand the target environment.
+
+**Endpoint:** `GET /query/list_server_resources`
+
+### Required Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `server_id` | string | The ID of the target server |
+
+### Example Request
+
+```bash
+curl -X GET "https://api.everyarrow.com/query/list_server_resources?server_id=98765432-zyxw-9876-vutr-9876543210zy" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+### Example Response
+
+```json
+{
+  "resources": [
+    {
+      "resource_id": "res-101",
+      "resource_name": "customers",
+      "resource_type": "table",
+      "schema": {
+        "columns": [
+          {"name": "id", "type": "integer", "primary_key": true},
+          {"name": "full_name", "type": "varchar"},
+          {"name": "email_address", "type": "varchar"}
+        ]
+      }
+    }
+  ]
+}
+```
+
+## Step 8: Map Source to Target Resources
+
+This step involves mapping source resources to target resources. For each mapping, a pipeline will be created.
+
+For detailed information on creating pipelines, refer to the [Create a Pipeline via API](./create-pipeline-via-api.mdx) guide.
+
+You have two options for creating pipelines:
+
+### Option A: Create Individual Pipelines
+
+Create each pipeline individually using the `POST /event/create_pipeline` endpoint. This approach gives you fine-grained control over each pipeline's configuration.
+
+### Option B: Create Multiple Pipelines at Once
+
+Alternatively, you can create multiple pipelines at once when creating an orchestration using the `GET /event/create_pipeline_metadata_group` endpoint, as described in [Step 9: Create an Orchestration](#step-9-create-an-orchestration).
+
+This approach is more efficient when you need to create multiple related pipelines that will be part of the same orchestration.
+
+### Example Response for Individual Pipeline Creation
+
+```json
+{
+  "success": true,
+  "pipeline_id": "pipeline-12345",
+  "message": "Pipeline created successfully"
+}
+```
+
+> **Note:** Repeat this step for each source-target resource pair you want to include in your data movement process.
+
+## Step 9: Create an Orchestration
+
+After creating all your pipelines, create an orchestration to manage the execution of these pipelines as a group.
+
+For detailed information on creating orchestrations, refer to the [Create an Orchestration via API](./create-orchestration-via-api.mdx) guide.
+
+There are two main approaches to creating orchestrations:
+
+### Option A: Using Pipeline IDs
+
+This approach involves creating an orchestration by providing a list of existing pipeline IDs. Use the `GET /event/create_orchestration` endpoint to group previously created pipelines into an orchestration.
+
+### Option B: Using Pipeline Metadata
+
+Alternatively, you can create an orchestration using pipeline metadata groups with the `GET /event/create_pipeline_metadata_group` endpoint. This approach allows you to define multiple pipelines and create an orchestration in a single API call.
+
+Refer to the [Create an Orchestration via API](./create-orchestration-via-api.mdx) guide for detailed parameters, request examples, and response formats for both approaches.
+
+## Step 10: Orchestrate Pipelines
+
+Finally, you can either start the orchestration immediately or schedule it for later execution.
+
+For detailed information on starting and scheduling orchestrations, refer to the following guides:
+
+- [Start an Orchestration via API](./start-pipeline-via-api.mdx) - For immediate execution of orchestrations
+- [Schedule an Orchestration via API](./schedule-orchestration-via-api.mdx) - For scheduling orchestrations to run at specific times
+
+These guides provide comprehensive instructions on the required parameters, example requests, and response formats for both immediate and scheduled orchestration execution.
+
+## Monitoring Your Data Movement
+
+After starting or scheduling your orchestration, you can monitor its progress using the monitoring APIs.
+
+For detailed information on monitoring pipeline and orchestration status, refer to the [Retrieve Pipeline Status via API](./retrieve-pipeline-status-via-api.mdx) guide, which covers:
+
+- Checking the overall status of orchestrations
+- Monitoring individual pipeline execution status
+- Retrieving detailed execution logs for troubleshooting
+
+## Conclusion
+
+You have now successfully set up a complete data movement process using the EveryArrow API. This process allows you to:
+
+1. Define source and target servers
+2. Map resources between them
+3. Create pipelines for each mapping
+4. Orchestrate the execution of these pipelines
+5. Monitor the progress of your data movement
+
+For more detailed information about each API endpoint, refer to the EveryArrow Console API Documentation.
+
+---
+
+*This guide is part of the EveryArrow Documentation. For the most up-to-date information, always refer to the official API documentation.*

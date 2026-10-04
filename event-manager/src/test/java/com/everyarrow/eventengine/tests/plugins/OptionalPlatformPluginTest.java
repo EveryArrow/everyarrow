@@ -31,7 +31,7 @@ class OptionalPlatformPluginTest {
     void coreLoadsWithoutSecurityOrPerchPlugins(@TempDir Path pluginRoot) throws Exception {
         Environment.put("EA_EVENT_MANAGER_MODE", "local");
 
-        Engine engine = new Engine(pluginRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile());
         engine.initialize();
 
         assertFalse(engine.getPluginManager().getLoadedPlugin("security").isPresent());
@@ -45,7 +45,7 @@ class OptionalPlatformPluginTest {
         Environment.put("EA_EVENT_MANAGER_MODE", "local");
         Environment.put("EA_REQUIRED_PLUGIN_IDS", "security,perch");
 
-        Engine engine = new Engine(pluginRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginRoot.toFile());
         engine.initialize();
 
         assertFalse(engine.getPluginManager().areRequiredPlatformPluginsReady());

@@ -73,7 +73,7 @@ class PluginHealthContractTest {
         writeManifest(pluginDir, "healthy", List.of("test_db.public.healthy"), List.of());
         writeDbRegistry(pluginDir.resolve("service_registry.json"), "test_db.public.healthy", "/healthy");
 
-        Engine engine = new Engine(pluginsRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginsRoot.toFile());
         engine.initialize();
 
         LoadedPlugin plugin = engine.getPluginManager().getLoadedPlugin("healthy").orElseThrow();
@@ -89,7 +89,7 @@ class PluginHealthContractTest {
         writeManifest(pluginDir, "missing-service", List.of("test_db.public.missing"), List.of());
         writeDbRegistry(pluginDir.resolve("service_registry.json"), "test_db.public.other", "/other");
 
-        Engine engine = new Engine(pluginsRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginsRoot.toFile());
         engine.initialize();
 
         PluginManager pluginManager = engine.getPluginManager();
@@ -110,7 +110,7 @@ class PluginHealthContractTest {
                 List.of("EA_TEST_REQUIRED_CONFIG_DO_NOT_SET"));
         writeDbRegistry(pluginDir.resolve("service_registry.json"), "test_db.public.configured", "/configured");
 
-        Engine engine = new Engine(pluginsRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginsRoot.toFile());
         engine.initialize();
 
         assertFalse(engine.getPluginManager().getLoadedPlugin("missing-config").isPresent());
@@ -121,7 +121,7 @@ class PluginHealthContractTest {
     @Test
     void liveAddScanActivatesHealthyNewPlugin() throws Exception {
         Path pluginsRoot = Files.createTempDirectory("ea-plugin-live-add");
-        Engine engine = new Engine(pluginsRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginsRoot.toFile());
         engine.initialize();
 
         Path pluginDir = pluginsRoot.resolve("live-plugin");
@@ -145,7 +145,7 @@ class PluginHealthContractTest {
                 "test_db.public.restart_required",
                 "/restart-required");
 
-        Engine engine = new Engine(pluginsRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginsRoot.toFile());
         engine.initialize();
         engine.getPluginManager().handlePluginRootChange("restart-required", null);
 
@@ -157,7 +157,7 @@ class PluginHealthContractTest {
     @Test
     void readyRouteIsExplicitlyPublic() throws Exception {
         Path emptyPluginRoot = Files.createTempDirectory("ea-empty-ready-plugin-root");
-        Engine engine = new Engine(emptyPluginRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(emptyPluginRoot.toFile());
         engine.initialize();
 
         ServiceCallDefinition def = engine.getRegistry().getDefinition("readyCheck");
@@ -174,7 +174,7 @@ class PluginHealthContractTest {
     @Test
     void publicReadyResponseDoesNotExposePluginDetails() throws Exception {
         Path emptyPluginRoot = Files.createTempDirectory("ea-empty-public-ready-plugin-root");
-        Engine engine = new Engine(emptyPluginRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(emptyPluginRoot.toFile());
         engine.initialize();
 
         ServiceCall call = new ServiceCall();
@@ -196,7 +196,7 @@ class PluginHealthContractTest {
         writeManifest(pluginDir, "missing-service", List.of("test_db.public.missing"), List.of());
         writeDbRegistry(pluginDir.resolve("service_registry.json"), "test_db.public.other", "/other");
 
-        Engine engine = new Engine(pluginsRoot.toFile());
+        Engine engine = com.everyarrow.eventengine.core.credits.TestCreditSupport.engine(pluginsRoot.toFile());
         engine.initialize();
 
         ByteArrayOutputStream errBytes = new ByteArrayOutputStream();

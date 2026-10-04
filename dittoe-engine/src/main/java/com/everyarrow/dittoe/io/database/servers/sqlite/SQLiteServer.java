@@ -47,6 +47,11 @@ public class SQLiteServer extends JDBCServer implements OrchestrationMetadataPro
     }
 
     @Override
+    public List<String> resourceIdentityPropertyKeys() {
+        return List.of();
+    }
+
+    @Override
     public String escapeIdentifierName(String identifierName) {
         // SQLite uses double quotes or square brackets for identifiers
         return "\""

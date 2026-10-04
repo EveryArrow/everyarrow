@@ -22,8 +22,18 @@ import java.util.concurrent.atomic.AtomicReference;
 
 final class PipelineRunApplication {
     private Logger logger;
+    private final java.util.function.Consumer<String> installationAdmission;
+
+    PipelineRunApplication() {
+        this(scope -> com.everyarrow.installation.InstallationAuthorization.fromEnvironment().require(scope));
+    }
+
+    PipelineRunApplication(java.util.function.Consumer<String> installationAdmission) {
+        this.installationAdmission = java.util.Objects.requireNonNull(installationAdmission);
+    }
 
     void run(String[] args) throws Exception {
+        installationAdmission.accept("dittoe");
         PipelineRunRequest request = PipelineRunCommand.parse(args);
         PipelineMetadataLoader metadataLoader = new PipelineMetadataLoader();
         PipelineRuntimeContext runtimeContext = metadataLoader.loadRuntimeContext(request);
@@ -66,7 +76,7 @@ final class PipelineRunApplication {
         logger.info("Running test");
         AtomicReference<UniversalRunnerTemplate> runnerReference = new AtomicReference<>();
         PipelineTestMode.runWithTestConfiguration(pipelineMetadata, () -> {
-            UniversalRunnerTemplate runner = new UniversalRunnerTemplate(pipelineMetadata);
+            UniversalRunnerTemplate runner = new UniversalRunnerTemplate(pipelineMetadata, null, installationAdmission);
             runnerReference.set(runner);
             runner.run();
         });
@@ -92,7 +102,7 @@ final class PipelineRunApplication {
 
         try {
             savePipelineMetadata(runtimeContext, pipelineMetadata);
-            UniversalRunnerTemplate runner = new UniversalRunnerTemplate(pipelineMetadata, stats);
+            UniversalRunnerTemplate runner = new UniversalRunnerTemplate(pipelineMetadata, stats, installationAdmission);
             runner.run();
         } finally {
             stats.finish();

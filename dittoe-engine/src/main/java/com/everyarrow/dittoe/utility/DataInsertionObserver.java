@@ -11,33 +11,28 @@ public class DataInsertionObserver {
     private Integer errorCountThreshold;
 
     public void recordInserted() {
-        this.recordInserted = true;
-        this.rowsWritten++;
-        if (stats != null) {
-            stats.incrementRowsWritten(1);
-        }
+        recordInserted(1);
     }
 
-    public void recordInserted(long count) {
+    public synchronized void recordInserted(long count) {
+        if (count < 0) throw new IllegalArgumentException("Written rows must be non-negative");
+        long total = Math.addExact(this.rowsWritten, count);
         if (count > 0) {
             this.recordInserted = true;
         }
-        this.rowsWritten += count;
+        this.rowsWritten = total;
         if (stats != null) {
             stats.incrementRowsWritten(count);
         }
     }
 
     public void recordErrored() throws ExecutionException {
-        this.rowsErrored++;
-        if (stats != null) {
-            stats.incrementErrorRowCount(1);
-        }
-        checkErrorThreshold();
+        recordErrored(1);
     }
 
-    public void recordErrored(long count) throws ExecutionException {
-        this.rowsErrored += count;
+    public synchronized void recordErrored(long count) throws ExecutionException {
+        if (count < 0) throw new IllegalArgumentException("Errored rows must be non-negative");
+        this.rowsErrored = Math.addExact(this.rowsErrored, count);
         if (stats != null) {
             stats.incrementErrorRowCount(count);
         }
@@ -48,11 +43,11 @@ public class DataInsertionObserver {
         return recordInserted;
     }
 
-    public long getRowsWritten() {
+    public synchronized long getRowsWritten() {
         return rowsWritten;
     }
 
-    public long getRowsErrored() {
+    public synchronized long getRowsErrored() {
         return rowsErrored;
     }
 

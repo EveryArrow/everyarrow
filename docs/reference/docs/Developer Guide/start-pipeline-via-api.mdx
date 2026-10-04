@@ -1,0 +1,82 @@
+---
+id: start-pipeline-via-api
+title: Start an Orchestration
+description: How to start an orchestration execution using the EveryArrow API
+sidebar_position: 4
+---
+
+# Start an Orchestration via API
+
+## Introduction
+
+This guide walks you through the process of starting an orchestration execution using the EveryArrow API. Once you have created an orchestration and added pipelines to it, you can use the API to trigger the execution of those pipelines. This guide is intended for developers who need to automate orchestration execution or integrate orchestration functionality into their applications.
+
+> **Note:** Even if you have a single pipeline, you'll still use the start orchestration API to execute it. Pipelines are always executed through orchestrations in the EveryArrow platform.
+
+## Prerequisites
+
+Before you begin, make sure you have:
+
+- An active EveryArrow account with API access
+- API authentication credentials (API key)
+- Basic knowledge of RESTful API concepts
+- A tool for making HTTP requests (curl, Postman, or your preferred programming language)
+- An existing orchestration with pipelines (see [Create an Orchestration](./create-orchestration-via-api) and [Create a Pipeline](./create-pipeline-via-api))
+
+> **Note:** All API requests in this guide use the development endpoint: `https://backend.datamover.io/development`.
+
+## Step-by-Step Instructions
+
+### 1. Start the Pipeline Execution
+
+To start the execution of your pipeline, use the following API call:
+
+```bash
+curl -X GET "https://backend.datamover.io/development/query/start_pipeline_metadata_group?pipelineMetadataGroupId=your-orchestration-id" \
+  -H "x-api-key: YOUR_API_KEY"
+```
+
+This endpoint initiates the processing of all pipeline metadata associated with the specified orchestration ID. The pipelines will execute according to their dependency configuration.
+
+For more details, see the [Start Pipeline Metadata Group API Reference](./API Reference/EveryArrow/get-query-start-pipeline-metadata-group).
+
+### 2. Check Execution Status
+
+After starting the pipeline execution, you can check its status using the pipeline status retrieval API. See [Retrieve Pipeline Status via API](./retrieve-pipeline-status-via-api) for detailed instructions.
+
+## Tips
+
+- **API Authentication**: Always use the `x-api-key` header for authentication in all API requests.
+- **Execution Timing**: Consider the timing of your pipeline executions, especially for large data transfers that might impact system performance.
+- **Error Handling**: Implement robust error handling in your API integration code to manage network issues or API errors.
+- **Dependency Awareness**: Be aware of pipeline dependencies when starting executions. Pipelines will execute according to their dependency configuration.
+- **Environment Management**: Use the appropriate API endpoint for your environment. This guide uses the development endpoint (`https://backend.datamover.io/development`), but your organization may have different endpoints for testing and production environments.
+
+## Troubleshooting
+
+### Common API Error Codes
+
+| Error Code | Description                      | Solution                                                                       |
+| ---------- | -------------------------------- | ------------------------------------------------------------------------------ |
+| 400        | Bad Request (invalid parameters) | Check your request parameters for formatting issues or missing required fields |
+| 401        | Unauthorized                     | Verify your API key is valid and properly formatted in the x-api-key header    |
+| 404        | Not Found                        | Confirm that the orchestration ID exists                                       |
+| 429        | Too Many Requests                | Implement rate limiting in your application                                    |
+| 500        | Internal Server Error            | Contact EveryArrow support if the issue persists                               |
+
+### Execution Issues
+
+If your pipeline doesn't run as expected:
+
+- **Orchestration ID**: Verify you're using the correct orchestration ID when starting the pipeline
+- **Dependencies**: Check that pipeline dependencies are correctly configured and in the right order
+- **Server Connectivity**: Ensure that source and target servers are online and accessible
+- **Database Permissions**: Verify that the database credentials have appropriate permissions for the operations
+- **Data Type Compatibility**: Check for data type conversion issues between source and target fields
+
+## Related Resources
+
+- [Create an Orchestration via API](./create-orchestration-via-api)
+- [Create a Pipeline via API](./create-pipeline-via-api)
+- [Retrieve Pipeline Status via API](./retrieve-pipeline-status-via-api)
+- [Start Pipeline Metadata Group API](./API Reference/EveryArrow/get-query-start-pipeline-metadata-group)

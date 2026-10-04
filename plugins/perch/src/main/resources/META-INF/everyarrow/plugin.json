@@ -1,0 +1,34 @@
+{
+  "plugin": {
+    "id": "perch",
+    "version": "1.0.0",
+    "backgroundClass": "com.everyarrow.eventengine.internal.plugins.perch.PerchPlatformPlugin",
+    "registryResources": [
+      "META-INF/everyarrow/perch/perch.json"
+    ],
+    "health": {
+      "requiredServices": [
+        "perch.telemetry.get_group_by_name",
+        "perch.telemetry.create_group",
+        "perch.telemetry.start_group",
+        "perch.telemetry.end_group",
+        "perch.telemetry.get_job_by_name",
+        "perch.telemetry.create_job",
+        "perch.telemetry.start_job",
+        "perch.telemetry.end_job",
+        "perch.telemetry.get_task_by_name",
+        "perch.telemetry.create_task",
+        "perch.telemetry.start_task",
+        "perch.telemetry.end_task",
+        "perch.telemetry.get_instrument_executions",
+        "perch.telemetry.get_instrument_executions_by_parent_id",
+        "perch.telemetry.get_environments",
+        "perch.operations.build_execution"
+      ],
+      "requiredConfig": [
+        "EA_EVENT_MANAGER_SERVICE_API_KEY"
+      ]
+    }
+  },
+  "services": []
+}

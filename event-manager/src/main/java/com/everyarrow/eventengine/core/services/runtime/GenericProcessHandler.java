@@ -50,9 +50,12 @@ public class GenericProcessHandler implements ServiceCallHandler {
         String database = null;
         String schema = null;
         String function = null;
+        String connectionReference = null;
         if (engine != null && engine.getRegistry() != null && type != null) {
             com.everyarrow.eventengine.spi.model.ServiceCallDefinition def = engine.getRegistry().getDefinition(type);
             if (def != null) {
+                connectionReference = def.getAnnotations() == null ? null
+                        : def.getAnnotations().databaseConnection;
                 if (def.getJsonType() != null) {
                     jsonType = def.getJsonType();
                 }
@@ -65,6 +68,16 @@ public class GenericProcessHandler implements ServiceCallHandler {
             }
         }
 
+        if (connectionReference != null) {
+            if (connectionReference.isBlank() || database == null || schema == null || function == null) {
+                throw new IllegalStateException("Bound database service has incomplete registry metadata");
+            }
+            var context = engine == null ? null : engine.getPluginContext();
+            var resolver = context == null ? null : context.getService(
+                    com.everyarrow.eventengine.spi.services.DatabaseConnectionResolver.class);
+            if (resolver == null) throw new IllegalStateException("Database connection resolver is unavailable");
+            return pg.processBoundDbFunction(connectionReference, database, schema, function, jsonType, params, resolver);
+        }
         if (database != null && schema != null && function != null) {
             return pg.processDbFunction(database, schema, function, jsonType, params);
         }
