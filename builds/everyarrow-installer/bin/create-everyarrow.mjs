@@ -236,6 +236,7 @@ function parseArgs(args) {
       "yes",
       "force",
       "dry-run",
+      "configuration-only",
       "help",
       "skip-aws-validate",
       "skip-aws-credential-export",
@@ -277,16 +278,23 @@ async function initCommand(targetArg, flags) {
   const rl = interactive ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null;
   try {
     const answers = await collectAnswers(targetArg, flags, rl);
+    if (flags.configurationOnly && answers.mode !== "local") {
+      throw new Error("--configuration-only requires local mode for a source build.");
+    }
     const targetDir = path.resolve(process.cwd(), targetArg ?? answers.projectFolder);
     await ensureTarget(targetDir, flags.force);
-    await writeProject(targetDir, answers, Boolean(flags.dryRun));
+    await writeProject(targetDir, answers, Boolean(flags.dryRun), Boolean(flags.configurationOnly));
 
     if (flags.dryRun) {
       console.log(`Dry run OK. Would create ${targetDir}`);
       return;
     }
 
-    printSuccess(targetDir, answers);
+    if (flags.configurationOnly) {
+      console.log(`Source-build configuration created at ${targetDir}; artifacts must be built before startup.`);
+    } else {
+      printSuccess(targetDir, answers);
+    }
   } finally {
     rl?.close();
   }
@@ -726,7 +734,7 @@ async function ensureTarget(targetDir, force) {
   }
 }
 
-async function writeProject(targetDir, answers, dryRun) {
+async function writeProject(targetDir, answers, dryRun, configurationOnly = false) {
   const files = renderProjectFiles(answers);
   if (dryRun) {
     for (const file of files) {
@@ -735,6 +743,7 @@ async function writeProject(targetDir, answers, dryRun) {
     if (answers.mode !== "cloud") {
       console.log(`would copy the '${KEYCLOAK_THEME_NAME}' Keycloak image context`);
     }
+    if (configurationOnly) return;
     console.log(`would download Console release from ${answers.productReleaseRepository}`);
     if (answers.mode !== "cloud") {
       console.log(`would download plugin releases from ${answers.productReleaseRepository}`);
@@ -790,6 +799,8 @@ async function writeProject(targetDir, answers, dryRun) {
     await copyKeycloakImageContext(targetDir);
   }
 
+  // Source builds stage their own verified artifacts and database seeds.
+  if (configurationOnly) return;
   await downloadConsoleBundle(targetDir, answers, artifactManifest);
 
   if (answers.mode !== "cloud") {

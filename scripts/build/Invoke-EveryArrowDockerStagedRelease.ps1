@@ -666,7 +666,7 @@ $fingerprints["Archive"] = Get-EveryArrowReleaseFingerprint @{
     exporter = Get-GitTreeFingerprint -Repository $repoRoot -Path 'scripts/build/docker/Export-EveryArrowDockerRelease.ps1'
     sizeSupport = Get-GitTreeFingerprint -Repository $repoRoot -Path 'scripts/build/lib/EveryArrowDockerSize.psm1'
 }
-$fingerprints["Retention"] = Get-EveryArrowReleaseFingerprint @{ archive = $fingerprints["Archive"]; count = 1 }
+$fingerprints["Retention"] = Get-EveryArrowReleaseFingerprint @{ archive = $fingerprints["Archive"]; count = 2 }
 
 $runRoot = Join-Path $repoRoot "target\local-docker-staged-release\$Surface\$releaseId"
 if ($developmentBuild) { $runRoot += '-development' }
@@ -1071,7 +1071,7 @@ if ('Retention' -in $invalidated -or !(Test-EveryArrowReleaseStageReusable -Stag
         "-File", (Join-Path $PSScriptRoot "Invoke-EveryArrowDockerReleaseRetention.ps1"),
         "-InstallRoot", $InstallRoot,
         "-DockerPath", $DockerPath,
-        "-RetentionCount", "1",
+        "-RetentionCount", "2",
         "-ResultPath", $retentionResultPath
     ) -LogPath (Join-Path $runRoot "Retention.log") -Outputs @($retentionResultPath)
 } else { Write-StageResume -Stage "Retention" -Record (Get-StageRecord "Retention") }

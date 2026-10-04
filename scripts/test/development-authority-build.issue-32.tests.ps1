@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $productRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Import-Module (Join-Path $productRoot 'scripts/build/lib/EveryArrowDockerSourceBuild.psm1') -Force
 Import-Module (Join-Path $productRoot 'scripts/build/lib/EveryArrowDittoeRunnerArtifact.psm1') -Force
+Import-Module (Join-Path $productRoot 'scripts/build/lib/EveryArrowDockerRelease.psm1') -Force
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ('ea-development-trust-' + [guid]::NewGuid().ToString('N'))
 $resource = Join-Path $temporary 'src/main/resources/META-INF/everyarrow/installation-authority.json'
 $script:assertions = 0
@@ -74,6 +75,18 @@ try {
         Assert-True (@($ast.ParamBlock.Parameters.Name.VariablePath.UserPath) -contains 'DevelopmentAuthorityBundle') "Missing development input: $file"
         Assert-True (@($ast.ParamBlock.Parameters.Name.VariablePath.UserPath) -contains 'DevelopmentCompile') "Missing compile-only input: $file"
     }
+    $retentionTokens=$null; $retentionErrors=$null
+    $retentionAst=[Management.Automation.Language.Parser]::ParseFile((Join-Path $productRoot 'scripts/build/Invoke-EveryArrowDockerReleaseRetention.ps1'),[ref]$retentionTokens,[ref]$retentionErrors)
+    $retentionParameter=@($retentionAst.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'RetentionCount' })[0]
+    $retentionCount=[int]$retentionParameter.DefaultValue.SafeGetValue()
+    Assert-True ($retentionCount -eq 2) 'Release retention must keep the new and preceding successful releases.'
+    $releases=@(
+        [pscustomobject]@{releaseId='0-6-5'; activatedAt='2026-10-01T12:00:00Z'},
+        [pscustomobject]@{releaseId='0-6-7'; activatedAt='2026-10-04T12:00:00Z'},
+        [pscustomobject]@{releaseId='0-6-6'; activatedAt='2026-10-03T12:00:00Z'}
+    )
+    $removals=@(Get-EveryArrowApplicationReleaseRetentionCandidates -SuccessfulReleases $releases -RetentionCount $retentionCount)
+    Assert-True ($removals.Count -eq 1 -and $removals[0].releaseId -eq '0-6-5') 'Retention must preserve both 0.6.6 and 0.6.7 regardless of input order.'
     Write-Host "PASS: $script:assertions development trust/build assertions. No build or deployment performed."
 } finally {
     $resolved = [IO.Path]::GetFullPath($temporary)

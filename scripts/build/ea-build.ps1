@@ -22,6 +22,19 @@ Import-Module (Join-Path $PSScriptRoot 'lib\EveryArrowBuildEnvironment.psm1') -F
 $environmentPath = Get-EveryArrowBuildEnvironmentPath
 $configuration = Read-EveryArrowBuildEnvironment -Path $environmentPath -RepositoryRoot $repoRoot
 $values = $configuration.values
+if (!$PSBoundParameters.ContainsKey('DevelopmentCompile')) {
+    $configuredCompile = Get-EveryArrowBuildValue -Values $values -Name 'EA_BUILD_DEVELOPMENT_COMPILE'
+    if ($configuredCompile -and $configuredCompile -notin @('true','false')) { throw 'EA_BUILD_DEVELOPMENT_COMPILE must be true or false.' }
+    $DevelopmentCompile = $configuredCompile -eq 'true'
+}
+if (!$PSBoundParameters.ContainsKey('DevelopmentInstallRoot')) {
+    $DevelopmentInstallRoot = Get-EveryArrowBuildValue -Values $values -Name 'EA_BUILD_DEVELOPMENT_INSTALL_ROOT'
+}
+$prerequisiteScript = Get-EveryArrowBuildValue -Values $values -Name 'EA_BUILD_PREREQUISITE_SCRIPT'
+if ($prerequisiteScript -and (![IO.Path]::IsPathRooted($prerequisiteScript) -or
+    [IO.Path]::GetExtension($prerequisiteScript) -ne '.ps1' -or !(Test-Path -LiteralPath $prerequisiteScript -PathType Leaf))) {
+    throw 'EA_BUILD_PREREQUISITE_SCRIPT must name an existing absolute local PowerShell script.'
+}
 if ($DevelopmentCompile -and $DevelopmentAuthorityBundle) { throw 'Choose -DevelopmentCompile or a provisioned development authority bundle, not both.' }
 if ($DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
     if ($Build -ne 'DOCKER' -or $Runner -ne 'DOCKER' -or [string]::IsNullOrWhiteSpace($DevelopmentInstallRoot)) {
@@ -94,6 +107,11 @@ if ($requiresAws) {
 }
 
 $releaseVersion = Get-BuildValue 'EA_BUILD_RELEASE_VERSION'
+if ($prerequisiteScript) {
+    # Explicit machine-local operator configuration, never sourced from product metadata.
+    & $prerequisiteScript
+    if (!$?) { throw 'Configured build prerequisite failed; compilation was not started.' }
+}
 $arguments = @{
     InstallRoot = (Get-BuildValue 'EA_BUILD_INSTALL_ROOT')
     ArchiveRoot = (Get-BuildValue 'EA_BUILD_ARCHIVE_ROOT')
@@ -108,8 +126,15 @@ if ($Runner -eq 'DOCKER') {
         $arguments.InstallRoot = $developmentRoot
         if ($DevelopmentCompile) {
             if (!(Test-Path -LiteralPath $developmentRoot)) {
-                & node (Join-Path $repoRoot 'builds/everyarrow-installer/bin/create-everyarrow.mjs') init $developmentRoot --yes
+                & node (Join-Path $repoRoot 'builds/everyarrow-installer/bin/create-everyarrow.mjs') init $developmentRoot --yes --configuration-only
                 if ($LASTEXITCODE -ne 0) { throw 'Development installation generation failed.' }
+            }
+            foreach ($configurationFile in @('.env', 'docker-compose.yml', 'docker/config/ea.env')) {
+                if (!(Test-Path -LiteralPath (Join-Path $developmentRoot $configurationFile) -PathType Leaf)) {
+                    throw "Incomplete development configuration: $configurationFile is missing from $developmentRoot."
+                }
+            }
+            if (!(Test-Path -LiteralPath (Join-Path $developmentRoot '.everyarrow-development-build'))) {
                 New-Item -ItemType File -Path (Join-Path $developmentRoot '.everyarrow-development-build') | Out-Null
             }
             $arguments.DevelopmentCompile = $true

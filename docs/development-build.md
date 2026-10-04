@@ -1,5 +1,23 @@
 # Local development build trust
 
+The existing machine-local `ea-build.env` can select development defaults with
+`EA_BUILD_DEVELOPMENT_COMPILE=true` and `EA_BUILD_DEVELOPMENT_INSTALL_ROOT`.
+`EA_BUILD_RELEASE_VERSION` selects the version. Command-line values override
+these defaults. Thus the normal `ea-build.ps1 -Build DOCKER -Runner DOCKER`
+command needs no additional flags. With these settings absent, production
+behavior remains the default.
+
+An operator can configure `EA_BUILD_PREREQUISITE_SCRIPT` as an absolute local
+PowerShell path. This executes trusted local code after preflight and before
+compilation; a failure stops the build. Protect this configuration as code and
+never accept this path from customer input or downloaded metadata. Public
+distribution source contains no private database implementation or credentials.
+
+The existing successful-release retention stage keeps the latest **two**
+releases, preserving the previous release when a new one succeeds. Existing
+rollback tagging and release archive behavior remains. Development compilation
+skips activation and retention altogether.
+
 Normal `scripts/build/ea-build.ps1 -Build DOCKER -Runner DOCKER` remains a
 production release command and requires approved bundled authority trust.
 
@@ -46,3 +64,10 @@ Focused validation, run by the operator:
 ```powershell
 & .\scripts\test\development-authority-build.issue-32.tests.ps1
 ```
+# Source-build initialization
+
+The compile-only `ea-build` path uses installer `init --configuration-only` to
+generate local configuration without fetching published Console/plugin releases.
+The existing source-build stages own artifacts and database seed packaging.
+An interrupted initialization with complete configuration is reused without
+overwriting credentials; missing required configuration stops the build.

@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$InstallRoot,
     [string]$DockerPath = "",
-    [ValidateRange(1, 20)][int]$RetentionCount = 1,
+    [ValidateRange(1, 20)][int]$RetentionCount = 2,
     [string]$ResultPath = ""
 )
 

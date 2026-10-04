@@ -283,7 +283,7 @@ try {
                 [ordered]@{ id = $_.id; sha256 = $_.sha256 }
             })
         }
-        applicationReleaseRetention = 1
+        applicationReleaseRetention = 2
     }
     Write-JsonAtomically -Value $localManifest -Destination (Join-Path $InstallRoot "docker\local-artifact-manifest.json")
 
