@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][string]$InstallRoot,
     [string]$WorkspaceRoot = "",
     [string]$ProductRoot = "",
+    [string]$DevelopmentAuthorityBundle = '',
     [ValidateSet("everyarrow-public")]
     [string]$Surface = "everyarrow-public",
     [string]$MavenPath = "",
@@ -30,6 +31,10 @@ if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) {
 $WorkspaceRoot = Get-CanonicalPath -Path $WorkspaceRoot
 $ProductRoot = if ([string]::IsNullOrWhiteSpace($ProductRoot)) { $repoRoot } else { Get-CanonicalPath -Path $ProductRoot }
 $InstallRoot = Assert-GeneratedInstallRoot -InstallRoot $InstallRoot
+if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle) -and
+    !(Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build') -PathType Leaf)) {
+    throw 'Development source plans require a separate generated installation marked .everyarrow-development-build.'
+}
 
 $repositories = [ordered]@{ "everyarrow" = $ProductRoot }
 $releasePathspecs = [ordered]@{ "everyarrow" = @('.') }
@@ -175,6 +180,18 @@ try {
     }
 
     $productSnapshot = New-CommittedSnapshot -Name "everyarrow" -Root $repositories["everyarrow"]
+    $trustProfile = 'Production'
+    $developmentTrustSha256 = $null
+    if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
+        $trustProfile = 'Development'
+        $authorizationRoot = Join-Path $productSnapshot 'installation-authorization'
+        Assert-EveryArrowInstallationAuthority -ModuleRoot $authorizationRoot -Profile Development -BundlePath $DevelopmentAuthorityBundle
+        # Copy only the reviewed public JSON, never its directory or issuer environment.
+        $destination = Join-Path $authorizationRoot 'src/main/resources/META-INF/everyarrow/installation-authority.json'
+        Copy-Item -LiteralPath $DevelopmentAuthorityBundle -Destination $destination
+        Assert-EveryArrowInstallationAuthority -ModuleRoot $authorizationRoot -Profile Development
+        $developmentTrustSha256 = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
+    }
     $demoConnectionManifest = Publish-EveryArrowDemoConnectionManifest `
         -ProductRoot $productSnapshot `
         -InstallRoot $InstallRoot
@@ -209,6 +226,8 @@ try {
     $sourceBuild = [ordered]@{
         schemaVersion = 2
         owner = "docker-buildkit"
+        trustProfile = $trustProfile
+        developmentTrustSha256 = $developmentTrustSha256
         contextMode = "named-contexts"
         runTests = !$SkipTests
         runConsoleLint = [bool]$RunConsoleLint

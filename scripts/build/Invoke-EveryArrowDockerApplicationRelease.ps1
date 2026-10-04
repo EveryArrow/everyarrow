@@ -246,6 +246,11 @@ try {
         throw "Local artifact manifest was not found: $sourceManifestPath"
     }
     $sourceManifest = Get-Content -LiteralPath $sourceManifestPath -Raw | ConvertFrom-Json
+    $trustProfileProperty = $sourceManifest.sourceBuild.PSObject.Properties['trustProfile']
+    if (($null -ne $trustProfileProperty -and [string]$trustProfileProperty.Value -ne 'Production') -or
+        (Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build'))) {
+        throw 'Development build artifacts cannot enter the production activation/release controller.'
+    }
     $productRepository = @($sourceManifest.repositories | Where-Object { [string]$_.name -eq "everyarrow" } | Select-Object -First 1)
     if ($productRepository.Count -eq 0 -or [string]::IsNullOrWhiteSpace([string]$productRepository[0].sha)) {
         throw "The local artifact manifest does not identify the canonical product source SHA."
@@ -291,6 +296,7 @@ try {
     $overridePath = Join-Path $releaseDirectory "compose.release.yml"
     $manifestPath = Join-Path $releaseDirectory "release.json"
     $releaseRunnerArtifact = Assert-EveryArrowDittoeRunnerArtifact `
+        -ForDistribution `
         -Directory $RunnerArtifactDirectory `
         -ReleaseVersion ([string]$descriptor.releaseVersion)
 

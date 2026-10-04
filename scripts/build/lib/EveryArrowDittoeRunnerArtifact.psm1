@@ -136,6 +136,8 @@ function New-EveryArrowDittoeRunnerArtifactManifest {
         throw "Runner JAR Main-Class is '$mainClass'; expected '$script:ExpectedMainClass'."
     }
     $packageFiles = @(Get-EveryArrowRunnerPackageFiles -Directory $artifact.Directory.FullName)
+    $trustProperty = $SourceManifest.sourceBuild.PSObject.Properties['trustProfile']
+    $trustProfile = if ($null -eq $trustProperty) { 'Production' } else { [string]$trustProperty.Value }
 
     return [ordered]@{
         schemaVersion = 2
@@ -156,6 +158,8 @@ function New-EveryArrowDittoeRunnerArtifactManifest {
         }
         build = [ordered]@{
             owner = 'docker-buildkit'
+            trustProfile = $trustProfile
+            developmentTrustSha256 = if ($trustProfile -eq 'Development') { [string]$SourceManifest.sourceBuild.developmentTrustSha256 } else { $null }
             testsRun = [bool]$SourceManifest.sourceBuild.runTests
         }
         repositories = @($SourceManifest.repositories | ForEach-Object {
@@ -164,14 +168,15 @@ function New-EveryArrowDittoeRunnerArtifactManifest {
                 sha = [string]$_.sha
             }
         })
-        consumers = @('docker-image', 'ec2-artifact-publication')
+        consumers = if ($trustProfile -eq 'Development') { @('local-development-image') } else { @('docker-image', 'ec2-artifact-publication') }
     }
 }
 
 function Assert-EveryArrowDittoeRunnerArtifact {
     param(
         [Parameter(Mandatory)][string]$Directory,
-        [string]$ReleaseVersion = ''
+        [string]$ReleaseVersion = '',
+        [switch]$ForDistribution
     )
 
     if (!(Test-Path -LiteralPath $Directory -PathType Container)) {
@@ -193,6 +198,10 @@ function Assert-EveryArrowDittoeRunnerArtifact {
 
     if ([int]$manifest.schemaVersion -ne 2 -or [string]$manifest.component -ne 'dittoe-runner') {
         throw 'DITTOE Runner artifact manifest has an unsupported contract.'
+    }
+    if ($ForDistribution -and $null -ne $manifest.build.PSObject.Properties['trustProfile'] -and
+        [string]$manifest.build.trustProfile -ne 'Production') {
+        throw 'Development runner artifacts cannot be distributed or deployed through the production release tools.'
     }
     if (![string]::IsNullOrWhiteSpace($ReleaseVersion) -and [string]$manifest.releaseVersion -ne $ReleaseVersion) {
         throw "DITTOE Runner artifact release is '$([string]$manifest.releaseVersion)'; expected '$ReleaseVersion'."

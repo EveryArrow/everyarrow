@@ -7,22 +7,48 @@ $script:NodeBuilderImage = "node:22.17.0-alpine3.22@sha256:fc3e945f920b7e3000cd1
 $script:NginxRuntimeImage = "nginx:1.30.4-alpine@sha256:97d490c12ba55b4946b01546d1c3ed324e8d41ab1c9fcb2a616aa470620e5b46"
 
 function Assert-EveryArrowInstallationAuthority {
-    param([Parameter(Mandatory)][string]$ModuleRoot)
+    param(
+        [Parameter(Mandatory)][string]$ModuleRoot,
+        [ValidateSet('Production', 'Development')][string]$Profile = 'Production',
+        [string]$BundlePath = ''
+    )
 
-    $bundlePath = Join-Path $ModuleRoot 'src/main/resources/META-INF/everyarrow/installation-authority.json'
+    if ([string]::IsNullOrWhiteSpace($BundlePath)) { $BundlePath = Join-Path $ModuleRoot 'src/main/resources/META-INF/everyarrow/installation-authority.json' }
     if (!(Test-Path -LiteralPath $bundlePath -PathType Leaf)) { throw 'Installation authority bundle is missing from the canonical source snapshot.' }
+    if ((Get-Item -LiteralPath $bundlePath).Length -gt 65536) { throw 'Installation authority bundle exceeds the runtime size limit.' }
     $bundle = Get-Content -LiteralPath $bundlePath -Raw | ConvertFrom-Json
+    foreach ($property in $bundle.PSObject.Properties.Name) {
+        if ($property -notin @('version', 'issuer', 'endpoint', 'keys', 'environment')) { throw 'Unexpected field in public installation authority bundle.' }
+    }
+    $environment = $bundle.PSObject.Properties['environment']
+    if ($Profile -eq 'Development') {
+        if ($null -eq $environment -or [string]$environment.Value -ne 'development') { throw 'Development builds require an explicitly marked development trust bundle.' }
+    } elseif ($null -ne $environment) {
+        throw 'Environment-specific trust cannot be used for a production release.'
+    }
     if ([int]$bundle.version -ne 1 -or [string]$bundle.issuer -ne 'EveryArrow') { throw 'Unsupported installation authority bundle.' }
     $endpoint = $null
     if (![Uri]::TryCreate([string]$bundle.endpoint, [UriKind]::Absolute, [ref]$endpoint) -or
         $endpoint.Scheme -ne 'https' -or ![string]::IsNullOrEmpty($endpoint.UserInfo) -or
+        $endpoint.AbsolutePath -ne '/' -or
         ![string]::IsNullOrEmpty($endpoint.Query) -or ![string]::IsNullOrEmpty($endpoint.Fragment) -or @($bundle.keys).Count -eq 0) {
         throw 'Production activation assets are not provisioned: an approved EA HTTPS endpoint and verification keys are required before customer distribution.'
     }
     $hasCurrentKey = $false
+    if ($Profile -eq 'Development' -and $endpoint.Host -notin @('localhost', '127.0.0.1', '[::1]', 'host.docker.internal')) {
+        throw 'Development authority must use a local HTTPS host.'
+    }
+    if ($Profile -eq 'Production' -and ($endpoint.IsLoopback -or $endpoint.Host -eq 'host.docker.internal')) {
+        throw 'A local authority cannot be used for a production release.'
+    }
     $now = [DateTimeOffset]::UtcNow
     $keyIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($key in @($bundle.keys)) {
+        foreach ($property in $key.PSObject.Properties.Name) {
+            if ($property -notin @('kid', 'publicKey', 'validFrom', 'validUntil')) { throw 'Unexpected field in public verification key.' }
+        }
+        if ($Profile -eq 'Development' -and [string]$key.kid -notmatch '^dev-') { throw 'Development verification key ids must start with dev-.' }
+        if ($Profile -eq 'Production' -and [string]$key.kid -match '^dev-') { throw 'Development verification keys cannot be used for a production release.' }
         if ([string]::IsNullOrWhiteSpace([string]$key.kid) -or !$keyIds.Add([string]$key.kid)) { throw 'Invalid or duplicate installation authority key id.' }
         $bytes = [Convert]::FromBase64String([string]$key.publicKey)
         if ($bytes.Length -ne 44 -or [BitConverter]::ToString($bytes, 0, 12) -ne '30-2A-30-05-06-03-2B-65-70-03-21-00') { throw 'Installation authority requires X.509 Ed25519 public keys.' }
@@ -37,6 +63,27 @@ function Assert-EveryArrowInstallationAuthority {
         $_.Name -in @('installation-state.json', 'installation.lock') -or $_.Extension -in @('.pk8', '.p8')
     })
     if ($stateFiles.Count -gt 0) { throw 'Private installation state is present in the product authorization source context.' }
+}
+
+function Get-EveryArrowBuildTrustProfile {
+    param([Parameter(Mandatory)]$SourceBuild)
+    $property = $SourceBuild.PSObject.Properties['trustProfile']
+    $profile = if ($null -eq $property) { 'Production' } else { [string]$property.Value }
+    if ($profile -notin @('Production', 'Development')) { throw 'Unsupported source trust profile.' }
+    Assert-EveryArrowInstallationAuthority -ModuleRoot ([string]$SourceBuild.snapshots.installationAuthorization) -Profile $profile
+    if ($profile -eq 'Development') {
+        $path = Join-Path ([string]$SourceBuild.snapshots.installationAuthorization) 'src/main/resources/META-INF/everyarrow/installation-authority.json'
+        if ([string]$SourceBuild.developmentTrustSha256 -ne (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash) {
+            throw 'Development trust no longer matches the source manifest.'
+        }
+    }
+    return $profile
+}
+
+function Get-EveryArrowBuildImageTag {
+    param([Parameter(Mandatory)][string]$Tag, [ValidateSet('Production', 'Development')][string]$Profile = 'Production')
+    if ($Profile -eq 'Development') { return "${Tag}-development" }
+    return $Tag
 }
 
 function ConvertTo-DockerContextName {
@@ -281,6 +328,8 @@ function Get-EveryArrowDockerSourceBuildImages {
 }
 
 Export-ModuleMember -Function @(
+    'Get-EveryArrowBuildTrustProfile',
+    'Get-EveryArrowBuildImageTag',
     'Assert-EveryArrowInstallationAuthority',
     'ConvertTo-DockerContextName',
     'Get-EveryArrowConsoleDockerfile',

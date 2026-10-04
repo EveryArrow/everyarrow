@@ -81,6 +81,7 @@ try {
         throw 'Release manifest does not identify its canonical DITTOE Runner artifact.'
     }
     $runnerArtifact = Assert-EveryArrowDittoeRunnerArtifact `
+        -ForDistribution `
         -Directory (Split-Path -Parent ([string]$release.runnerArtifact.artifactPath)) `
         -ReleaseVersion $version
     $runnerArtifactArchive = Join-Path $temporary 'dittoe-runner'

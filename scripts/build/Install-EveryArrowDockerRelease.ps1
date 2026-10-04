@@ -56,6 +56,7 @@ if (!(Test-Path -LiteralPath $imageArchive -PathType Leaf)) { throw "Release ima
 if (!(Test-Path -LiteralPath $composeArchive -PathType Leaf)) { throw "Release Compose override is missing: $composeArchive" }
 if (!(Test-Path -LiteralPath $runnerArchive -PathType Container)) { throw "Canonical runner artifact is missing: $runnerArchive" }
 $runnerArtifact = Assert-EveryArrowDittoeRunnerArtifact `
+    -ForDistribution `
     -Directory $runnerArchive `
     -ReleaseVersion ([string]$release.releaseVersion)
 if ([string]$bundle.runnerArtifact.sha256 -ne [string]$runnerArtifact.sha256 -or

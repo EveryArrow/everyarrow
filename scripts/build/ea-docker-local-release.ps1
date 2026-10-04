@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$InstallRoot = "",
+    [string]$DevelopmentAuthorityBundle = '',
     [ValidateSet("Auto", "Full")][string]$Mode = "Auto",
     [ValidateSet("All", "Pre", "Post")][string]$Phase = "All",
     [ValidateSet("everyarrow-public")]
@@ -51,7 +52,8 @@ if (![string]::IsNullOrWhiteSpace($MavenPath) -or ![string]::IsNullOrWhiteSpace(
 }
 
 if ([string]::IsNullOrWhiteSpace($ConfigurationPath)) {
-    $ConfigurationPath = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "EveryArrow\ea-docker-local-release.json"
+    $configName = if ([string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) { 'ea-docker-local-release.json' } else { 'ea-docker-development-build.json' }
+    $ConfigurationPath = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "EveryArrow\$configName"
 }
 $InstallRoot = Resolve-EveryArrowReleaseInstallRoot -InstallRoot $InstallRoot -ConfigurationPath $ConfigurationPath
 $InstallRoot = Assert-GeneratedInstallRoot -InstallRoot $InstallRoot
@@ -67,6 +69,7 @@ $stagedReleaseArguments = @{
 foreach ($valueArgument in @(
     @{ name = "WorkspaceRoot"; value = $WorkspaceRoot },
     @{ name = "ProductRoot"; value = $ProductRoot },
+    @{ name = "DevelopmentAuthorityBundle"; value = $DevelopmentAuthorityBundle },
     @{ name = "DockerPath"; value = $DockerPath },
     @{ name = "ReleaseVersion"; value = $ReleaseVersion },
     @{ name = "ArchiveRoot"; value = $ArchiveRoot }

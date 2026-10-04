@@ -45,7 +45,13 @@ $repositoryByName = @{}
 foreach ($repository in @($sourceManifest.repositories)) {
     $repositoryByName[[string]$repository.name] = $repository
 }
-Assert-EveryArrowInstallationAuthority -ModuleRoot ([string]$sourceBuild.snapshots.installationAuthorization)
+$trustProfile = Get-EveryArrowBuildTrustProfile -SourceBuild $sourceBuild
+if ($trustProfile -eq 'Development') {
+    foreach ($service in @($descriptor.images.Keys)) {
+        $descriptor.images[$service] = Get-EveryArrowBuildImageTag -Tag ([string]$descriptor.images[$service]) -Profile Development
+    }
+    if ($BuildComponent -eq 'infrastructure') { throw 'Development compile uses existing infrastructure; it does not replace the Keycloak image.' }
+}
 
 foreach ($requiredRepository in @('everyarrow')) {
     if (!$repositoryByName.ContainsKey($requiredRepository)) {
@@ -54,6 +60,7 @@ foreach ($requiredRepository in @('everyarrow')) {
 }
 
 $buildRoot = Join-Path $repoRoot "target\local-docker-application-release\$($descriptor.releaseId)"
+if ($trustProfile -eq 'Development') { $buildRoot += '-development' }
 Assert-PathWithinRoot -Root $repoRoot -Path $buildRoot | Out-Null
 $componentRoot = Join-Path $buildRoot $BuildComponent
 if (Test-Path -LiteralPath $componentRoot) { Remove-Item -LiteralPath $componentRoot -Recurse -Force }
@@ -137,6 +144,12 @@ switch ($BuildComponent) {
             throw 'RunnerArtifactDirectory is required for the DITTOE runner image.'
         }
         $runner = Assert-EveryArrowDittoeRunnerArtifact -Directory $RunnerArtifactDirectory -ReleaseVersion $ReleaseVersion
+        $runnerTrustProperty = $runner.manifest.build.PSObject.Properties['trustProfile']
+        $runnerTrustProfile = if ($null -eq $runnerTrustProperty) { 'Production' } else { [string]$runnerTrustProperty.Value }
+        if ($runnerTrustProfile -ne $trustProfile) { throw 'Runner artifact and image source trust profiles differ.' }
+        if ($trustProfile -eq 'Development' -and [string]$runner.manifest.build.developmentTrustSha256 -ne [string]$sourceBuild.developmentTrustSha256) {
+            throw 'Runner artifact and image source development trust differ.'
+        }
         Copy-RequiredFile -Source (Join-Path $InstallRoot 'docker\runner\dittoe-runner.json') `
             -Destination (Join-Path $componentRoot 'dittoe-runner.json')
         foreach ($file in $runner.packageFiles) {
@@ -235,6 +248,7 @@ Write-EveryArrowBuildJsonFile -Path $ResultPath -Value ([ordered]@{
     status = 'SUCCESS'
     releaseVersion = $ReleaseVersion
     runnerTarget = $RunnerTarget
+    trustProfile = $trustProfile
     component = $BuildComponent
     image = [ordered]@{ tag = $imageTag; id = [string]$imageId[0] }
     buildLog = $buildLog

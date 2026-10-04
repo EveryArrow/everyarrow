@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$InstallRoot,
+    [string]$DevelopmentAuthorityBundle = '',
     [string]$WorkspaceRoot = "",
     [string]$ProductRoot = "",
     [ValidateSet("everyarrow-public")]
@@ -118,6 +119,20 @@ if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) { $WorkspaceRoot = Split-Path 
 $WorkspaceRoot = Get-CanonicalPath -Path $WorkspaceRoot
 $ProductRoot = if ([string]::IsNullOrWhiteSpace($ProductRoot)) { $repoRoot } else { Get-CanonicalPath -Path $ProductRoot }
 $InstallRoot = Assert-GeneratedInstallRoot -InstallRoot $InstallRoot
+$developmentBuild = ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)
+$trustProfile = if ($developmentBuild) { 'Development' } else { 'Production' }
+$developmentTrustSha256 = ''
+if ($developmentBuild) {
+    if ($RunnerTarget -ne 'DOCKER') { throw 'Development trust is supported only by the local Docker runner.' }
+    if (!(Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build') -PathType Leaf)) {
+        throw 'Use a separate generated installation marked with .everyarrow-development-build for a development compile.'
+    }
+    $DevelopmentAuthorityBundle = (Resolve-Path -LiteralPath $DevelopmentAuthorityBundle).Path
+    Assert-EveryArrowInstallationAuthority -ModuleRoot (Join-Path $ProductRoot 'installation-authorization') -Profile Development -BundlePath $DevelopmentAuthorityBundle
+    $developmentTrustSha256 = (Get-FileHash -LiteralPath $DevelopmentAuthorityBundle -Algorithm SHA256).Hash
+} elseif (Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build')) {
+    throw 'A development build directory cannot be used for a production release.'
+}
 if ([string]::IsNullOrWhiteSpace($DockerPath)) { $DockerPath = (Get-Command docker.exe -ErrorAction Stop).Source }
 if ([string]::IsNullOrWhiteSpace($ArchiveRoot)) {
     $githubRoot = Split-Path -Parent (Split-Path -Parent $repoRoot)
@@ -517,6 +532,8 @@ $fingerprints["Source:Console"] = Get-EveryArrowReleaseFingerprint @{
     tree = Get-GitTreeFingerprint -Repository $repositories["everyarrow"] -Path "console"
 }
 $fingerprints["Installer"] = Get-EveryArrowReleaseFingerprint @{
+    trustProfile = $trustProfile
+    developmentTrust = $developmentTrustSha256
     surface = $Surface
     repositories = @($repositoryState.Values | ForEach-Object { $_.sha })
     tests = !$SkipTests
@@ -578,6 +595,8 @@ $runnerArtifactSupportFingerprint = Get-EveryArrowReleaseFingerprint @{
     command = Get-GitTreeFingerprint -Repository $repoRoot -Path 'scripts/build/Build-EveryArrowDittoeRunnerArtifact.ps1'
 }
 $fingerprints["Artifact:dittoe-runner"] = Get-EveryArrowReleaseFingerprint @{
+    trustProfile = $trustProfile
+    developmentTrust = $developmentTrustSha256
     releaseVersion = $releaseVersionValue
     dittoe = $fingerprints["Source:DITTOE"]
     tests = !$SkipTests
@@ -588,6 +607,8 @@ $fingerprints["Validate:dittoe-runner"] = Get-EveryArrowReleaseFingerprint @{
     validation = Get-GitTreeFingerprint -Repository $repoRoot -Path 'scripts/build/test/Test-EveryArrowDittoeRunnerArtifact.ps1'
 }
 $fingerprints["Image:event-manager"] = Get-EveryArrowReleaseFingerprint @{
+    trustProfile = $trustProfile
+    developmentTrust = $developmentTrustSha256
     releaseVersion = $releaseVersionValue
     surface = $Surface
     eventManager = $fingerprints["Source:EventManager"]
@@ -603,6 +624,7 @@ $fingerprints["Image:infrastructure"] = Get-EveryArrowReleaseFingerprint @{
     command = $imageBuildCommandFingerprint
 }
 $fingerprints["Image:console"] = Get-EveryArrowReleaseFingerprint @{
+    trustProfile = $trustProfile
     releaseVersion = $releaseVersionValue
     console = $fingerprints["Source:Console"]
     nginxTemplate = Get-GitTreeFingerprint -Repository $repoRoot -Path "builds/everyarrow-installer/lib/console-nginx.conf.template"
@@ -643,6 +665,7 @@ $fingerprints["Archive"] = Get-EveryArrowReleaseFingerprint @{
 $fingerprints["Retention"] = Get-EveryArrowReleaseFingerprint @{ archive = $fingerprints["Archive"]; count = 1 }
 
 $runRoot = Join-Path $repoRoot "target\local-docker-staged-release\$Surface\$releaseId"
+if ($developmentBuild) { $runRoot += '-development' }
 Initialize-ReleaseDashboard -Version $releaseVersionValue
 $sourceManifestPath = Join-Path $InstallRoot "docker\local-artifact-manifest.json"
 $demoConnectionManifestPath = Join-Path $InstallRoot "demo\adventureworks-connections.json"
@@ -663,6 +686,7 @@ $sourceManifestUsable =
 if ($sourceManifestUsable) {
     try {
         $sourceManifestProbe = Get-Content -LiteralPath $sourceManifestPath -Raw | ConvertFrom-Json
+        if ((Get-EveryArrowBuildTrustProfile -SourceBuild $sourceManifestProbe.sourceBuild) -ne $trustProfile) { $sourceManifestUsable = $false }
         foreach ($snapshotProperty in @($sourceManifestProbe.sourceBuild.snapshots.PSObject.Properties)) {
             if (!(Test-Path -LiteralPath ([string]$snapshotProperty.Value))) { $sourceManifestUsable = $false; break }
         }
@@ -696,6 +720,7 @@ if ($needSourcePlan) {
         "-ContinueWithDockerActivation"
     )
     if ($SkipTests) { $planArguments += "-SkipTests" }
+    if ($developmentBuild) { $planArguments += @('-DevelopmentAuthorityBundle', $DevelopmentAuthorityBundle) }
     if ($RunConsoleLint) { $planArguments += "-RunConsoleLint" }
     Invoke-StageProcess -Stage "Installer" -Fingerprint $fingerprints["Installer"] -FilePath (Get-Process -Id $PID).Path -Arguments $planArguments -LogPath $planLog -Outputs $installerOutputs
     foreach ($stage in $sourceStages | Where-Object { $_ -ne "Installer" }) {
@@ -704,6 +729,10 @@ if ($needSourcePlan) {
 } else {
     Write-StageResume -Stage "Installer/source plan" -Record (Get-StageRecord "Installer") -Detail $sourceManifestPath
 }
+
+$builtSource = Get-Content -LiteralPath $sourceManifestPath -Raw | ConvertFrom-Json
+if ((Get-EveryArrowBuildTrustProfile -SourceBuild $builtSource.sourceBuild) -ne $trustProfile) { throw 'Source trust profile does not match the requested build.' }
+if ($developmentBuild -and [string]$builtSource.sourceBuild.developmentTrustSha256 -ne $developmentTrustSha256) { throw 'Development trust changed during source preparation; rerun with a stable bundle.' }
 
 $runnerArtifactDirectory = Join-Path $InstallRoot "docker\release-artifacts\$Surface\$releaseId\dittoe-runner"
 $runnerArtifactBuildResultPath = Join-Path $runRoot 'dittoe-runner-artifact-result.json'
@@ -725,7 +754,7 @@ $runnerArtifactReusable = Test-EveryArrowReleaseStageReusable `
     -InputFingerprint $fingerprints['Artifact:dittoe-runner'] `
     -ExpectedOutputs $runnerArtifactOutputs
 $runnerArtifactRecord = Get-StageRecord 'Artifact:dittoe-runner'
-if (!$runnerArtifactReusable -and $null -ne $runnerArtifactRecord -and
+if (!$developmentBuild -and !$runnerArtifactReusable -and $null -ne $runnerArtifactRecord -and
     [string]$runnerArtifactRecord.status -eq 'SUCCESS' -and
     $null -eq $runnerArtifactRecord.PSObject.Properties['fingerprintSchema']) {
     if (Test-EveryArrowReleaseStageReusable -StageState $runnerArtifactRecord `
@@ -801,6 +830,7 @@ if ($runnerArtifactBuilt -or 'Validate:dittoe-runner' -in $invalidated -or
 }
 
 $databaseResultPath = Join-Path $runRoot "database-result.json"
+if (!$developmentBuild) {
 if ('Database' -in $invalidated -or !(Test-EveryArrowReleaseStageReusable -StageState (Get-StageRecord 'Database') -InputFingerprint $fingerprints['Database'] -ExpectedOutputs @($databaseResultPath))) {
     Invoke-StageProcess -Stage "Database" -Fingerprint $fingerprints["Database"] -FilePath (Get-Process -Id $PID).Path -Arguments @(
         "-NoProfile", "-ExecutionPolicy", "Bypass",
@@ -812,6 +842,7 @@ if ('Database' -in $invalidated -or !(Test-EveryArrowReleaseStageReusable -Stage
         "-ReadyTimeoutSeconds", [string]$HealthTimeoutSeconds
     ) -LogPath (Join-Path $runRoot "Database.log") -Outputs @($databaseResultPath)
 } else { Write-StageResume -Stage "Database" -Record (Get-StageRecord "Database") }
+} else { Update-ReleaseDashboardStage -Stage 'Database' -Status 'SKIPPED' }
 
 $configurationJson = @(& $DockerPath compose -f (Join-Path $InstallRoot "docker-compose.yml") config --format json)
 if ($LASTEXITCODE -ne 0) { throw "Docker Compose configuration could not be read." }
@@ -828,12 +859,17 @@ if ($RunnerTarget -eq 'DOCKER') { $imageStages['Image:dittoe-runner'] = 'dittoe-
 foreach ($entry in $imageStages.GetEnumerator()) {
     $stage = [string]$entry.Key
     $component = [string]$entry.Value
+    if ($developmentBuild -and $component -eq 'infrastructure') {
+        Update-ReleaseDashboardStage -Stage $stage -Status 'SKIPPED'
+        continue
+    }
     $imageTag = if ($component -eq 'infrastructure') { 'everyarrow-keycloak:local' } else { [string]$descriptor.images[$component] }
+    $imageTag = Get-EveryArrowBuildImageTag -Tag $imageTag -Profile $trustProfile
     $imageResult = Join-Path $runRoot "$($stage.Replace(':', '-'))-result.json"
     $record = Get-StageRecord $stage
     $imageExists = Test-NativeCommand -FilePath $DockerPath -Arguments @("image", "inspect", $imageTag)
     $reusable = $stage -notin $invalidated -and $null -ne $record -and [string]$record.status -eq 'SUCCESS' -and [string]$record.inputFingerprint -eq $fingerprints[$stage]
-    if (!$reusable -and $component -eq 'console-ui' -and $imageExists -and
+    if (!$developmentBuild -and !$reusable -and $component -eq 'console-ui' -and $imageExists -and
         $null -ne $record -and [string]$record.status -eq 'SUCCESS' -and
         $null -eq $record.PSObject.Properties['fingerprintSchema'] -and
         (Test-Path -LiteralPath $imageResult -PathType Leaf)) {
@@ -880,7 +916,7 @@ foreach ($entry in $imageStages.GetEnumerator()) {
         }
     }
     if (!$reusable -or !$imageExists) {
-        if ($imageExists -and $component -ne 'infrastructure') {
+        if (!$developmentBuild -and $imageExists -and $component -ne 'infrastructure') {
             $rollbackTag = Get-EveryArrowRollbackImageTag -ReleaseId $releaseId -Service $component
             $rollbackExists = Test-NativeCommand -FilePath $DockerPath -Arguments @('image', 'inspect', $rollbackTag)
             if (!$rollbackExists) {
@@ -908,6 +944,15 @@ foreach ($entry in $imageStages.GetEnumerator()) {
         $stageRecords[$stage]["imageTag"] = $imageTag
         Save-State
     } else { Write-StageResume -Stage $stage -Record $record -Detail $imageTag }
+}
+
+if ($developmentBuild) {
+    foreach ($stage in @('Activate', 'Health', 'Archive', 'Retention')) { Update-ReleaseDashboardStage -Stage $stage -Status 'SKIPPED' }
+    if ($script:releaseDashboardEnabled) { Complete-EveryArrowBuildDashboard -Status SUCCESS }
+    Write-ReleaseDashboardSummaries
+    Write-Host 'Development images compiled with -development tags. No database upgrade, application activation or release archive was performed.'
+    Write-Host "Development source manifest: $sourceManifestPath"
+    return
 }
 
 $applicationResultPath = Join-Path $runRoot "application-release-result.json"

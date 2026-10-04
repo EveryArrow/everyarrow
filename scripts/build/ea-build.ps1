@@ -8,7 +8,9 @@ Build the customer Docker distribution from one canonical product checkout.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][Alias('BuildTarget')][ValidateSet('DOCKER', 'EC2')][string]$Build,
-    [Parameter(Mandatory)][Alias('RunnerTarget')][ValidateSet('DOCKER', 'EC2')][string]$Runner
+    [Parameter(Mandatory)][Alias('RunnerTarget')][ValidateSet('DOCKER', 'EC2')][string]$Runner,
+    [string]$DevelopmentAuthorityBundle = '',
+    [string]$DevelopmentInstallRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +21,16 @@ Import-Module (Join-Path $PSScriptRoot 'lib\EveryArrowBuildEnvironment.psm1') -F
 $environmentPath = Get-EveryArrowBuildEnvironmentPath
 $configuration = Read-EveryArrowBuildEnvironment -Path $environmentPath -RepositoryRoot $repoRoot
 $values = $configuration.values
+if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
+    if ($Build -ne 'DOCKER' -or $Runner -ne 'DOCKER' -or [string]::IsNullOrWhiteSpace($DevelopmentInstallRoot)) {
+        throw 'Development trust requires -Build DOCKER -Runner DOCKER and a separate -DevelopmentInstallRoot generated installation.'
+    }
+    $productionRoot = [IO.Path]::GetFullPath([string]$values['EA_BUILD_INSTALL_ROOT']).TrimEnd('\', '/')
+    $developmentRoot = [IO.Path]::GetFullPath($DevelopmentInstallRoot).TrimEnd('\', '/')
+    if ($developmentRoot -eq $productionRoot -or $developmentRoot.StartsWith($productionRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or $productionRoot.StartsWith($developmentRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Development output must be separate from the configured release installation.'
+    }
+} elseif (![string]::IsNullOrWhiteSpace($DevelopmentInstallRoot)) { throw '-DevelopmentInstallRoot requires -DevelopmentAuthorityBundle.' }
 function Get-BuildValue { param([Parameter(Mandatory)][string]$Name); Get-EveryArrowBuildValue -Values $values -Name $Name }
 
 function Invoke-NativePreflight {
@@ -90,6 +102,10 @@ $arguments = @{
     RunnerTarget = $Runner
 }
 if ($Runner -eq 'DOCKER') {
+    if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
+        $arguments.InstallRoot = $developmentRoot
+        $arguments.DevelopmentAuthorityBundle = (Resolve-Path -LiteralPath $DevelopmentAuthorityBundle).Path
+    }
     & (Join-Path $PSScriptRoot 'ea-docker-local-release.ps1') @arguments
     return
 }

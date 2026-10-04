@@ -29,6 +29,7 @@ if ([string]::IsNullOrWhiteSpace($ResultPath)) {
 }
 $ResultPath = [IO.Path]::GetFullPath($ResultPath)
 $artifact = Assert-EveryArrowDittoeRunnerArtifact `
+    -ForDistribution `
     -Directory $ArtifactDirectory `
     -ReleaseVersion $ReleaseVersion
 

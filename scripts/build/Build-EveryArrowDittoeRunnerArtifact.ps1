@@ -29,7 +29,7 @@ $repositories = @{}
 foreach ($repository in @($sourceManifest.repositories)) {
     $repositories[[string]$repository.name] = $repository
 }
-Assert-EveryArrowInstallationAuthority -ModuleRoot ([string]$sourceManifest.sourceBuild.snapshots.installationAuthorization)
+$trustProfile = Get-EveryArrowBuildTrustProfile -SourceBuild $sourceManifest.sourceBuild
 
 foreach ($required in @('everyarrow')) {
     if (!$repositories.ContainsKey($required) -or [string]::IsNullOrWhiteSpace([string]$repositories[$required].sha)) {
@@ -41,6 +41,7 @@ $output = [IO.Path]::GetFullPath($OutputDirectory)
 $result = [IO.Path]::GetFullPath($ResultPath)
 $buildRoot = Join-Path $repoRoot 'target\dittoe-runner-artifact-build'
 $context = Join-Path $buildRoot ($ReleaseVersion.Replace('.', '-'))
+if ($trustProfile -eq 'Development') { $context += '-development' }
 $temporaryOutput = "$output.$PID.tmp"
 
 foreach ($path in @($context, $temporaryOutput)) {
