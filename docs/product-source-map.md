@@ -1,7 +1,7 @@
 # Product source locations
 
 The canonical development root is this `everyarrow` checkout. This is a local,
-uncommitted source-consolidation checkpoint; no image or release is verified.
+source-consolidation checkpoint committed locally; no image or release is verified.
 
 | Concern | Canonical source | Start here |
 | --- | --- | --- |
@@ -36,9 +36,10 @@ cutover; do not maintain a second product implementation there.
 Private website, CRM, authority, business services and EA/Codex operations have
 one repository owner: `EveryArrow/everyarrow-internal` (renamed UI repository).
 Its `Documentation/ea-internals/` folder retains the historical name for links.
-The local folder rename is pending while Windows denies moving the old checkout;
-this does not create another source owner. Migration evidence and remaining path
-validation are recorded in EveryArrow/everyarrow-internal#230.
+The private local checkout is now `../everyarrow-internal`, matching its GitHub
+name. The atomic rename preserved its Git commit, branch, origin and source files.
+Migration evidence and remaining path validation are recorded in
+EveryArrow/everyarrow-internal#230.
 
 ## Enforcement and remaining work
 

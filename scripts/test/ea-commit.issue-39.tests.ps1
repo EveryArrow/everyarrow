@@ -46,7 +46,7 @@ function Invoke-FakeGit([string]$C) {
 }
 function Reset-Fixture {
     $script:fixture = @{
-        privateNames = @('everyarrow-ui')
+        privateNames = @('everyarrow-internal')
         invalidOrigin = $false
         conflict = $false
         clean = $false
@@ -66,7 +66,7 @@ try {
     Assert-True ($commits.Count -eq 1 -and $commits[0].Repository -eq 'everyarrow') 'Default must commit only the product.'
     Assert-True ($commits[0].Arguments[2] -ceq $message) 'Message must be passed as one literal Git argument.'
 
-    foreach ($privateName in @('everyarrow-ui', 'everyarrow-internal')) {
+    foreach ($privateName in @('everyarrow-internal')) {
         foreach ($option in @('-Internal', '--internal')) {
             Reset-Fixture
             $script:fixture.privateNames = @($privateName)
@@ -85,9 +85,9 @@ try {
     Assert-True $failed 'Unknown options must fail during parameter binding.'
     Assert-True ($script:fixture.calls.Count -eq 0) 'Invalid options must fail before any Git command.'
 
-    foreach ($failure in @('invalidOrigin', 'conflict', 'ambiguous', 'missing')) {
+    foreach ($failure in @('invalidOrigin', 'conflict', 'legacyOnly', 'missing')) {
         Reset-Fixture
-        if ($failure -eq 'ambiguous') { $script:fixture.privateNames = @('everyarrow-ui', 'everyarrow-internal') }
+        if ($failure -eq 'legacyOnly') { $script:fixture.privateNames = @('everyarrow-ui') }
         elseif ($failure -eq 'missing') { $script:fixture.privateNames = @() }
         else { $script:fixture[$failure] = $true }
         $failed = $false

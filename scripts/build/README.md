@@ -53,9 +53,9 @@ message, after the product commit. Both repositories are checked before staging;
 clean repositories are skipped. Normal Git hooks remain enabled. Git output
 pagers are disabled so the staged summary cannot pause the wrapper. A private-commit
 failure leaves any successful product commit in place and is reported. The
-wrapper does not push or build. Its private checkout resolver accepts the current
-`everyarrow-ui` name or the intended `everyarrow-internal` name, rejecting missing
-or ambiguous checkouts. Historical multi-repository helpers remain retired.
+wrapper does not push or build. Its private checkout is the canonical sibling
+`everyarrow-internal`; a missing checkout fails before staging either repository.
+Historical multi-repository helpers remain retired.
 Private EA source has its own history and is not a customer Docker build input.
 
 The direct customer build command from Andy's workspace is:

@@ -35,17 +35,11 @@ $productRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $repositories = @(@{ Name = 'everyarrow'; Path = $productRoot })
 if ($Internal) {
     $workspaceRoot = Split-Path -Parent $productRoot
-    # The old directory name remains in use until the approved local rename succeeds.
-    $privateRoots = @('everyarrow-internal', 'everyarrow-ui') | ForEach-Object {
-        $candidate = Join-Path $workspaceRoot $_
-        if (Test-Path -LiteralPath (Join-Path $candidate '.git')) {
-            (Resolve-Path -LiteralPath $candidate).Path
-        }
+    $privateRoot = Join-Path $workspaceRoot 'everyarrow-internal'
+    if (!(Test-Path -LiteralPath (Join-Path $privateRoot '.git'))) {
+        throw 'Missing canonical private sibling checkout: everyarrow-internal.'
     }
-    if (@($privateRoots).Count -ne 1) {
-        throw 'Expected exactly one private sibling checkout: everyarrow-internal or everyarrow-ui.'
-    }
-    $repositories += @{ Name = 'everyarrow-internal'; Path = @($privateRoots)[0] }
+    $repositories += @{ Name = 'everyarrow-internal'; Path = (Resolve-Path -LiteralPath $privateRoot).Path }
 }
 
 # Check every selected repository before staging anything.
