@@ -19,6 +19,8 @@ function Test-Path([string]$LiteralPath) {
 }
 function Invoke-FakeGit([string]$C) {
     $arguments = @($args)
+    Assert-True ($arguments[0] -eq '--no-pager') 'Every Git invocation must disable the interactive output pager.'
+    $arguments = @($arguments | Select-Object -Skip 1)
     $name = Split-Path -Leaf $C
     $script:fixture.calls.Add([pscustomobject]@{ Repository = $name; Arguments = $arguments })
     $global:LASTEXITCODE = 0

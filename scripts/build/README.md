@@ -50,7 +50,8 @@ is this product checkout, independent of the caller's current directory:
 
 `-Internal`/`--internal` also commits the private sibling checkout, with the same
 message, after the product commit. Both repositories are checked before staging;
-clean repositories are skipped. Normal Git hooks remain enabled. A private-commit
+clean repositories are skipped. Normal Git hooks remain enabled. Git output
+pagers are disabled so the staged summary cannot pause the wrapper. A private-commit
 failure leaves any successful product commit in place and is reported. The
 wrapper does not push or build. Its private checkout resolver accepts the current
 `everyarrow-ui` name or the intended `everyarrow-internal` name, rejecting missing

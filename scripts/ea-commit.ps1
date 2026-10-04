@@ -25,7 +25,7 @@ $Internal = $Internal -or ($Options -contains '--internal')
 $gitExecutable = (Get-Command git -CommandType Application -ErrorAction Stop).Source
 
 function Invoke-CheckedGit([string]$Repository, [string[]]$GitArguments) {
-    & $gitExecutable -C $Repository @GitArguments
+    & $gitExecutable --no-pager -C $Repository @GitArguments
     if ($LASTEXITCODE -ne 0) {
         throw "Git $($GitArguments[0]) failed in $Repository (exit $LASTEXITCODE)."
     }
@@ -72,7 +72,7 @@ try {
         Write-Host "Staging all pending changes in $($repository.Name)."
         Invoke-CheckedGit $repository.Path @('add', '-A')
         Invoke-CheckedGit $repository.Path @('diff', '--cached', '--stat')
-        & $gitExecutable -C $repository.Path diff --cached --quiet
+        & $gitExecutable --no-pager -C $repository.Path diff --cached --quiet
         $diffExitCode = $LASTEXITCODE
         if ($diffExitCode -eq 0) {
             Write-Host "Nothing to commit in $($repository.Name)."
