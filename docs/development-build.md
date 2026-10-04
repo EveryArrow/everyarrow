@@ -3,6 +3,13 @@
 Normal `scripts/build/ea-build.ps1 -Build DOCKER -Runner DOCKER` remains a
 production release command and requires approved bundled authority trust.
 
+To check compilation before provisioning an authority, use `-DevelopmentCompile`
+with `-DevelopmentInstallRoot` instead of `-DevelopmentAuthorityBundle`. The
+wrapper generates a new installation directory when absent. This explicitly
+builds with empty development trust: no endpoint and no verification keys.
+Runtime activation stays unavailable. The isolated tags and skipped deployment
+stages below still apply. No fake keys are generated. Do not combine the two modes.
+
 For an operator-provisioned local authority, the same compiler accepts:
 
 ```powershell

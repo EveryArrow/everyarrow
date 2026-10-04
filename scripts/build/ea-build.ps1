@@ -10,7 +10,8 @@ param(
     [Parameter(Mandatory)][Alias('BuildTarget')][ValidateSet('DOCKER', 'EC2')][string]$Build,
     [Parameter(Mandatory)][Alias('RunnerTarget')][ValidateSet('DOCKER', 'EC2')][string]$Runner,
     [string]$DevelopmentAuthorityBundle = '',
-    [string]$DevelopmentInstallRoot = ''
+    [string]$DevelopmentInstallRoot = '',
+    [switch]$DevelopmentCompile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,8 @@ Import-Module (Join-Path $PSScriptRoot 'lib\EveryArrowBuildEnvironment.psm1') -F
 $environmentPath = Get-EveryArrowBuildEnvironmentPath
 $configuration = Read-EveryArrowBuildEnvironment -Path $environmentPath -RepositoryRoot $repoRoot
 $values = $configuration.values
-if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
+if ($DevelopmentCompile -and $DevelopmentAuthorityBundle) { throw 'Choose -DevelopmentCompile or a provisioned development authority bundle, not both.' }
+if ($DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
     if ($Build -ne 'DOCKER' -or $Runner -ne 'DOCKER' -or [string]::IsNullOrWhiteSpace($DevelopmentInstallRoot)) {
         throw 'Development trust requires -Build DOCKER -Runner DOCKER and a separate -DevelopmentInstallRoot generated installation.'
     }
@@ -102,9 +104,16 @@ $arguments = @{
     RunnerTarget = $Runner
 }
 if ($Runner -eq 'DOCKER') {
-    if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
+    if ($DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
         $arguments.InstallRoot = $developmentRoot
-        $arguments.DevelopmentAuthorityBundle = (Resolve-Path -LiteralPath $DevelopmentAuthorityBundle).Path
+        if ($DevelopmentCompile) {
+            if (!(Test-Path -LiteralPath $developmentRoot)) {
+                & node (Join-Path $repoRoot 'builds/everyarrow-installer/bin/create-everyarrow.mjs') init $developmentRoot --yes
+                if ($LASTEXITCODE -ne 0) { throw 'Development installation generation failed.' }
+                New-Item -ItemType File -Path (Join-Path $developmentRoot '.everyarrow-development-build') | Out-Null
+            }
+            $arguments.DevelopmentCompile = $true
+        } else { $arguments.DevelopmentAuthorityBundle = (Resolve-Path -LiteralPath $DevelopmentAuthorityBundle).Path }
     }
     & (Join-Path $PSScriptRoot 'ea-docker-local-release.ps1') @arguments
     return

@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$InstallRoot,
     [string]$DevelopmentAuthorityBundle = '',
+    [switch]$DevelopmentCompile,
     [string]$WorkspaceRoot = "",
     [string]$ProductRoot = "",
     [ValidateSet("everyarrow-public")]
@@ -119,7 +120,8 @@ if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) { $WorkspaceRoot = Split-Path 
 $WorkspaceRoot = Get-CanonicalPath -Path $WorkspaceRoot
 $ProductRoot = if ([string]::IsNullOrWhiteSpace($ProductRoot)) { $repoRoot } else { Get-CanonicalPath -Path $ProductRoot }
 $InstallRoot = Assert-GeneratedInstallRoot -InstallRoot $InstallRoot
-$developmentBuild = ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)
+if ($DevelopmentCompile -and $DevelopmentAuthorityBundle) { throw 'Choose unprovisioned compile or provisioned development trust.' }
+$developmentBuild = $DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)
 $trustProfile = if ($developmentBuild) { 'Development' } else { 'Production' }
 $developmentTrustSha256 = ''
 if ($developmentBuild) {
@@ -127,9 +129,11 @@ if ($developmentBuild) {
     if (!(Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build') -PathType Leaf)) {
         throw 'Use a separate generated installation marked with .everyarrow-development-build for a development compile.'
     }
+    if ($DevelopmentCompile) { $developmentTrustSha256 = 'unprovisioned-development-compile-v1' } else {
     $DevelopmentAuthorityBundle = (Resolve-Path -LiteralPath $DevelopmentAuthorityBundle).Path
     Assert-EveryArrowInstallationAuthority -ModuleRoot (Join-Path $ProductRoot 'installation-authorization') -Profile Development -BundlePath $DevelopmentAuthorityBundle
     $developmentTrustSha256 = (Get-FileHash -LiteralPath $DevelopmentAuthorityBundle -Algorithm SHA256).Hash
+    }
 } elseif (Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build')) {
     throw 'A development build directory cannot be used for a production release.'
 }
@@ -720,7 +724,8 @@ if ($needSourcePlan) {
         "-ContinueWithDockerActivation"
     )
     if ($SkipTests) { $planArguments += "-SkipTests" }
-    if ($developmentBuild) { $planArguments += @('-DevelopmentAuthorityBundle', $DevelopmentAuthorityBundle) }
+    if ($DevelopmentCompile) { $planArguments += '-DevelopmentCompile' }
+    elseif ($developmentBuild) { $planArguments += @('-DevelopmentAuthorityBundle', $DevelopmentAuthorityBundle) }
     if ($RunConsoleLint) { $planArguments += "-RunConsoleLint" }
     Invoke-StageProcess -Stage "Installer" -Fingerprint $fingerprints["Installer"] -FilePath (Get-Process -Id $PID).Path -Arguments $planArguments -LogPath $planLog -Outputs $installerOutputs
     foreach ($stage in $sourceStages | Where-Object { $_ -ne "Installer" }) {
@@ -732,7 +737,7 @@ if ($needSourcePlan) {
 
 $builtSource = Get-Content -LiteralPath $sourceManifestPath -Raw | ConvertFrom-Json
 if ((Get-EveryArrowBuildTrustProfile -SourceBuild $builtSource.sourceBuild) -ne $trustProfile) { throw 'Source trust profile does not match the requested build.' }
-if ($developmentBuild -and [string]$builtSource.sourceBuild.developmentTrustSha256 -ne $developmentTrustSha256) { throw 'Development trust changed during source preparation; rerun with a stable bundle.' }
+if ($developmentBuild -and !$DevelopmentCompile -and [string]$builtSource.sourceBuild.developmentTrustSha256 -ne $developmentTrustSha256) { throw 'Development trust changed during source preparation; rerun with a stable bundle.' }
 
 $runnerArtifactDirectory = Join-Path $InstallRoot "docker\release-artifacts\$Surface\$releaseId\dittoe-runner"
 $runnerArtifactBuildResultPath = Join-Path $runRoot 'dittoe-runner-artifact-result.json'

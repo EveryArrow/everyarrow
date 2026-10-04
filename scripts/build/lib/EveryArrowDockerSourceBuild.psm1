@@ -18,7 +18,7 @@ function Assert-EveryArrowInstallationAuthority {
     if ((Get-Item -LiteralPath $bundlePath).Length -gt 65536) { throw 'Installation authority bundle exceeds the runtime size limit.' }
     $bundle = Get-Content -LiteralPath $bundlePath -Raw | ConvertFrom-Json
     foreach ($property in $bundle.PSObject.Properties.Name) {
-        if ($property -notin @('version', 'issuer', 'endpoint', 'keys', 'environment')) { throw 'Unexpected field in public installation authority bundle.' }
+        if ($property -notin @('version', 'issuer', 'endpoint', 'keys', 'environment', 'compilationOnly')) { throw 'Unexpected field in public installation authority bundle.' }
     }
     $environment = $bundle.PSObject.Properties['environment']
     if ($Profile -eq 'Development') {
@@ -27,6 +27,14 @@ function Assert-EveryArrowInstallationAuthority {
         throw 'Environment-specific trust cannot be used for a production release.'
     }
     if ([int]$bundle.version -ne 1 -or [string]$bundle.issuer -ne 'EveryArrow') { throw 'Unsupported installation authority bundle.' }
+    $compileProperty = $bundle.PSObject.Properties['compilationOnly']
+    if ($null -ne $compileProperty) {
+        if ($Profile -ne 'Development' -or $compileProperty.Value -isnot [bool] -or !$compileProperty.Value -or
+            $null -ne $bundle.endpoint -or @($bundle.keys).Count -ne 0) { throw 'Compile-only trust must be explicitly development, with no endpoint or verification keys.' }
+        $privateFiles = @(Get-ChildItem -LiteralPath $ModuleRoot -Recurse -File | Where-Object { $_.Name -in @('installation-state.json','installation.lock') -or $_.Extension -in @('.pk8','.p8') })
+        if ($privateFiles.Count) { throw 'Private installation state is present in the product authorization source context.' }
+        return
+    }
     $endpoint = $null
     if (![Uri]::TryCreate([string]$bundle.endpoint, [UriKind]::Absolute, [ref]$endpoint) -or
         $endpoint.Scheme -ne 'https' -or ![string]::IsNullOrEmpty($endpoint.UserInfo) -or

@@ -4,6 +4,7 @@ param(
     [string]$WorkspaceRoot = "",
     [string]$ProductRoot = "",
     [string]$DevelopmentAuthorityBundle = '',
+    [switch]$DevelopmentCompile,
     [ValidateSet("everyarrow-public")]
     [string]$Surface = "everyarrow-public",
     [string]$MavenPath = "",
@@ -31,7 +32,7 @@ if ([string]::IsNullOrWhiteSpace($WorkspaceRoot)) {
 $WorkspaceRoot = Get-CanonicalPath -Path $WorkspaceRoot
 $ProductRoot = if ([string]::IsNullOrWhiteSpace($ProductRoot)) { $repoRoot } else { Get-CanonicalPath -Path $ProductRoot }
 $InstallRoot = Assert-GeneratedInstallRoot -InstallRoot $InstallRoot
-if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle) -and
+if (($DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) -and
     !(Test-Path -LiteralPath (Join-Path $InstallRoot '.everyarrow-development-build') -PathType Leaf)) {
     throw 'Development source plans require a separate generated installation marked .everyarrow-development-build.'
 }
@@ -182,13 +183,18 @@ try {
     $productSnapshot = New-CommittedSnapshot -Name "everyarrow" -Root $repositories["everyarrow"]
     $trustProfile = 'Production'
     $developmentTrustSha256 = $null
-    if (![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
+    if ($DevelopmentCompile -and $DevelopmentAuthorityBundle) { throw 'Choose unprovisioned compile or provisioned development trust.' }
+    if ($DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
         $trustProfile = 'Development'
         $authorizationRoot = Join-Path $productSnapshot 'installation-authorization'
-        Assert-EveryArrowInstallationAuthority -ModuleRoot $authorizationRoot -Profile Development -BundlePath $DevelopmentAuthorityBundle
         # Copy only the reviewed public JSON, never its directory or issuer environment.
         $destination = Join-Path $authorizationRoot 'src/main/resources/META-INF/everyarrow/installation-authority.json'
-        Copy-Item -LiteralPath $DevelopmentAuthorityBundle -Destination $destination
+        if ($DevelopmentCompile) {
+            [IO.File]::WriteAllText($destination, '{"version":1,"issuer":"EveryArrow","environment":"development","compilationOnly":true,"endpoint":null,"keys":[]}', [Text.UTF8Encoding]::new($false))
+        } else {
+            Assert-EveryArrowInstallationAuthority -ModuleRoot $authorizationRoot -Profile Development -BundlePath $DevelopmentAuthorityBundle
+            Copy-Item -LiteralPath $DevelopmentAuthorityBundle -Destination $destination
+        }
         Assert-EveryArrowInstallationAuthority -ModuleRoot $authorizationRoot -Profile Development
         $developmentTrustSha256 = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
     }

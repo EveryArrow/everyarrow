@@ -49,6 +49,14 @@ try {
     Assert-Rejected { Assert-EveryArrowInstallationAuthority -ModuleRoot $temporary -Profile Development } 'Unmarked production trust entered development mode.'
     Assert-True ((Get-EveryArrowBuildImageTag 'everyarrow/event-manager:0.6.6' Development) -eq 'everyarrow/event-manager:0.6.6-development') 'Development image tag could overwrite production.'
     Assert-True ((Get-EveryArrowBuildImageTag 'everyarrow/event-manager:0.6.6') -eq 'everyarrow/event-manager:0.6.6') 'Production image tag changed.'
+    $empty = [ordered]@{version=1; issuer='EveryArrow'; environment='development'; compilationOnly=$true; endpoint=$null; keys=@()}
+    Save-Bundle $empty
+    Assert-EveryArrowInstallationAuthority -ModuleRoot $temporary -Profile Development
+    Assert-Rejected { Assert-EveryArrowInstallationAuthority -ModuleRoot $temporary } 'Empty compile trust was accepted for production.'
+    $empty.endpoint='https://localhost:8443'; Save-Bundle $empty
+    Assert-Rejected { Assert-EveryArrowInstallationAuthority -ModuleRoot $temporary -Profile Development } 'Compile-only mode accepted a configured authority.'
+    $empty.endpoint=$null; $empty.Remove('compilationOnly'); Save-Bundle $empty
+    Assert-Rejected { Assert-EveryArrowInstallationAuthority -ModuleRoot $temporary -Profile Development } 'Unmarked empty development trust was accepted.'
     $artifactDirectory = Join-Path $temporary 'runner'
     New-Item -ItemType Directory -Path $artifactDirectory | Out-Null
     foreach ($name in @('dittoe-runner.jar', 'dittoe-runner.jar.sha256', 'dittoe-runner.package.sha256')) {
@@ -64,6 +72,7 @@ try {
         $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $productRoot "scripts/build/$file"), [ref]$tokens, [ref]$errors)
         Assert-True (@($errors).Count -eq 0) "Parse failed: $file"
         Assert-True (@($ast.ParamBlock.Parameters.Name.VariablePath.UserPath) -contains 'DevelopmentAuthorityBundle') "Missing development input: $file"
+        Assert-True (@($ast.ParamBlock.Parameters.Name.VariablePath.UserPath) -contains 'DevelopmentCompile') "Missing compile-only input: $file"
     }
     Write-Host "PASS: $script:assertions development trust/build assertions. No build or deployment performed."
 } finally {

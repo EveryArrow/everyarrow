@@ -2,6 +2,7 @@
 param(
     [string]$InstallRoot = "",
     [string]$DevelopmentAuthorityBundle = '',
+    [switch]$DevelopmentCompile,
     [ValidateSet("Auto", "Full")][string]$Mode = "Auto",
     [ValidateSet("All", "Pre", "Post")][string]$Phase = "All",
     [ValidateSet("everyarrow-public")]
@@ -52,7 +53,7 @@ if (![string]::IsNullOrWhiteSpace($MavenPath) -or ![string]::IsNullOrWhiteSpace(
 }
 
 if ([string]::IsNullOrWhiteSpace($ConfigurationPath)) {
-    $configName = if ([string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) { 'ea-docker-local-release.json' } else { 'ea-docker-development-build.json' }
+    $configName = if (!$DevelopmentCompile -and [string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) { 'ea-docker-local-release.json' } else { 'ea-docker-development-build.json' }
     $ConfigurationPath = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "EveryArrow\$configName"
 }
 $InstallRoot = Resolve-EveryArrowReleaseInstallRoot -InstallRoot $InstallRoot -ConfigurationPath $ConfigurationPath
@@ -82,6 +83,7 @@ $stagedReleaseArguments["MaximumImageArchiveBytes"] = $MaximumImageArchiveBytes
 if ($RebuildStage.Count -gt 0) { $stagedReleaseArguments["RebuildStage"] = @($RebuildStage) }
 foreach ($switchArgument in @(
     @{ name = "ListStages"; enabled = $ListStages },
+    @{ name = "DevelopmentCompile"; enabled = $DevelopmentCompile },
     @{ name = "ResetState"; enabled = $ResetState },
     @{ name = "SkipTests"; enabled = $SkipTests },
     @{ name = "RunConsoleLint"; enabled = $RunConsoleLint },
