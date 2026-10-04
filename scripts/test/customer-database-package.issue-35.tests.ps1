@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 Import-Module (Join-Path $repoRoot 'scripts/build/lib/EveryArrowDockerDatabaseUpgrade.psm1') -Force
 Import-Module (Join-Path $repoRoot 'scripts/build/lib/EveryArrowReleaseStages.psm1') -Force
+Import-Module (Join-Path $repoRoot 'scripts/build/lib/EveryArrowDockerAdventureWorks.psm1') -Force
 $tempParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
 $testRoot = [IO.Path]::GetFullPath((Join-Path $tempParent ('ea-db-package-' + [guid]::NewGuid().ToString('N'))))
 if (!$testRoot.StartsWith("$tempParent\", [StringComparison]::OrdinalIgnoreCase)) {
@@ -40,6 +41,14 @@ try {
     Assert-True (@($definition.migrations).Count -eq 66) 'Expected 63 historical migrations plus three finance inputs.'
     $installRoot = Join-Path $testRoot 'install'
     New-Item -ItemType Directory -Path (Join-Path $installRoot 'docker') | Out-Null
+    $adventureWorks = Publish-EveryArrowAdventureWorksSeedPackage -ProductRoot $repoRoot -InstallRoot $installRoot
+    foreach ($fileName in $adventureWorks.supportFiles) {
+        $sourceNotice = Join-Path $repoRoot "builds/everyarrow-installer/seed-data/adventureworks/$fileName"
+        $stagedNotice = Join-Path $adventureWorks.root $fileName
+        Assert-True ((Get-FileHash -LiteralPath $sourceNotice).Hash -eq (Get-FileHash -LiteralPath $stagedNotice).Hash) "AdventureWorks support file must retain its bytes: $fileName"
+    }
+    Remove-Item -LiteralPath (Join-Path $adventureWorks.root 'LICENSE-MICROSOFT.txt')
+    Assert-Throws { Get-EveryArrowAdventureWorksSeedPackage -PackageRoot $adventureWorks.root } 'provenance or license file is missing'
     $package = Publish-EveryArrowDatabaseUpgradePackage -ManifestPath $manifest -RepositoryRoot $repoRoot -InstallRoot $installRoot
     Assert-True (@($package.migrations).Count -eq 66) 'Published package must contain every declared input.'
     foreach ($migration in $definition.migrations) {
@@ -90,6 +99,7 @@ try {
     Assert-True ($start -ge 0 -and $end -gt $start) 'Database fingerprint expression must be present.'
     $expression = [scriptblock]::Create($controller.Substring($start, $end - $start))
     $fingerprints = @{}
+    $ProductRoot = $repoRoot
     $InstallRoot = $installRoot
     $changedPath = ''
     function Get-GitTreeFingerprint {

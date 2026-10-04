@@ -20,6 +20,7 @@ controls first-party material.
 | `tools/Java/dittoe-runner/` | Original All Rights Reserved grant preserved in its local LICENSE; distribution review pending |
 | Maven Wrapper files and other material carrying an upstream license notice | The license stated in that file or its accompanying notice |
 | Third-party dependencies and separately packaged drivers | Their respective upstream licenses |
+| `builds/everyarrow-installer/seed-data/adventureworks/` | Third-party sample package with preserved Microsoft and PostgreSQL-conversion MIT notices; exact upstream derivation remains under #35 review. Surrounding EveryArrow grants do not relicense the sample. |
 
 `BSL 1.1` is the common abbreviation for the Business Source License 1.1.
 `BUSL-1.1` is its SPDX identifier.

@@ -39,6 +39,11 @@ export const ADVENTUREWORKS_SEED_FILE = "adventureworks_postgresql.sql.gz";
 export const ADVENTUREWORKS_MANIFEST_FILE = "manifest.json";
 export const ADVENTUREWORKS_INITDB_SEED_FILE = "91-adventureworks_postgresql.sql.gz";
 export const ADVENTUREWORKS_INITDB_MANIFEST_FILE = "91-adventureworks-manifest.json";
+export const ADVENTUREWORKS_SUPPORT_FILES = [
+  "README.md",
+  "LICENSE-MICROSOFT.txt",
+  "LICENSE-POSTGRES-CONVERSION.txt",
+];
 
 const MODULE_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_FINANCE_SOURCE = path.resolve(MODULE_ROOT, "../../../database/finance");
@@ -155,6 +160,17 @@ export async function copyAdventureWorksSeed({
     );
   }
 
+  for (const fileName of ADVENTUREWORKS_SUPPORT_FILES) {
+    const supportPath = path.join(sourceDir, fileName);
+    if (!existsSync(supportPath) || !(await fs.stat(supportPath)).isFile()) {
+      throw new Error(`AdventureWorks provenance or license file is missing: ${supportPath}`);
+    }
+  }
+  const supportDirectory = path.join(targetDir, "docker", "demo", "adventureworks");
+  await fs.mkdir(supportDirectory, { recursive: true });
+  for (const fileName of ADVENTUREWORKS_SUPPORT_FILES) {
+    await fs.copyFile(path.join(sourceDir, fileName), path.join(supportDirectory, fileName));
+  }
   const initDirectory = path.join(targetDir, "docker", "initdb");
   await fs.mkdir(initDirectory, { recursive: true });
   await fs.copyFile(

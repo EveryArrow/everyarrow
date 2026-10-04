@@ -11,6 +11,7 @@ import {
   ADVENTUREWORKS_INITDB_SEED_FILE,
   ADVENTUREWORKS_MANIFEST_FILE,
   ADVENTUREWORKS_SEED_FILE,
+  ADVENTUREWORKS_SUPPORT_FILES,
   POSTGRES_SEED_FILES,
   POSTGRES_FINANCE_FILES,
   copyAdventureWorksSeed,
@@ -330,6 +331,9 @@ test("copies only a checksum-verified AdventureWorks release seed", async (t) =>
   const contents = Buffer.from("deterministic compressed fixture");
   const compressedSha256 = createHash("sha256").update(contents).digest("hex");
   await fs.mkdir(sourceDir, { recursive: true });
+  for (const fileName of ADVENTUREWORKS_SUPPORT_FILES) {
+    await fs.writeFile(path.join(sourceDir, fileName), `fixture ${fileName}`);
+  }
   await fs.writeFile(path.join(sourceDir, ADVENTUREWORKS_SEED_FILE), contents);
   await fs.writeFile(
     path.join(sourceDir, ADVENTUREWORKS_MANIFEST_FILE),
@@ -359,6 +363,22 @@ test("copies only a checksum-verified AdventureWorks release seed", async (t) =>
     await fs.readFile(path.join(targetDir, "docker", "initdb", copied.seedFile)),
     contents,
   );
+  for (const fileName of ADVENTUREWORKS_SUPPORT_FILES) {
+    assert.equal(
+      await fs.readFile(path.join(targetDir, "docker", "demo", "adventureworks", fileName), "utf8"),
+      `fixture ${fileName}`,
+    );
+  }
+
+  const noticePath = path.join(sourceDir, "LICENSE-MICROSOFT.txt");
+  await fs.unlink(noticePath);
+  const rejectedTarget = path.join(root, "missing-notice");
+  await assert.rejects(
+    copyAdventureWorksSeed({ targetDir: rejectedTarget, sourceDir, logger: { log() {} } }),
+    /provenance or license file is missing/,
+  );
+  await assert.rejects(fs.stat(rejectedTarget), /ENOENT/);
+  await fs.writeFile(noticePath, "fixture LICENSE-MICROSOFT.txt");
 
   await fs.writeFile(path.join(sourceDir, ADVENTUREWORKS_SEED_FILE), "tampered");
   await assert.rejects(

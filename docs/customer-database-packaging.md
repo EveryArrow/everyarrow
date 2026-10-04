@@ -43,11 +43,14 @@ function hardening and trusted activation-import privileges need review under
 source descriptions still mention old internal applications; trace their
 metadata/generator owner before correcting generated SQL.
 
-AdventureWorks data has not been relocated because redistribution provenance
-and rights are incomplete. The installer reads its manifest only when generating
-the local demo script or copying the dataset, and validates its metadata and
-checksum. Local generation fails clearly if the reviewed manifest is unavailable;
-this is an unfinished distribution dependency, not an optional silent fallback.
+The existing AdventureWorks seed and unchanged manifest now live in
+`builds/everyarrow-installer/seed-data/adventureworks/`. Their README records the
+donor commit, verified compressed/uncompressed checksums, sample-table inventory
+and upstream MIT notices. Both package-copy paths preserve the notices and fail
+before copying when required notice files are absent. Exact upstream revision
+and conversion provenance remain unresolved under #35 before public distribution.
+The relocation supplies the existing local build input; it does not establish
+release readiness. No sample SQL was executed during relocation.
 
 Imported source grants remain unresolved under #1. These changes are local and
 uncommitted. Andy-run Java compilation, PostgreSQL fresh/upgrade tests, Docker
@@ -61,8 +64,8 @@ powershell -File scripts/test/customer-database-package.issue-35.tests.ps1
 ```
 
 The installer package's default `test` script runs source and packaging tests.
-Its complete sample-data artifact check remains failing until the reviewed
-AdventureWorks package is supplied. The separate `test:database` command runs
+The missing AdventureWorks package has been supplied; Andy must rerun the suite
+to establish its current result. The separate `test:database` command runs
 `test/security-runtime-boundary.integration.mjs` against an isolated PGlite
 database, requires `EA_PGLITE_MODULE`, and executes SQL. It has not been run in
 this work; it remains required integration evidence, alongside real PostgreSQL.

@@ -13,6 +13,12 @@ function Get-EveryArrowAdventureWorksSeedPackage {
     param([Parameter(Mandatory)][string]$PackageRoot)
 
     $root = [IO.Path]::GetFullPath($PackageRoot)
+    $supportFiles = @('README.md', 'LICENSE-MICROSOFT.txt', 'LICENSE-POSTGRES-CONVERSION.txt')
+    foreach ($fileName in $supportFiles) {
+        if (!(Test-Path -LiteralPath (Join-Path $root $fileName) -PathType Leaf)) {
+            throw "AdventureWorks provenance or license file is missing: $fileName"
+        }
+    }
     $manifestPath = Join-Path $root 'manifest.json'
     if (!(Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
         throw "AdventureWorks seed manifest was not found: $manifestPath"
@@ -76,6 +82,7 @@ function Get-EveryArrowAdventureWorksSeedPackage {
         compressedSha256 = $expectedHash
         expected = $manifest.expected
         tables = $tables
+        supportFiles = $supportFiles
     }
 }
 
@@ -102,6 +109,9 @@ function Publish-EveryArrowAdventureWorksSeedPackage {
     try {
         Copy-Item -LiteralPath $source.seedPath -Destination (Join-Path $nextRoot $source.seedFile)
         Copy-Item -LiteralPath $source.manifestPath -Destination (Join-Path $nextRoot 'manifest.json')
+        foreach ($fileName in $source.supportFiles) {
+            Copy-Item -LiteralPath (Join-Path $source.root $fileName) -Destination (Join-Path $nextRoot $fileName)
+        }
         $null = Get-EveryArrowAdventureWorksSeedPackage -PackageRoot $nextRoot
 
         if (Test-Path -LiteralPath $packageRoot) {
