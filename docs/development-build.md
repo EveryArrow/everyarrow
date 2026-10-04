@@ -7,11 +7,9 @@ these defaults. Thus the normal `ea-build.ps1 -Build DOCKER -Runner DOCKER`
 command needs no additional flags. With these settings absent, production
 behavior remains the default.
 
-An operator can configure `EA_BUILD_PREREQUISITE_SCRIPT` as an absolute local
-PowerShell path. This executes trusted local code after preflight and before
-compilation; a failure stops the build. Protect this configuration as code and
-never accept this path from customer input or downloaded metadata. Public
-distribution source contains no private database implementation or credentials.
+This command builds the customer Docker product only. It does not initialize or
+modify EA's private commercial, marketing or installation-authority database.
+Private service setup is a separate operation, outside the Docker build checklist.
 
 The existing successful-release retention stage keeps the latest **two**
 releases, preserving the previous release when a new one succeeds. Existing

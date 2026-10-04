@@ -30,11 +30,6 @@ if (!$PSBoundParameters.ContainsKey('DevelopmentCompile')) {
 if (!$PSBoundParameters.ContainsKey('DevelopmentInstallRoot')) {
     $DevelopmentInstallRoot = Get-EveryArrowBuildValue -Values $values -Name 'EA_BUILD_DEVELOPMENT_INSTALL_ROOT'
 }
-$prerequisiteScript = Get-EveryArrowBuildValue -Values $values -Name 'EA_BUILD_PREREQUISITE_SCRIPT'
-if ($prerequisiteScript -and (![IO.Path]::IsPathRooted($prerequisiteScript) -or
-    [IO.Path]::GetExtension($prerequisiteScript) -ne '.ps1' -or !(Test-Path -LiteralPath $prerequisiteScript -PathType Leaf))) {
-    throw 'EA_BUILD_PREREQUISITE_SCRIPT must name an existing absolute local PowerShell script.'
-}
 if ($DevelopmentCompile -and $DevelopmentAuthorityBundle) { throw 'Choose -DevelopmentCompile or a provisioned development authority bundle, not both.' }
 if ($DevelopmentCompile -or ![string]::IsNullOrWhiteSpace($DevelopmentAuthorityBundle)) {
     if ($Build -ne 'DOCKER' -or $Runner -ne 'DOCKER' -or [string]::IsNullOrWhiteSpace($DevelopmentInstallRoot)) {
@@ -107,11 +102,6 @@ if ($requiresAws) {
 }
 
 $releaseVersion = Get-BuildValue 'EA_BUILD_RELEASE_VERSION'
-if ($prerequisiteScript) {
-    # Explicit machine-local operator configuration, never sourced from product metadata.
-    & $prerequisiteScript
-    if (!$?) { throw 'Configured build prerequisite failed; compilation was not started.' }
-}
 $arguments = @{
     InstallRoot = (Get-BuildValue 'EA_BUILD_INSTALL_ROOT')
     ArchiveRoot = (Get-BuildValue 'EA_BUILD_ARCHIVE_ROOT')
