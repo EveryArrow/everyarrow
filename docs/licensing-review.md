@@ -142,6 +142,23 @@ release archive contains this evidence.
 
 Permitted static validation:
 
+Dependency notice collection uses the resolved transitive runtime dependencies
+and the existing coordinate-based directories. Each module keeps its own
+LICENSE/NOTICE and SBOM. Maven excludes only generated
+`**/META-INF/everyarrow/*/third-party/**` trees when extracting notices from
+dependencies, preventing Utilities -> Engine -> Runner from nesting the same
+generated bundles repeatedly. Original upstream notices, including notices for
+libraries embedded inside an upstream JAR, retain their original paths and bytes.
+Each independently distributed module still collects its runtime dependency
+closure. The verifier rejects recursive generated bundles, missing transitive
+notice coverage, and broader exclusions that could discard original terms.
+
+This changes Maven packaging inputs and requires a fresh affected build once.
+Existing built JARs and extracted resources are not edited; the maintained Docker
+build already invokes Maven clean before packaging. BuildKit can reuse unchanged
+layers on subsequent retries. Source checks do not establish actual JAR coverage;
+the existing artifact checks below remain required after the build.
+
 Use Python 3.11 or newer for the packaging checks.
 
 ```powershell

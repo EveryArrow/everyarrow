@@ -45,7 +45,8 @@ if ($trustProfile -eq 'Development') { $context += '-development' }
 $temporaryOutput = "$output.$PID.tmp"
 
 foreach ($path in @($context, $temporaryOutput)) {
-    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+    $fileSystemPath = ConvertTo-EveryArrowRunnerFileSystemPath -Path $path
+    if (Test-Path -LiteralPath $fileSystemPath) { Remove-Item -LiteralPath $fileSystemPath -Recurse -Force }
     New-Item -ItemType Directory -Path $path -Force | Out-Null
 }
 
@@ -104,9 +105,10 @@ try {
     $verified = Assert-EveryArrowDittoeRunnerArtifact -Directory $temporaryOutput -ReleaseVersion $ReleaseVersion
     $verified = New-EveryArrowRunnerReleaseArchive -Directory $temporaryOutput
 
-    if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
+    $outputFileSystemPath = ConvertTo-EveryArrowRunnerFileSystemPath -Path $output
+    if (Test-Path -LiteralPath $outputFileSystemPath) { Remove-Item -LiteralPath $outputFileSystemPath -Recurse -Force }
     New-Item -ItemType Directory -Path (Split-Path -Parent $output) -Force | Out-Null
-    Move-Item -LiteralPath $temporaryOutput -Destination $output
+    [IO.Directory]::Move((ConvertTo-EveryArrowRunnerFileSystemPath -Path $temporaryOutput), $outputFileSystemPath)
 
     $resultDocument = [ordered]@{
         schemaVersion = 1
@@ -130,6 +132,9 @@ try {
     New-Item -ItemType Directory -Path (Split-Path -Parent $result) -Force | Out-Null
     [IO.File]::WriteAllText($result, "$(($resultDocument | ConvertTo-Json -Depth 20))`n", [Text.UTF8Encoding]::new($false))
     Write-Host "[summary] canonical DITTOE Runner artifact ${ReleaseVersion}: $($verified.sha256)"
-} finally {
-    if (Test-Path -LiteralPath $temporaryOutput) { Remove-Item -LiteralPath $temporaryOutput -Recurse -Force }
+} catch {
+    # Preserve exported files for diagnosis and never mask packaging failures
+    # with a second exception from recursive cleanup.
+    Write-Warning "Runner packaging failed; retained output for diagnosis: $temporaryOutput"
+    throw
 }

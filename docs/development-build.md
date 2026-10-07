@@ -56,8 +56,14 @@ generated source snapshot; the canonical production resource is unchanged. Its
 digest is recorded and participates in build invalidation.
 
 Outputs use `-development` image tags. Database upgrade, infrastructure image
-replacement, application activation, health, release export and retention are
-skipped. Intermediate runner packages are marked development and rejected by
+replacement, application activation, health and retention are skipped. The
+Archive stage saves successful development builds beneath
+`EA_BUILD_ARCHIVE_ROOT/development/<version>/<build-fingerprint>/`, including
+the image TAR, verified Runner package, source/image identities and checksums.
+Different builds of the same version keep separate directories. Archive failure
+fails the build and can be retried while reusing successful image stages.
+These bundles are marked `BUILT`/`Development` and have no production release
+manifest or activation scripts. Development runner packages remain rejected by
 production activation, release installation/export and AMI publication.
 
 This is a compile path, not an authentication bypass or a running installation.
@@ -78,3 +84,22 @@ generate local configuration without fetching published Console/plugin releases.
 The existing source-build stages own artifacts and database seed packaging.
 An interrupted initialization with complete configuration is reused without
 overwriting credentials; missing required configuration stops the build.
+
+Runner packaging supports nested license paths beyond the Windows legacy path
+limit and passes the verified archive inventory through a NUL-delimited file.
+If packaging fails, its temporary output is retained and the original error is
+reported. Retry the same build command: successful stages are reused when their
+inputs match, and Docker can reuse unchanged compilation/test layers. Preserve
+the Docker build cache between retries. A retry still exports and validates the
+Runner package; it does not declare the failed stage successful.
+
+Maven notice collection now excludes only previously generated EveryArrow
+dependency-notice trees. It still collects original terms from all resolved
+transitive runtime dependencies. This POM change requires one fresh affected
+build; unchanged compilation/test layers remain reusable afterward. Commit the
+changes before retrying because the source plan is built from committed Git
+snapshots; `-AllowDirty` does not include working-file changes.
+
+The operator can check the package regression fixtures (including long paths
+and inventories exceeding the Windows command-line limit) with
+`scripts/test/runner-package.issue-35.tests.ps1`.

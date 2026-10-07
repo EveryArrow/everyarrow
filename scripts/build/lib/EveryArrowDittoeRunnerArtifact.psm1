@@ -9,6 +9,15 @@ $script:PackageArchiveChecksumFileName = 'dittoe-runner.package.tar.gz.sha256'
 $script:ManifestFileName = 'dittoe-runner.manifest.json'
 $script:ExpectedMainClass = 'com.everyarrow.dittoe.swarm.runner.DittoeRunner'
 
+function ConvertTo-EveryArrowRunnerFileSystemPath {
+    param([Parameter(Mandatory)][string]$Path)
+
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    if ($env:OS -ne 'Windows_NT' -or $fullPath.StartsWith('\\?\')) { return $fullPath }
+    if ($fullPath.StartsWith('\\')) { return '\\?\UNC\' + $fullPath.Substring(2) }
+    return '\\?\' + $fullPath
+}
+
 function Get-EveryArrowSha256 {
     param([Parameter(Mandatory)][string]$Path)
 
@@ -45,7 +54,9 @@ function Get-EveryArrowJarMainClass {
 function Get-EveryArrowRunnerPackageFiles {
     param([Parameter(Mandatory)][string]$Directory)
 
-    $root = [IO.Path]::GetFullPath($Directory)
+    # Transitive license resources exceed MAX_PATH on Windows PowerShell 5.1.
+    # Keep the prefix for filesystem access; manifest paths stay relative.
+    $root = ConvertTo-EveryArrowRunnerFileSystemPath -Path $Directory
     $rootItem = Get-Item -LiteralPath $root -Force
     if (!$rootItem.PSIsContainer -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Runner package root must be a real directory, not a link.'
@@ -277,12 +288,16 @@ function New-EveryArrowRunnerReleaseArchive {
     $verified = Assert-EveryArrowDittoeRunnerArtifact -Directory $Directory
     $parent = Split-Path -Parent $verified.directory
     $temporaryArchive = Join-Path $parent ('.runner-archive-' + [guid]::NewGuid().ToString('N') + '.tar.gz')
+    $fileList = "$temporaryArchive.files"
     $paths = @($verified.packageFiles | ForEach-Object { [string]$_.path }) +
         @($script:ChecksumFileName, $script:PackageChecksumFileName, $script:ManifestFileName)
     $previousTarOptions = [Environment]::GetEnvironmentVariable('TAR_OPTIONS')
     try {
         [Environment]::SetEnvironmentVariable('TAR_OPTIONS', $null)
-        & $TarPath '-czf' $temporaryArchive '-C' $verified.directory '--' @paths
+        # Nested third-party notices can exceed Windows' command-line limit.
+        # NUL delimiters preserve each validated relative path literally.
+        [IO.File]::WriteAllText($fileList, (($paths -join "`0") + "`0"), [Text.UTF8Encoding]::new($false))
+        & $TarPath '-czf' $temporaryArchive '-C' $verified.directory '--null' '-T' $fileList
         if ($LASTEXITCODE -ne 0) { throw "Runner release archive creation failed with exit code $LASTEXITCODE." }
         Move-Item -LiteralPath $temporaryArchive -Destination (Join-Path $verified.directory $script:PackageArchiveFileName) -Force
         $archivePath = Join-Path $verified.directory $script:PackageArchiveFileName
@@ -292,11 +307,13 @@ function New-EveryArrowRunnerReleaseArchive {
         return Assert-EveryArrowDittoeRunnerArtifact -Directory $verified.directory
     } finally {
         [Environment]::SetEnvironmentVariable('TAR_OPTIONS', $previousTarOptions)
+        if (Test-Path -LiteralPath $fileList) { Remove-Item -LiteralPath $fileList -Force -ErrorAction SilentlyContinue }
         if (Test-Path -LiteralPath $temporaryArchive) { Remove-Item -LiteralPath $temporaryArchive -Force }
     }
 }
 
 Export-ModuleMember -Function @(
+    'ConvertTo-EveryArrowRunnerFileSystemPath',
     'Assert-EveryArrowDittoeRunnerArtifact',
     'Get-EveryArrowJarMainClass',
     'Get-EveryArrowSha256',

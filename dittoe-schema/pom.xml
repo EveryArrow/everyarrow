@@ -111,6 +111,9 @@ You may obtain a copy of the License at:
                             <includeTypes>jar</includeTypes>
                             <includes>**/*LICENSE*,**/*license*,**/*NOTICE*,**/*notice*,**/*COPYING*,**/*copying*,**/*COPYRIGHT*,**/*copyright*,**/*AUTHORS*,**/*authors*</includes>
                             <useRepositoryLayout>true</useRepositoryLayout>
+                            <!-- Collect resolved transitive notices directly; do not nest generated bundles. -->
+                            <excludeTransitive>false</excludeTransitive>
+                            <excludes>**/META-INF/everyarrow/*/third-party/**</excludes>
                             <outputDirectory>${project.build.outputDirectory}/META-INF/everyarrow/dittoe-schema/third-party</outputDirectory>
                         </configuration>
                     </execution>

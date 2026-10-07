@@ -21,7 +21,7 @@ function Assert-Rejected {
 }
 function Write-FixtureFile {
     param([string]$Root, [string]$Relative, [string]$Text)
-    $destination = Join-Path $Root $Relative
+    $destination = ConvertTo-EveryArrowRunnerFileSystemPath -Path (Join-Path $Root $Relative)
     New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
     [IO.File]::WriteAllText($destination, $Text, [Text.UTF8Encoding]::new($false))
 }
@@ -30,7 +30,8 @@ function Write-Manifest {
     Write-FixtureFile $Root 'dittoe-runner.manifest.json' ($Manifest | ConvertTo-Json -Depth 20)
 }
 function New-PackageFixture {
-    param([string]$Root, [string]$MainClass = 'com.everyarrow.dittoe.swarm.runner.DittoeRunner')
+    param([string]$Root, [string]$MainClass = 'com.everyarrow.dittoe.swarm.runner.DittoeRunner', [switch]$LongPaths,
+        [string]$ReleaseVersion = 'fixture-version')
     New-Item -ItemType Directory -Path $Root -Force | Out-Null
     $jar = [IO.Compression.ZipFile]::Open((Join-Path $Root 'dittoe-runner.jar'), [IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -50,9 +51,15 @@ function New-PackageFixture {
     Write-FixtureFile $Root 'drivers/mariadb-java-client-3.5.9.jar' 'binary fixture - never executed'
     Write-FixtureFile $Root 'drivers/mariadb-java-client-3.5.9-sources.jar' 'source fixture - never executed'
     Write-FixtureFile $Root 'drivers/MARIADB-CONNECTOR-J-NOTICE.txt' 'LGPL-2.1-or-later; mariadb-java-client-3.5.9-sources.jar'
+    if ($LongPaths) {
+        $nested = 'licenses/everyarrow/dittoe-engine/third-party/' + (('dependency-' * 10) + '/') * 3
+        for ($index = 0; $index -lt 200; $index++) {
+            Write-FixtureFile $Root "$nested$index-NOTICE.txt" "Notice $index"
+        }
+    }
     $sourceManifest = [pscustomobject]@{ sourceBuild = [pscustomobject]@{runTests = $false}; repositories = @() }
     $manifest = New-EveryArrowDittoeRunnerArtifactManifest -ArtifactPath (Join-Path $Root 'dittoe-runner.jar') `
-        -ReleaseVersion 'fixture-version' -SourceManifest $sourceManifest
+        -ReleaseVersion $ReleaseVersion -SourceManifest $sourceManifest
     Write-Manifest $Root $manifest
     Write-FixtureFile $Root 'dittoe-runner.jar.sha256' "$($manifest.artifact.sha256)  dittoe-runner.jar`n"
     Write-FixtureFile $Root 'dittoe-runner.package.sha256' (Get-EveryArrowRunnerPackageChecksums -Files @($manifest.package.files))
@@ -71,6 +78,16 @@ try {
     Assert-True ($verified.packageSha256 -ne $verified.sha256) 'Package identity must account for more than the main JAR.'
     Assert-True ($verified.packageChecksumPath -eq (Join-Path $valid 'dittoe-runner.package.sha256')) 'Consumers must receive the full checksum path.'
     $wrapped = New-EveryArrowRunnerReleaseArchive -Directory $valid
+    $longRoot = Join-Path $temporaryRoot 'long-paths'
+    $longManifest = New-PackageFixture -Root $longRoot -LongPaths
+    Assert-True ((($longManifest.package.files.path -join ' ').Length) -gt 32767) 'Fixture must exceed the Windows command-line limit.'
+    $longArchive = New-EveryArrowRunnerReleaseArchive -Directory $longRoot
+    Assert-True ($longArchive.packageFiles.Count -eq $longManifest.package.files.Count) 'Deep legal paths must survive package inventory and archival.'
+    $archiveEntries = @(& tar '-tf' $longArchive.packageArchivePath)
+    Assert-True ($LASTEXITCODE -eq 0) 'The long-path archive must be readable.'
+    foreach ($entry in $longManifest.package.files) {
+        Assert-True ($archiveEntries -ccontains $entry.path) "Archive must retain payload: $($entry.path)"
+    }
     Assert-True (Test-Path -LiteralPath $wrapped.packageArchivePath -PathType Leaf) 'The builder must produce an installer archive.'
     Assert-True ($wrapped.packageArchiveSha256 -eq (Get-EveryArrowSha256 -Path $wrapped.packageArchivePath)) 'The archive must have its own verified digest.'
     $node = (Get-Command node.exe -ErrorAction Stop).Source
@@ -195,10 +212,78 @@ try {
     [IO.File]::WriteAllText($wrapped.packageArchiveChecksumPath, "$('0'*64)  dittoe-runner.package.tar.gz`n")
     Assert-Rejected { Assert-EveryArrowDittoeRunnerArtifact -Directory $valid } 'archive checksum does not match'
     [IO.File]::WriteAllText($wrapped.packageArchiveChecksumPath, $checksumBackup)
+
+    # Exercise the real development exporter with an inert Docker replacement.
+    # No engine, image, container or production installation is touched.
+    $developmentRoot = Join-Path $temporaryRoot 'development-runner'
+    $developmentManifest = New-PackageFixture -Root $developmentRoot -ReleaseVersion '0.6.7'
+    $developmentManifest.build.trustProfile = 'Development'
+    Write-Manifest $developmentRoot $developmentManifest
+    $developmentRunner = New-EveryArrowRunnerReleaseArchive -Directory $developmentRoot
+    $fakeDocker = Join-Path $temporaryRoot 'fake-docker.ps1'
+    [IO.File]::WriteAllText($fakeDocker, @'
+$DockerArguments = @($args)
+$global:LASTEXITCODE = 0
+switch ("$($DockerArguments[0]) $($DockerArguments[1])") {
+    'image save' { [IO.File]::WriteAllText($DockerArguments[3], 'synthetic image archive - never loaded') }
+    'image inspect' { @{Id=('sha256:' + ('a'*64)); Size=128} | ConvertTo-Json -Compress }
+    'image history' { @{ID='fixture'; CreatedAt='fixture'; CreatedBy='fixture'; Size='128B'; Comment='fixture'} | ConvertTo-Json -Compress }
+    default { throw 'Unexpected Docker operation in archive fixture.' }
+}
+'@, [Text.UTF8Encoding]::new($false))
+    $buildManifestPath = Join-Path $temporaryRoot 'development-build.json'
+    $archiveRoot = Join-Path $temporaryRoot 'archives'
+    $buildManifest = [ordered]@{
+        status='BUILT'; trustProfile='Development'; releaseVersion='0.6.7'; archiveKey=('b'*64)
+        images=@([ordered]@{tag='everyarrow/dittoe-runner:0.6.7-development'; id=('sha256:' + ('a'*64))})
+        repositories=@(); runnerArtifact=[ordered]@{artifactPath=$developmentRunner.artifactPath}
+    }
+    $exporter = Join-Path $repoRoot 'scripts/build/docker/Export-EveryArrowDockerRelease.ps1'
+    [IO.File]::WriteAllText($buildManifestPath, ($buildManifest | ConvertTo-Json -Depth 10))
+    Assert-Rejected { & $exporter -ReleaseManifestPath $buildManifestPath -ArchiveRoot $archiveRoot -DockerPath $fakeDocker } 'Only a successful release'
+    & $exporter -ReleaseManifestPath $buildManifestPath -ArchiveRoot $archiveRoot -DockerPath $fakeDocker -DevelopmentArchive | Out-Null
+    $savedArchive = Join-Path $archiveRoot "development\0.6.7\$($buildManifest.archiveKey)"
+    Assert-True (Test-Path -LiteralPath (Join-Path $savedArchive 'everyarrow-images.tar')) 'Development images must be archived.'
+    Assert-True (!(Test-Path -LiteralPath (Join-Path $savedArchive 'release.json'))) 'Development output must not masquerade as an installable release.'
+    Assert-True (!(Test-Path -LiteralPath (Join-Path $savedArchive 'operations'))) 'Development archive must not contain production activation scripts.'
+    foreach ($line in Get-Content -LiteralPath (Join-Path $savedArchive 'checksums.sha256')) {
+        Assert-True ($line -match '^([0-9a-f]{64})  (.+)$') 'Archive checksum line must be valid.'
+        $expectedHash = $Matches[1]; $relativePath = $Matches[2]
+        Assert-True ((Get-EveryArrowSha256 -Path (Join-Path $savedArchive $relativePath)) -eq $expectedHash) 'Every development archive file must match its checksum.'
+    }
+    $buildManifest.archiveKey = 'c'*64
+    [IO.File]::WriteAllText($buildManifestPath, ($buildManifest | ConvertTo-Json -Depth 10))
+    & $exporter -ReleaseManifestPath $buildManifestPath -ArchiveRoot $archiveRoot -DockerPath $fakeDocker -DevelopmentArchive | Out-Null
+    Assert-True (Test-Path -LiteralPath $savedArchive) 'A second build of the same version must preserve the first archive.'
+    $buildManifest.archiveKey = 'd'*64
+    $buildManifest.images[0].id = 'sha256:' + ('e'*64)
+    [IO.File]::WriteAllText($buildManifestPath, ($buildManifest | ConvertTo-Json -Depth 10))
+    Assert-Rejected { & $exporter -ReleaseManifestPath $buildManifestPath -ArchiveRoot $archiveRoot -DockerPath $fakeDocker -DevelopmentArchive } 'image changed'
+    Assert-True (!(Test-Path -LiteralPath (Join-Path $archiveRoot "development\0.6.7\$($buildManifest.archiveKey)"))) 'Identity mismatch must not publish an archive.'
+    $buildManifest.images[0].tag = '--output-development'
+    [IO.File]::WriteAllText($buildManifestPath, ($buildManifest | ConvertTo-Json -Depth 10))
+    Assert-Rejected { & $exporter -ReleaseManifestPath $buildManifestPath -ArchiveRoot $archiveRoot -DockerPath $fakeDocker -DevelopmentArchive } 'development image tags'
+
+    $productionRoot = Join-Path $temporaryRoot 'production-runner'
+    New-PackageFixture -Root $productionRoot -ReleaseVersion '0.6.7' | Out-Null
+    $composeFixture = Join-Path $temporaryRoot 'compose.release.yml'
+    [IO.File]::WriteAllText($composeFixture, 'services: {}')
+    $productionManifest = [ordered]@{
+        status='SUCCESS'; releaseVersion='0.6.7'; releaseId='0-6-7'; runnerTarget='DOCKER'
+        images=@([ordered]@{tag='everyarrow/dittoe-runner:0.6.7'; id=('sha256:' + ('a'*64))})
+        repositories=@(); runnerArtifact=[ordered]@{artifactPath=(Join-Path $productionRoot 'dittoe-runner.jar')}
+        composeOverridePath=$composeFixture
+    }
+    [IO.File]::WriteAllText($buildManifestPath, ($productionManifest | ConvertTo-Json -Depth 10))
+    & $exporter -ReleaseManifestPath $buildManifestPath -ArchiveRoot $archiveRoot -DockerPath $fakeDocker | Out-Null
+    $productionArchive = Join-Path $archiveRoot '0.6.7'
+    Assert-True (Test-Path -LiteralPath (Join-Path $productionArchive 'release.json')) 'Production archive destination must survive payload copying.'
+    Assert-True (Test-Path -LiteralPath (Join-Path $productionArchive 'operations/Install-EveryArrowDockerRelease.ps1')) 'Production archive must retain installation tooling.'
+    Assert-True (Test-Path -LiteralPath $savedArchive) 'Production archival must preserve development archives.'
 } finally {
     $resolvedTemporary = [IO.Path]::GetFullPath($temporaryRoot)
     $temporaryParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
     if (!$resolvedTemporary.StartsWith($temporaryParent, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe temporary cleanup target.' }
-    Remove-Item -LiteralPath $resolvedTemporary -Recurse -Force
+    Remove-Item -LiteralPath (ConvertTo-EveryArrowRunnerFileSystemPath -Path $resolvedTemporary) -Recurse -Force
 }
 Write-Host "PASS: $script:assertions Runner package assertions. Synthetic archives only; no build or dependency execution."

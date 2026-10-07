@@ -17,6 +17,7 @@ NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 ELV2_HASH = "48255018b41fc0e965b1115af7e6779bc218bb8a6747d561da800d5022622aa2"
 MAX_ENTRY_BYTES = 16 * 1024 * 1024
 MAX_LEGAL_BYTES = 128 * 1024 * 1024
+GENERATED_NOTICE_EXCLUSION = "**/META-INF/everyarrow/*/third-party/**"
 LICENSE_NAMES = {
     "Elastic-2.0": "Elastic License 2.0",
     "BUSL-1.1": "Business Source License 1.1",
@@ -55,6 +56,16 @@ def module_names(root: Path) -> list[str]:
             "Invalid module path in root POM")
     require(len(modules) == len(set(modules)), "Duplicate root POM module")
     return modules
+
+
+def check_notice_collection(config: ET.Element | None, source: str) -> None:
+    """Collect transitive originals without recopying generated notice trees."""
+    require(config is not None, f"{source}: dependency notice configuration missing")
+    require(pom_text(config, "m:excludeTransitive") == "false"
+            and pom_text(config, "m:includeScope") == "runtime",
+            f"{source}: dependency notices must include transitive runtime dependencies")
+    require(pom_text(config, "m:excludes") == GENERATED_NOTICE_EXCLUSION,
+            f"{source}: exclude only generated EveryArrow notice trees")
 
 
 def check_source(root: Path) -> list[str]:
@@ -111,6 +122,7 @@ def check_source(root: Path) -> list[str]:
         require(pom_text(inventory, "m:configuration/m:outputDirectory").endswith(legal_path),
                 f"{module}: inventory path collides with other modules")
         notices = by_id["preserve-dependency-notices"]
+        check_notice_collection(notices.find("m:configuration", NS), module)
         require(pom_text(notices, "m:configuration/m:useRepositoryLayout") == "true",
                 f"{module}: upstream notice paths may collide")
         # Existing file headers must agree with the active grant; retain copyright holders.
@@ -217,6 +229,7 @@ def check_customer_source(root: Path) -> list[str]:
                     require(pom_text(config, f"m:include{scope}Scope") == "false",
                             f"{source}: inventory includes non-distributed {scope.lower()} scope")
             else:
+                check_notice_collection(config, source)
                 require(pom_text(config, "m:outputDirectory") == expected_output + "/third-party"
                         and pom_text(config, "m:useRepositoryLayout") == "true"
                         and pom_text(config, "m:includeScope") == "runtime",
@@ -232,6 +245,8 @@ def safe_legal_entry(name: str) -> PurePosixPath:
     require(not path.is_absolute() and ".." not in path.parts and "\\" not in name
             and ":" not in name and path.as_posix() == name,
             f"Unsafe archive path: {name}")
+    require(re.search(r"/third-party/.*/META-INF/everyarrow/[^/]+/third-party/", name) is None,
+            f"Recursively bundled EveryArrow dependency notices: {name}")
     return path
 
 
@@ -245,6 +260,9 @@ def read_entry(jar: ZipFile, name: str) -> bytes:
 
 
 def check_inventory(bom: dict, names: list[str], prefix: str) -> None:
+    for name in names:
+        if name.startswith(prefix) and not name.endswith("/"):
+            safe_legal_entry(name)
     require(isinstance(bom, dict) and bom.get("bomFormat") == "CycloneDX" and bool(bom.get("specVersion")),
             "Missing or invalid CycloneDX inventory")
     components = bom.get("components", [])

@@ -952,11 +952,50 @@ foreach ($entry in $imageStages.GetEnumerator()) {
 }
 
 if ($developmentBuild) {
-    foreach ($stage in @('Activate', 'Health', 'Archive', 'Retention')) { Update-ReleaseDashboardStage -Stage $stage -Status 'SKIPPED' }
+    foreach ($stage in @('Activate', 'Health', 'Retention')) { Update-ReleaseDashboardStage -Stage $stage -Status 'SKIPPED' }
+    $developmentImages = @($imageStages.GetEnumerator() | Where-Object { $_.Value -ne 'infrastructure' } | ForEach-Object {
+        $imageResultPath = Join-Path $runRoot "$(([string]$_.Key).Replace(':', '-'))-result.json"
+        $imageResultDocument = Get-Content -LiteralPath $imageResultPath -Raw | ConvertFrom-Json
+        if ([string]$imageResultDocument.status -ne 'SUCCESS' -or [string]$imageResultDocument.trustProfile -ne 'Development') {
+            throw "Development image evidence is incomplete: $imageResultPath"
+        }
+        $imageResultDocument.image
+    })
+    $developmentRunner = Assert-EveryArrowDittoeRunnerArtifact -Directory $runnerArtifactDirectory -ReleaseVersion $releaseVersionValue
+    $archiveKey = Get-EveryArrowReleaseFingerprint ([ordered]@{
+        version = $releaseVersionValue; images = $developmentImages
+        runnerPackage = $developmentRunner.packageArchiveSha256
+        repositories = @($builtSource.repositories | ForEach-Object { [ordered]@{ name = $_.name; sha = $_.sha } })
+    })
+    $developmentManifestPath = Join-Path $runRoot 'development-build.json'
+    Write-EveryArrowBuildJsonFile -Path $developmentManifestPath -Value ([ordered]@{
+        schemaVersion = 1; status = 'BUILT'; trustProfile = 'Development'
+        releaseVersion = $releaseVersionValue; archiveKey = $archiveKey
+        images = $developmentImages; repositories = @($builtSource.repositories)
+        runnerArtifact = [ordered]@{ artifactPath = $runnerArtifactJarPath }
+    }) | Out-Null
+    $developmentArchiveDirectory = Join-Path $ArchiveRoot "development\$releaseVersionValue\$archiveKey"
+    $developmentArchiveOutputs = @('bundle.json', 'build.json', 'checksums.sha256', 'everyarrow-images.tar', 'dittoe-runner.package.tar.gz') |
+        ForEach-Object { Join-Path $developmentArchiveDirectory $_ }
+    $developmentArchiveFingerprint = Get-EveryArrowReleaseFingerprint ([ordered]@{
+        key = $archiveKey; root = $ArchiveRoot; maximumBytes = $MaximumImageArchiveBytes
+        exporter = Get-GitTreeFingerprint -Repository $repoRoot -Path 'scripts/build/docker/Export-EveryArrowDockerRelease.ps1'
+    })
+    if ('Archive' -in $invalidated -or !(Test-EveryArrowReleaseStageReusable -StageState (Get-StageRecord 'Archive') `
+            -InputFingerprint $developmentArchiveFingerprint -ExpectedOutputs $developmentArchiveOutputs)) {
+        Invoke-StageProcess -Stage 'Archive' -Fingerprint $developmentArchiveFingerprint -FilePath (Get-Process -Id $PID).Path -Arguments @(
+            '-NoProfile', '-ExecutionPolicy', 'Bypass',
+            '-File', (Join-Path $PSScriptRoot 'docker\Export-EveryArrowDockerRelease.ps1'),
+            '-ReleaseManifestPath', $developmentManifestPath, '-ArchiveRoot', $ArchiveRoot,
+            '-DockerPath', $DockerPath, '-MaximumImageArchiveBytes', [string]$MaximumImageArchiveBytes,
+            '-DevelopmentArchive', '-ReplaceExisting'
+        ) -LogPath (Join-Path $runRoot 'Archive.log') -Outputs $developmentArchiveOutputs
+    } else { Write-StageResume -Stage 'Archive' -Record (Get-StageRecord 'Archive') }
     if ($script:releaseDashboardEnabled) { Complete-EveryArrowBuildDashboard -Status SUCCESS }
     Write-ReleaseDashboardSummaries
-    Write-Host 'Development images compiled with -development tags. No database upgrade, application activation or release archive was performed.'
+    Write-Host 'Development images compiled and archived with -development tags. Activation and release retention remain skipped.'
     Write-Host "Development source manifest: $sourceManifestPath"
+    Write-Host "Development archive: $developmentArchiveDirectory"
     return
 }
 

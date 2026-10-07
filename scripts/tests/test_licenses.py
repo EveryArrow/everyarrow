@@ -84,6 +84,39 @@ class LicenseMetadataTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SDK terms conflict"):
                 licenses.check_source(root)
 
+    def test_notice_collection_keeps_transitive_originals(self):
+        for old, new, error in (
+                ("<excludeTransitive>false</excludeTransitive>",
+                 "<excludeTransitive>true</excludeTransitive>", "transitive runtime"),
+                (licenses.GENERATED_NOTICE_EXCLUSION, "**/META-INF/**", "exclude only generated"),
+                (licenses.GENERATED_NOTICE_EXCLUSION, "", "exclude only generated")):
+            with self.subTest(change=new), tempfile.TemporaryDirectory() as directory:
+                root = self.fixture(directory)
+                path = root / "dittoe-engine/pom.xml"
+                source = path.read_text(encoding="utf-8")
+                self.assertIn(old, source)
+                path.write_text(source.replace(old, new), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, error):
+                    licenses.check_source(root)
+
+    def test_upstream_bundled_notices_survive_without_generated_recursion(self):
+        prefix = "META-INF/everyarrow/dittoe-runner/"
+        coordinate = prefix + "third-party/org/postgresql/postgresql/42.7.12/"
+        upstream = coordinate + "META-INF/licenses/com.ongres.stringprep/stringprep-2.2/META-INF/LICENSE"
+        bom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "components": [
+            {"name": "postgresql", "version": "42.7.12", "purl": "pkg:maven/org.postgresql/postgresql@42.7.12",
+             "licenses": [{"license": {"id": "BSD-2-Clause"}}]}]}
+        licenses.check_inventory(bom, [upstream], prefix)
+        recursive = (prefix + "third-party/com/everyarrow/utilities/1.0/"
+                     "META-INF/everyarrow/utilities/third-party/org/postgresql/postgresql/42.7.12/LICENSE")
+        with self.assertRaisesRegex(ValueError, "Recursively bundled"):
+            licenses.check_inventory(bom, [upstream, recursive], prefix)
+        # A transitive component still needs its own coordinate entry after exclusion.
+        bom["components"].append({"name": "example", "version": "1", "purl": "pkg:maven/org.example/example@1",
+                                  "licenses": [{"license": {"id": "Apache-2.0"}}]})
+        with self.assertRaisesRegex(ValueError, "Missing preserved dependency"):
+            licenses.check_inventory(bom, [upstream], prefix)
+
     def test_dependency_license_and_notice_gaps_fail(self):
         prefix = "META-INF/everyarrow/event-manager/"
         bom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "components": [

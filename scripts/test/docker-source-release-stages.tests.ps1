@@ -250,6 +250,6 @@ Assert-True ($imageBuild -match '"\$contextName=\$\(\[string\]\$plugin\.snapshot
 $export = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts\build\docker\Export-EveryArrowDockerRelease.ps1') -Raw
 Assert-True ($export -match 'Assert-EveryArrowDittoeRunnerArtifact') 'The release archive must validate the canonical runner artifact before copying it.'
 Assert-True ($export -match 'Join-Path \$temporary ''dittoe-runner''') 'The release archive must retain the canonical runner artifact directory.'
-Assert-True ($export -match 'Get-ChildItem -LiteralPath \$temporary -File -Recurse') 'Portable archive checksums must cover nested runner artifact files.'
+Assert-True ($export -match 'Get-ChildItem -LiteralPath \$fileSystemTemporary -File -Recurse') 'Portable archive checksums must cover nested runner artifact files through the long-path filesystem root.'
 
 Write-Host 'Docker source-build and release-stage tests passed.'

@@ -84,6 +84,18 @@ class CustomerLicenseMetadataTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, expected):
                     licenses.check_customer_source(root)
 
+    def test_recursive_or_overbroad_notice_collection_fails(self):
+        for old, new, error in (
+                (licenses.GENERATED_NOTICE_EXCLUSION, "", "exclude only generated"),
+                (licenses.GENERATED_NOTICE_EXCLUSION, "**/META-INF/**", "exclude only generated"),
+                ("<excludeTransitive>false</excludeTransitive>",
+                 "<excludeTransitive>true</excludeTransitive>", "transitive runtime")):
+            with self.subTest(change=new), tempfile.TemporaryDirectory() as directory:
+                root = self.fixture(directory)
+                self.change_pom(root, old, new)
+                with self.assertRaisesRegex(ValueError, error):
+                    licenses.check_customer_source(root)
+
 
 class CustomerJarTests(unittest.TestCase):
     def fixture(self, directory):
