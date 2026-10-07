@@ -18,6 +18,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Import-Module (Join-Path $PSScriptRoot 'lib\EveryArrowBuildEnvironment.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib\EveryArrowBuildPreflight.psm1') -Force
 
 $environmentPath = Get-EveryArrowBuildEnvironmentPath
 $configuration = Read-EveryArrowBuildEnvironment -Path $environmentPath -RepositoryRoot $repoRoot
@@ -77,6 +78,12 @@ if ($Runner -eq 'EC2') {
 }
 Assert-EveryArrowBuildRequirements -Values $values -RequiredNames $required.ToArray() -EnvironmentPath $environmentPath
 
+$dockerDataRoot = Get-BuildValue 'EA_BUILD_DOCKER_DATA_ROOT'
+if (!$dockerDataRoot) { $dockerDataRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Docker\wsl\disk' }
+$buildStoragePaths = @($repoRoot, (Get-BuildValue 'EA_BUILD_PRODUCT_ROOT'), (Get-BuildValue 'EA_BUILD_INSTALL_ROOT'), (Get-BuildValue 'EA_BUILD_ARCHIVE_ROOT'), $dockerDataRoot)
+if ($DevelopmentInstallRoot) { $buildStoragePaths += $DevelopmentInstallRoot }
+Test-EveryArrowBuildStorage -Paths $buildStoragePaths
+
 $dockerPath = Get-BuildValue 'EA_BUILD_DOCKER_PATH'
 if ([string]::IsNullOrWhiteSpace($dockerPath)) {
     $dockerCommand = Get-Command docker.exe -ErrorAction SilentlyContinue
@@ -84,8 +91,7 @@ if ([string]::IsNullOrWhiteSpace($dockerPath)) {
     if ($null -eq $dockerCommand) { throw 'Docker is selected but no Docker command is available.' }
     $dockerPath = $dockerCommand.Source
 }
-Invoke-NativePreflight -Command $dockerPath -Arguments @('info') `
-    -FailureMessage 'Docker is selected but its engine is not available.'
+Assert-EveryArrowDockerResponsive -DockerPath $dockerPath
 
 $awsPath = Get-BuildValue 'EA_BUILD_AWS_PATH'
 if ($requiresAws) {

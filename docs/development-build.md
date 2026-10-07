@@ -1,5 +1,14 @@
 # Local development build trust
 
+`ea-build` checks host storage before generating an installation or starting a
+build. Each distinct drive containing source, installation, archive or Docker
+data must have at least 100 GiB available. Docker must also respond to `info`
+within 30 seconds. Failures stop the build; no automatic cleanup or restart occurs.
+Docker Desktop storage defaults to `%LOCALAPPDATA%\Docker\wsl\disk`; if its disk
+has been relocated, set `EA_BUILD_DOCKER_DATA_ROOT` in the existing local build
+configuration to that location. This checks host drive space, not free blocks
+inside Docker's virtual disk, and does not reserve space against other programs.
+
 The existing machine-local `ea-build.env` can select development defaults with
 `EA_BUILD_DEVELOPMENT_COMPILE=true` and `EA_BUILD_DEVELOPMENT_INSTALL_ROOT`.
 `EA_BUILD_RELEASE_VERSION` selects the version. Command-line values override
