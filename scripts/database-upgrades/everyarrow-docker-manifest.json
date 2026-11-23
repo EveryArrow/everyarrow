@@ -332,6 +332,11 @@
       "id": "20261003_execution_license_import_issue_35",
       "source": "database/finance/credit-gating-license-import.sql",
       "transactionMode": "psql"
+    },
+    {
+      "id": "20261122_perch_execution_stats_issue_46",
+      "source": "builds/everyarrow-installer/seed-sql/76_perch_execution_stats_issue_46.sql",
+      "transactionMode": "psql"
     }
   ]
 }

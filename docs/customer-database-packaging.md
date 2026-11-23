@@ -32,10 +32,19 @@ permissions: package selection does not delete these. Any retirement must be
 reviewed against the live installation and delivered as a forward migration;
 do not overwrite history or drop customer-owned records.
 
+Perch execution queries use `instrument_unit.id` as the unit key. Monitoring
+statistics scope both the unit and execution rows to the requested customer,
+allowing project queries to use the existing
+`instrument_execution_project_start_idx` index on `(customer_id, project_id,
+start_time)`. Migration `20261122_perch_execution_stats_issue_46` adds the key
+and updates existing installations without adding a redundant project-only
+index. Its shared fresh-install and upgrade input is
+`builds/everyarrow-installer/seed-sql/76_perch_execution_stats_issue_46.sql`.
+
 ## Remaining release evidence
 
-SQL has not been applied. Fresh-install/upgrade parity and least-privilege finance
-access are not proved by file checks. In particular, finance service functions
+Finance SQL has not been applied. Fresh-install/upgrade parity and least-privilege
+finance access are not proved by file checks. In particular, finance service functions
 are not yet included in the runtime grant policy; do not enable credit gating
 and assume the configured runtime role can execute them. The finance schema,
 function hardening and trusted activation-import privileges need review under

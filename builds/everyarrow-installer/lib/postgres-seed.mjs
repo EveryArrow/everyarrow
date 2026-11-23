@@ -19,6 +19,7 @@ export const POSTGRES_SEED_FILES = [
   "73_perch_operations_search_and_messages.sql",
   "74_perch_operations_active_execution_paths.sql",
   "75_perch_console_internal_traffic.sql",
+  "76_perch_execution_stats_issue_46.sql",
   "80_dittoe_wizard_operations.sql",
   "81_platform_configuration.sql",
   "82_dittoe_discovery_progress.sql",

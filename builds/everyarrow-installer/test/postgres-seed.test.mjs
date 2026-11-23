@@ -60,17 +60,18 @@ test("copies the canonical PostgreSQL seed files into Docker init order", async 
     "12-73_perch_operations_search_and_messages.sql",
     "13-74_perch_operations_active_execution_paths.sql",
     "14-75_perch_console_internal_traffic.sql",
-    "15-80_dittoe_wizard_operations.sql",
-    "16-81_platform_configuration.sql",
-    "17-82_dittoe_discovery_progress.sql",
-    "18-83_project_context_toolbar.sql",
-    "19-84_platform_configuration_access.sql",
-    "20-85_secured_objects_navigation.sql",
-    "21-86_impersonation_sessions.sql",
-    "22-87_security_runtime_boundary.sql",
-    "23-credit-gating-finance-ledger.sql",
-    "24-credit-gating-status-services.sql",
-    "25-credit-gating-license-import.sql",
+    "15-76_perch_execution_stats_issue_46.sql",
+    "16-80_dittoe_wizard_operations.sql",
+    "17-81_platform_configuration.sql",
+    "18-82_dittoe_discovery_progress.sql",
+    "19-83_project_context_toolbar.sql",
+    "20-84_platform_configuration_access.sql",
+    "21-85_secured_objects_navigation.sql",
+    "22-86_impersonation_sessions.sql",
+    "23-87_security_runtime_boundary.sql",
+    "24-credit-gating-finance-ledger.sql",
+    "25-credit-gating-status-services.sql",
+    "26-credit-gating-license-import.sql",
   ]);
 
   for (const [index, sourceFile] of POSTGRES_SEED_FILES.entries()) {
@@ -280,6 +281,7 @@ test("uses one canonical Perch Operations hierarchy migration for installs and u
   assert.ok(POSTGRES_SEED_FILES.includes("73_perch_operations_search_and_messages.sql"));
   assert.ok(POSTGRES_SEED_FILES.includes("74_perch_operations_active_execution_paths.sql"));
   assert.ok(POSTGRES_SEED_FILES.includes("75_perch_console_internal_traffic.sql"));
+  assert.ok(POSTGRES_SEED_FILES.includes("76_perch_execution_stats_issue_46.sql"));
   assert.match(hierarchySource, /parent_id IS NOT DISTINCT FROM var_job_id/);
   assert.match(lazyHierarchySource, /get_operations_hierarchy/);
   assert.match(lazyHierarchySource, /'unit_type'/);
@@ -959,6 +961,14 @@ test("correlates Perch execution history to authoritative projects", async () =>
     ),
     "utf8",
   );
+  const executionStatsMigrationSource = await fs.readFile(
+    path.resolve(
+      INSTALLER_ROOT,
+      "seed-sql",
+      "76_perch_execution_stats_issue_46.sql",
+    ),
+    "utf8",
+  );
   const hookSource = await fs.readFile(
     path.resolve(
       INSTALLER_ROOT,
@@ -984,11 +994,22 @@ test("correlates Perch execution history to authoritative projects", async () =>
   assert.match(ddlSource, /CREATE TABLE perch\.delete_instrument_execution[\s\S]*?project_id uuid/);
   assert.match(ddlSource, /instrument_execution_project_customer_fkey/);
   assert.match(ddlSource, /instrument_execution_project_start_idx/);
+  assert.match(ddlSource, /instrument_unit_pk PRIMARY KEY \(id\)/);
   assert.match(functionSource, /enforce_instrument_execution_project_scope/);
   assert.match(functionSource, /Perch child execution project must match its parent/);
   assert.match(functionSource, /CREATE OR REPLACE FUNCTION perch\.get_project_runs/);
   assert.match(functionSource, /CREATE OR REPLACE FUNCTION perch\.get_project_logs/);
   assert.match(functionSource, /CREATE OR REPLACE FUNCTION perch\.get_project_metrics/);
+  assert.match(executionStatsMigrationSource, /instrument_unit_pk PRIMARY KEY \(id\)/);
+  assert.match(executionStatsMigrationSource, /execution\.customer_id =/);
+  for (const functionName of [
+    "get_job_executions_count",
+    "get_jobs_success_rate",
+    "get_jobs_with_most_errors",
+    "get_latest_job_executions",
+  ]) {
+    assert.match(executionStatsMigrationSource, new RegExp(`perch\\.${functionName}\\(json\\)`));
+  }
   assert.match(migrationSource, /pipeline\.pipeline_metadata_group/);
   assert.doesNotMatch(migrationSource, /application_name|system_name|unit_row\.name/);
   assert.match(hookSource, /PROJECT_ID_METADATA = "project\.id"/);

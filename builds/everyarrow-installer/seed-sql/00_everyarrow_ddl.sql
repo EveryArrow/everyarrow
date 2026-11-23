@@ -2391,6 +2391,14 @@ ALTER TABLE ONLY perch.delete_instrument_execution
 
 
 --
+-- Name: instrument_unit instrument_unit_pk; Type: CONSTRAINT; Schema: perch; Owner: -
+--
+
+ALTER TABLE ONLY perch.instrument_unit
+    ADD CONSTRAINT instrument_unit_pk PRIMARY KEY (id);
+
+
+--
 -- Name: project_connection project_connection_project_id_fkey; Type: FK CONSTRAINT; Schema: event_manager; Owner: -
 --
 
