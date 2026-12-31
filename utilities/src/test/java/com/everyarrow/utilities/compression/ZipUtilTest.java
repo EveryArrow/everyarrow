@@ -90,6 +90,24 @@ class ZipUtilTest {
         assertTrue(error.getMessage().contains("uncompressed size"));
     }
 
+    @Test
+    void enforcesTheCombinedBudgetAcrossSelectedFiles() throws Exception {
+        Path zip = tempDir.resolve("combined.zip");
+        createZip(zip, entry("a", "123"), entry("b", "456"));
+
+        assertThrows(IOException.class, () -> ZipUtil.unzip(zip.toFile(), null, 2, 5));
+        assertEquals(0, Files.size(tempDir.resolve("combined/b")));
+        assertEquals(2, ZipUtil.unzip(zip.toFile(), null, 2, 6).size());
+    }
+
+    @Test
+    void rejectsInvalidBudgetsBeforeCreatingOutput() {
+        File zip = tempDir.resolve("invalid.zip").toFile();
+        assertThrows(IllegalArgumentException.class, () -> ZipUtil.unzip(zip, null, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> ZipUtil.unzip(zip, null, 1, 0));
+        assertFalse(Files.exists(tempDir.resolve("invalid")));
+    }
+
     private static TestZipEntry entry(String name, String value) {
         return new TestZipEntry(name, value);
     }
