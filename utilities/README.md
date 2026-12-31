@@ -29,6 +29,17 @@ dependencies are optional and are not inherited by Event Manager or other
 Utilities consumers; applications that deliberately use an AWS helper must add
 the corresponding SDK modules themselves.
 
+## ZIP extraction
+
+Use `ZipUtil.unzip(file, names)` for trusted ZIP archives with sufficient disk
+space. It accepts up to 10,000 entries and no longer imposes a 1 GiB output
+limit. Pass null for all names. Gzip streams require a separate reader.
+
+For untrusted input use `ZipUtil.unzip(file, names, maxEntries, maxUncompressedBytes)`
+with positive limits. The entry count includes skipped entries. The byte budget
+covers selected files together. Extract into an isolated directory because a
+failure can leave partial files and existing files can be overwritten.
+
 ## License
 
 EveryArrow Utilities is licensed under the Apache License, Version 2.0. You may

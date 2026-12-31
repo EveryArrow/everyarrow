@@ -90,6 +90,36 @@ class ZipUtilTest {
         assertTrue(error.getMessage().contains("uncompressed size"));
     }
 
+    @Test
+    void enforcesTheCombinedBudgetAcrossSelectedFiles() throws Exception {
+        Path zip = tempDir.resolve("combined.zip");
+        createZip(zip, entry("a", "123"), entry("b", "456"));
+
+        assertThrows(IOException.class, () -> ZipUtil.unzip(zip.toFile(), null, 2, 5));
+        assertEquals(0, Files.size(tempDir.resolve("combined/b")));
+        assertEquals(2, ZipUtil.unzip(zip.toFile(), null, 2, 6).size());
+    }
+
+    @Test
+    void rejectsInvalidBudgetsBeforeCreatingOutput() {
+        File zip = tempDir.resolve("invalid.zip").toFile();
+        assertThrows(IllegalArgumentException.class, () -> ZipUtil.unzip(zip, null, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> ZipUtil.unzip(zip, null, 1, 0));
+        assertFalse(Files.exists(tempDir.resolve("invalid")));
+    }
+
+    @Test
+    void extractsMultipleBuffersAndFlushesTheTailBeforeTheNextEntry() throws Exception {
+        Path zip = tempDir.resolve("large.zip");
+        String payload = "0123456789abcdef".repeat(32768) + "tail";
+        createZip(zip, entry("large.txt", payload), entry("last.txt", "end"));
+
+        ZipUtil.unzip(zip.toFile(), null, 2, payload.length() + 3L);
+
+        assertEquals(payload, Files.readString(tempDir.resolve("large/large.txt")));
+        assertEquals("end", Files.readString(tempDir.resolve("large/last.txt")));
+    }
+
     private static TestZipEntry entry(String name, String value) {
         return new TestZipEntry(name, value);
     }

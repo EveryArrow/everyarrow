@@ -6,6 +6,8 @@
 
 package com.everyarrow.utilities.compression;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -18,22 +20,28 @@ import java.util.zip.ZipInputStream;
 import java.util.Set;
 
 public class ZipUtil {
-    private static final int BUFFER_SIZE = 8192;
+    private static final int FILE_BUFFER_SIZE = 256 * 1024;
+    private static final int COPY_BUFFER_SIZE = 8192;
     private static final int MAX_ENTRIES = 10_000;
-    private static final long MAX_UNCOMPRESSED_BYTES = 1_073_741_824L;
 
     /**
-     * Unzips the given ZIP file into a destination directory and returns the list of extracted files.
+     * Extracts up to 10,000 entries from a trusted ZIP without a fixed output quota.
+     * Use the bounded overload for untrusted input to limit disk consumption.
      *
      * @param zipFile the ZIP file to extract
+     * @param selectiveFilesToUnzip exact entry names, or null for all entries
      * @return list of extracted File objects (only files, not directories)
      * @throws IOException if an I/O error occurs during extraction
      */
     public static List<File> unzip(File zipFile, Set<String> selectiveFilesToUnzip) throws IOException {
-        return unzip(zipFile, selectiveFilesToUnzip, MAX_ENTRIES, MAX_UNCOMPRESSED_BYTES);
+        return unzip(zipFile, selectiveFilesToUnzip, MAX_ENTRIES, Long.MAX_VALUE);
     }
 
-    static List<File> unzip(
+    /**
+     * Limits all entries visited and the cumulative bytes written for selected files.
+     * Both limits must be positive. A failure can leave partial output on disk.
+     */
+    public static List<File> unzip(
             File zipFile,
             Set<String> selectiveFilesToUnzip,
             int maxEntries,
@@ -54,9 +62,10 @@ public class ZipUtil {
         List<File> extractedFiles = new ArrayList<>();
 
         // Try-with-resources to ensure streams are closed
-        try (InputStream fis = new FileInputStream(zipFile);
+        try (InputStream fis = new BufferedInputStream(new FileInputStream(zipFile), FILE_BUFFER_SIZE);
              ZipInputStream zis = new ZipInputStream(fis)) {
 
+            byte[] buffer = new byte[COPY_BUFFER_SIZE];
             ZipEntry entry;
             int entryCount = 0;
             long totalUncompressedBytes = 0;
@@ -85,15 +94,15 @@ public class ZipUtil {
                         }
 
                         // Write the file contents
-                        try (FileOutputStream fos = new FileOutputStream(newFile)) {
-                            byte[] buffer = new byte[BUFFER_SIZE];
+                        try (BufferedOutputStream fos = new BufferedOutputStream(
+                                new FileOutputStream(newFile), FILE_BUFFER_SIZE)) {
                             int len;
                             while ((len = zis.read(buffer)) != -1) {
-                                totalUncompressedBytes += len;
-                                if (totalUncompressedBytes > maxUncompressedBytes) {
+                                if (len > maxUncompressedBytes - totalUncompressedBytes) {
                                     throw new IOException("ZIP archive exceeds the maximum supported uncompressed size.");
                                 }
                                 fos.write(buffer, 0, len);
+                                totalUncompressedBytes += len;
                             }
                         }
                         // Add the file to our list of extracted files
