@@ -108,6 +108,18 @@ class ZipUtilTest {
         assertFalse(Files.exists(tempDir.resolve("invalid")));
     }
 
+    @Test
+    void extractsMultipleBuffersAndFlushesTheTailBeforeTheNextEntry() throws Exception {
+        Path zip = tempDir.resolve("large.zip");
+        String payload = "0123456789abcdef".repeat(32768) + "tail";
+        createZip(zip, entry("large.txt", payload), entry("last.txt", "end"));
+
+        ZipUtil.unzip(zip.toFile(), null, 2, payload.length() + 3L);
+
+        assertEquals(payload, Files.readString(tempDir.resolve("large/large.txt")));
+        assertEquals("end", Files.readString(tempDir.resolve("large/last.txt")));
+    }
+
     private static TestZipEntry entry(String name, String value) {
         return new TestZipEntry(name, value);
     }

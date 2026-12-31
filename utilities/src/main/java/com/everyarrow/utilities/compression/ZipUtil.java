@@ -6,6 +6,8 @@
 
 package com.everyarrow.utilities.compression;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -18,7 +20,8 @@ import java.util.zip.ZipInputStream;
 import java.util.Set;
 
 public class ZipUtil {
-    private static final int BUFFER_SIZE = 8192;
+    private static final int FILE_BUFFER_SIZE = 256 * 1024;
+    private static final int COPY_BUFFER_SIZE = 8192;
     private static final int MAX_ENTRIES = 10_000;
 
     /**
@@ -59,9 +62,10 @@ public class ZipUtil {
         List<File> extractedFiles = new ArrayList<>();
 
         // Try-with-resources to ensure streams are closed
-        try (InputStream fis = new FileInputStream(zipFile);
+        try (InputStream fis = new BufferedInputStream(new FileInputStream(zipFile), FILE_BUFFER_SIZE);
              ZipInputStream zis = new ZipInputStream(fis)) {
 
+            byte[] buffer = new byte[COPY_BUFFER_SIZE];
             ZipEntry entry;
             int entryCount = 0;
             long totalUncompressedBytes = 0;
@@ -90,8 +94,8 @@ public class ZipUtil {
                         }
 
                         // Write the file contents
-                        try (FileOutputStream fos = new FileOutputStream(newFile)) {
-                            byte[] buffer = new byte[BUFFER_SIZE];
+                        try (BufferedOutputStream fos = new BufferedOutputStream(
+                                new FileOutputStream(newFile), FILE_BUFFER_SIZE)) {
                             int len;
                             while ((len = zis.read(buffer)) != -1) {
                                 if (len > maxUncompressedBytes - totalUncompressedBytes) {
